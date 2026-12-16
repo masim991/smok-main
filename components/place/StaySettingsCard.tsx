@@ -1,10 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Switch, TextInput } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import StayMap from '@/components/StayMap';
 import type { StayMapHandle } from '@/components/StayMap.types';
-import * as Location from 'expo-location';
 import { useLocationStay } from '@/contexts/LocationStayContext';
 
 export function StaySettingsCard() {
@@ -13,39 +12,16 @@ export function StaySettingsCard() {
   const { settings: staySettings, setSettings: setStaySettings, enabled: stayEnabled, toggleEnabled, setFromCurrentLocation, runtime } = useLocationStay();
   const mapRef = useRef<StayMapHandle | null>(null);
 
-  useEffect(() => {
-    if (staySettings.latitude == null || staySettings.longitude == null) {
-      setFromCurrentLocation();
-    }
-  }, [staySettings.latitude, staySettings.longitude, setFromCurrentLocation]);
-
+  // Permission is asked only from the button or the enable switch, never on mount.
   const handleSetFromCurrentLocation = async () => {
-    await setFromCurrentLocation();
-    try {
-      const perm = await Location.getForegroundPermissionsAsync();
-      let status = perm.status;
-      if (status !== Location.PermissionStatus.GRANTED) {
-        const res = await Location.requestForegroundPermissionsAsync();
-        status = res.status;
-      }
-      if (status !== Location.PermissionStatus.GRANTED) {
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      if (mapRef.current) {
-        mapRef.current.animateToRegion(
-          {
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-            latitudeDelta: 0.01,
-            longitudeDelta: 0.01,
-          },
-          500,
-        );
-      }
-    } catch (e) {
-      console.error('Failed to move map to current location', e);
-    }
+    const point = await setFromCurrentLocation();
+    if (point) mapRef.current?.animateToRegion({ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+  };
+
+  const handleToggle = async (on: boolean) => {
+    const isOn = await toggleEnabled(on);
+    // Alerts need a target; pick the current spot when none was chosen yet.
+    if (isOn && (staySettings.latitude == null || staySettings.longitude == null)) await handleSetFromCurrentLocation();
   };
 
   const styles = StyleSheet.create({
@@ -63,7 +39,7 @@ export function StaySettingsCard() {
       <Text style={styles.sectionTitle}>{t('dashboardStay.sectionTitle')}</Text>
       <View style={styles.rowBetween}>
         <Text style={{ color: colors.textSecondary }}>{t('dashboardStay.featureLabel')}</Text>
-        <Switch value={stayEnabled} onValueChange={(v) => toggleEnabled(v)} />
+        <Switch value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
       </View>
       <Text style={styles.label}>{t('dashboardStay.targetAutoLabel')}</Text>
       <View style={styles.inputRow}>

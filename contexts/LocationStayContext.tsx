@@ -55,10 +55,12 @@ export type LocationStayContextValue = {
   settings: StaySettings;
   setSettings: (s: Partial<StaySettings>) => Promise<void>;
   enabled: boolean;
-  toggleEnabled: (on: boolean) => Promise<void>;
+  // Resolves to whether the feature ended up on.
+  toggleEnabled: (on: boolean) => Promise<boolean>;
   permissions: PermissionState;
   runtime: RuntimeState;
-  setFromCurrentLocation: () => Promise<void>;
+  // Resolves to the saved point, or null when permission or the position read failed.
+  setFromCurrentLocation: () => Promise<{ latitude: number; longitude: number } | null>;
   requestAllPermissions: () => Promise<boolean>;
 };
 
@@ -311,16 +313,17 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         Alert.alert('권한 필요', '앱 설정에서 위치/알림 권한을 허용해야 기능을 사용할 수 있습니다.');
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
-        return;
+        return false;
       }
       setEnabled(true);
       await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(true));
       await startBackgroundUpdates();
-    } else {
-      setEnabled(false);
-      await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
-      await stopBackgroundUpdates();
+      return true;
     }
+    setEnabled(false);
+    await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
+    await stopBackgroundUpdates();
+    return false;
   }, [requestAllPermissions, startBackgroundUpdates, stopBackgroundUpdates]);
 
   const setFromCurrentLocation = useCallback(async () => {
@@ -328,12 +331,15 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       const perm = await Location.getForegroundPermissionsAsync();
       if (perm.status !== Location.PermissionStatus.GRANTED) {
         const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== Location.PermissionStatus.GRANTED) return;
+        if (status !== Location.PermissionStatus.GRANTED) return null;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await setSettings({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      await setSettings(point);
+      return point;
     } catch (e) {
       console.error('Failed to get current location', e);
+      return null;
     }
   }, [setSettings]);
 
