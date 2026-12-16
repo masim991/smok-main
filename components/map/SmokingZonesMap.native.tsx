@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
+import { fetchZonesInBounds } from '@/lib/zoneQueries';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -174,20 +175,12 @@ export default function SmokingZonesMap() {
 
   const fetchZones = async (r: Region) => {
     try {
-      const latMin = r.latitude - r.latitudeDelta * 0.5;
-      const latMax = r.latitude + r.latitudeDelta * 0.5;
-      const lonMin = r.longitude - r.longitudeDelta * 0.5;
-      const lonMax = r.longitude + r.longitudeDelta * 0.5;
-      const { data, error } = await supabase
-        .from('smoking_zones')
-        .select('*')
-        .gte('latitude', latMin)
-        .lte('latitude', latMax)
-        .gte('longitude', lonMin)
-        .lte('longitude', lonMax)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      setZones((data ?? []) as SmokingZone[]);
+      setZones(await fetchZonesInBounds({
+        latMin: r.latitude - r.latitudeDelta * 0.5,
+        latMax: r.latitude + r.latitudeDelta * 0.5,
+        lonMin: r.longitude - r.longitudeDelta * 0.5,
+        lonMax: r.longitude + r.longitudeDelta * 0.5,
+      }));
       setMapError(null);
     } catch (error) {
       setMapError(error instanceof Error ? error.message : String(error));
