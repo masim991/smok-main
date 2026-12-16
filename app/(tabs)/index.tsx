@@ -58,7 +58,7 @@ export default function LogTab() {
             borderRadius: 12,
           },
           text: {
-            color: count > 0 ? colors.onStatus : colors.text,
+            color: colors.onStatus, // every count fills the day with a status color
             fontWeight: 'bold',
           },
         },

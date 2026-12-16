@@ -717,7 +717,7 @@ export default function SettingsTab() {
                   );
                 }}
               >
-                <Text style={styles.themeButtonText}>{t('settings.deleteAccount')}</Text>
+                <Text style={[styles.themeButtonText, { color: colors.onStatus }]}>{t('settings.deleteAccount')}</Text>
               </TouchableOpacity>
             </View>
           </View>
