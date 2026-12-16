@@ -26,7 +26,7 @@ export function Banner({ tone, message, actions }: BannerProps) {
       </View>
       {actions ? (
         <View style={styles.actions}>
-          {actions.map(a => <View key={a.label} style={styles.action}><Button {...a} /></View>)}
+          {actions.map((a, i) => <View key={i} style={styles.action}><Button {...a} /></View>)}
         </View>
       ) : null}
     </View>

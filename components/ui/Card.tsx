@@ -18,6 +18,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
     </>
   )
   const box = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]
+  // A pressable Card must not contain a Button: nested buttons break screen readers and clicks on web.
   if (!onPress) return <View style={box}>{body}</View>
   return (
     <Pressable
@@ -26,7 +27,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
       onPress={onPress}
       style={(state) => {
         const { pressed, focused } = state as { pressed: boolean; focused?: boolean }
-        return [box, focused && { borderColor: colors.focusRing, borderWidth: 2 }, pressed && styles.pressed]
+        return [box, focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 }, pressed && styles.pressed]
       }}
     >
       {body}

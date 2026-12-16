@@ -9,7 +9,7 @@ export type ButtonProps = {
   variant?: ButtonVariant
   icon?: React.ReactNode
   disabled?: boolean
-  // While true the button ignores presses, so a double tap cannot submit twice.
+  // While true the button ignores presses. Taps before the parent re-renders still need a guard in the caller.
   loading?: boolean
 }
 
@@ -31,8 +31,9 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
         const { pressed, focused } = state as { pressed: boolean; focused?: boolean }
         return [
           styles.base,
-          { backgroundColor: c.background, borderColor: focused ? colors.focusRing : c.border },
-          focused && styles.focused,
+          { backgroundColor: c.background, borderColor: c.border },
+          // Outline sits outside the fill: primary's fill and border share the ring color.
+          focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
           (pressed || inactive) && styles.dimmed,
         ]
       }}
@@ -47,7 +48,6 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
 
 const styles = StyleSheet.create({
   base: { minHeight: minTouch, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: space.lg, paddingVertical: space.sm, justifyContent: 'center' },
-  focused: { borderWidth: 2 },
   dimmed: { opacity: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   label: { fontSize: fontSize.bodyLarge, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
