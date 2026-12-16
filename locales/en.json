@@ -53,7 +53,8 @@
       "map": "Map",
       "settings": "Settings"
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "guest": "Guest"
   },
   "dashboardStay": {
     "mapNativeOnly": "Map controls are available in the Android and iOS app.",
@@ -344,6 +345,8 @@
     "nicknameDesc": "Set the name that will be shown on your account.",
     "nicknamePromptTitle": "Edit nickname",
     "account": "Account",
+    "signOutDesc": "Records on this device are kept.",
+    "signOutConfirm": "Sign out of this account?",
     "deleteAccount": "Delete account",
     "deleteAccountDesc": "Delete the server account. Records saved on this device will remain.",
     "deleteConfirmTitle": "Delete your account?",

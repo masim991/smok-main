@@ -66,7 +66,8 @@
       "map": "지도",
       "settings": "설정"
     },
-    "signOut": "로그아웃"
+    "signOut": "로그아웃",
+    "guest": "게스트"
   },
   "dashboardStay": {
     "mapNativeOnly": "지도 조작은 Android와 iOS 앱에서 사용할 수 있습니다.",
@@ -367,6 +368,8 @@
     "nicknameDesc": "계정에 표시될 이름을 설정하세요.",
     "nicknamePromptTitle": "닉네임 수정",
     "account": "계정",
+    "signOutDesc": "이 기기의 기록은 그대로 유지됩니다.",
+    "signOutConfirm": "이 계정에서 로그아웃할까요?",
     "deleteAccount": "계정 삭제",
     "deleteAccountDesc": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
     "deleteConfirmTitle": "계정을 삭제하시겠습니까?",

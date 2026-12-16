@@ -69,7 +69,7 @@ export default function Dashboard() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{t('dashboardStay.screenTitle')}</Text>
-        <Text style={styles.subtitle}>{user?.nickname || user?.email || 'Guest'}</Text>
+        <Text style={styles.subtitle}>{user?.nickname || user?.email || t('dashboard.guest')}</Text>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View style={styles.content}>

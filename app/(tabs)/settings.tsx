@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
 import { startWearableDetection, stopWearableDetection } from '@/components/services/detection/WearableDetection';
 import { startAudioDetection, stopAudioDetection } from '@/components/services/detection/AudioDetection';
+import { router } from 'expo-router';
 
 export default function SettingsTab() {
   const { colors, theme, setTheme, isRedMeanUnlocked, unlockRedMean } = useTheme();
@@ -39,7 +40,27 @@ export default function SettingsTab() {
   } = useSettings();
   const [themeToggleCount, setThemeToggleCount] = useState(0);
   const { t } = useTranslation();
-  const { user, updateNickname, deleteAccount } = useAuth();
+  const { user, updateNickname, deleteAccount, signOut } = useAuth();
+
+  const handleSignOut = () => {
+    const doSignOut = async () => {
+      try {
+        await signOut();
+        router.replace({ pathname: '/auth/login' } as any);
+      } catch (e: any) {
+        Alert.alert(t('common.error'), e?.message ?? String(e));
+      }
+    };
+    // Alert button callbacks do not fire on react-native-web.
+    if (Platform.OS === 'web') {
+      if (window.confirm(t('settings.signOutConfirm'))) doSignOut();
+      return;
+    }
+    Alert.alert(t('dashboard.signOut'), t('settings.signOutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('dashboard.signOut'), onPress: doSignOut },
+    ]);
+  };
   const { getActiveGoals, entries, addEntry, syncError, retrySync, legacyDataAvailable, importLegacyData } = useData();
 
   // 알림 설정 초기화 및 권한 확인
@@ -667,6 +688,22 @@ export default function SettingsTab() {
           title={t('settings.account')}
           icon={<Palette size={20} color={colors.primary} />}
         >
+          <View style={styles.settingCard}>
+            <View style={styles.settingRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.settingLabel}>{t('dashboard.signOut')}</Text>
+                <Text style={styles.settingDescription}>{t('settings.signOutDesc')}</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.themeButton, { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, minHeight: 44 }]}
+                onPress={handleSignOut}
+                accessibilityRole="button"
+                accessibilityLabel={t('dashboard.signOut')}
+              >
+                <Text style={[styles.themeButtonText, { color: colors.text }]}>{t('dashboard.signOut')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
               <View style={{ flex: 1 }}>
