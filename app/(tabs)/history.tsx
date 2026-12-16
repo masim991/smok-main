@@ -60,8 +60,8 @@ export default function HistoryTab() {
           dotColor = colors.error; // Orange for moderate smoking (4-10)
           selectedColor = colors.error;
         } else {
-          dotColor = '#DC143C'; // Dark red for heavy smoking (10+)
-          selectedColor = '#DC143C';
+          dotColor = colors.error; // 10+ shares the legend's heavy (4+) color
+          selectedColor = colors.error;
         }
       }
 
@@ -524,7 +524,7 @@ export default function HistoryTab() {
                   <Text style={[
                     styles.tabButtonText,
                     {
-                      color: activeTab === 'week' ? '#fff' : colors.text,
+                      color: activeTab === 'week' ? colors.onPrimary : colors.text,
                       fontWeight: activeTab === 'week' ? '700' : '500',
                     }
                   ]}>
@@ -545,7 +545,7 @@ export default function HistoryTab() {
                   <Text style={[
                     styles.tabButtonText,
                     {
-                      color: activeTab === 'month' ? '#fff' : colors.text,
+                      color: activeTab === 'month' ? colors.onPrimary : colors.text,
                       fontWeight: activeTab === 'month' ? '700' : '500',
                     }
                   ]}>
@@ -647,7 +647,7 @@ export default function HistoryTab() {
                         [selectedDate]: {
                           selected: true,
                           selectedColor: getMonthlyTrend.markedDates[selectedDate]?.selectedColor || colors.primary,
-                          selectedTextColor: "#ffffff",
+                          selectedTextColor: colors.onStatus,
                           marked: getMonthlyTrend.markedDates[selectedDate]?.marked || false,
                           dotColor: getMonthlyTrend.markedDates[selectedDate]?.dotColor || colors.primary,
                         },
@@ -659,12 +659,12 @@ export default function HistoryTab() {
                     textSectionTitleColor: colors.text,
                     calendarBackground: colors.surface,
                     selectedDayBackgroundColor: colors.primary,
-                    selectedDayTextColor: "#ffffff",
+                    selectedDayTextColor: colors.onPrimary,
                     todayTextColor: colors.primary,
                     dayTextColor: colors.text,
                     textDisabledColor: colors.textSecondary,
                     dotColor: colors.primary,
-                    selectedDotColor: "#ffffff",
+                    selectedDotColor: colors.onPrimary,
                     arrowColor: colors.primary,
                     monthTextColor: colors.text,
                     textDayFontWeight: "500",
