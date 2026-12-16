@@ -48,10 +48,12 @@ export default function SettingsTab() {
         await signOut();
         router.replace({ pathname: '/auth/login' } as any);
       } catch (e: any) {
-        Alert.alert(t('common.error'), e?.message ?? String(e));
+        const message = e?.message ?? String(e);
+        if (Platform.OS === 'web') window.alert(`${t('common.error')}: ${message}`);
+        else Alert.alert(t('common.error'), message);
       }
     };
-    // Alert button callbacks do not fire on react-native-web.
+    // Alert is a no-op on react-native-web, so web uses the browser dialogs.
     if (Platform.OS === 'web') {
       if (window.confirm(t('settings.signOutConfirm'))) doSignOut();
       return;
