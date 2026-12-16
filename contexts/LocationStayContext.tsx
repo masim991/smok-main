@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import { isInsideRadius, LatLng } from '@/utils/location';
 import { useData } from '@/components/contexts/DataContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { flushStayPendingCount, parsePendingCount, STAY_PENDING_COUNT_KEY } from '@/lib/stayPendingCount';
 
 export const LOCATION_STAY_TASK = 'location-stay-monitor-task';
@@ -190,6 +191,9 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   // The polling effect below lives for the whole session; read the latest addEntry so writes target the loaded account.
   const addEntryRef = useRef(addEntry);
   addEntryRef.current = addEntry;
+  const { isAuthenticated } = useAuth();
+  const signedInRef = useRef(isAuthenticated);
+  signedInRef.current = isAuthenticated;
   const flushingPending = useRef(false);
 
   // Load persisted state
@@ -230,7 +234,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       if (flushingPending.current) return;
       flushingPending.current = true;
       try {
-        await flushStayPendingCount(AsyncStorage, count => addEntryRef.current(count, '[#geofence] dwell'));
+        await flushStayPendingCount(AsyncStorage, count => addEntryRef.current(count, '[#geofence] dwell'), signedInRef.current);
       } catch (e) {
         console.warn('Geofence auto-count kept for retry', e);
       } finally {

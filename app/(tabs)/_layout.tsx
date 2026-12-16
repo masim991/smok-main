@@ -1,4 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { useAuth } from '@/contexts/AuthContext';
+import { authGate } from '@/lib/authGate';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Calendar, Target, ChartBar as BarChart3, Settings, Home, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +12,18 @@ export default function TabLayout() {
   const { colors, theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const { loading, isAuthenticated } = useAuth();
+  const gate = authGate({ loading, isAuthenticated });
+
+  if (gate === 'wait') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('common.loading')} />
+      </View>
+    );
+  }
+  // Guest records stay in their global keys; they are only hidden, not removed.
+  if (gate === 'login') return <Redirect href={{ pathname: '/auth/login' } as any} />;
 
   return (
     <>

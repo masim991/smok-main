@@ -13,7 +13,10 @@ export function parsePendingCount(raw: string | null): number {
 
 // Clears only what was recorded, after the write succeeds. A failed write keeps the value for the next attempt,
 // and counts added by the background task during the write are preserved.
-export async function flushStayPendingCount(store: CountStore, addEntry: (count: number) => Promise<void>): Promise<number> {
+// Signed out, the write would land in the hidden guest scope, so the count waits for a sign-in.
+// shortcut: the next account to sign in receives it; the detection-candidate queue will match accounts.
+export async function flushStayPendingCount(store: CountStore, addEntry: (count: number) => Promise<void>, signedIn: boolean): Promise<number> {
+  if (!signedIn) return 0;
   const pending = parsePendingCount(await store.getItem(STAY_PENDING_COUNT_KEY));
   if (pending === 0) return 0;
   await addEntry(pending);

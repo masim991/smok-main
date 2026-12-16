@@ -11,6 +11,7 @@
     "daysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   },
   "common": {
+    "loading": "Loading",
     "error": "Error",
     "cancel": "Cancel",
     "save": "Save"
