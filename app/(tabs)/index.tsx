@@ -58,7 +58,7 @@ export default function LogTab() {
             borderRadius: 12,
           },
           text: {
-            color: count > 0 ? '#fff' : colors.text,
+            color: count > 0 ? colors.onStatus : colors.text,
             fontWeight: 'bold',
           },
         },
@@ -79,7 +79,7 @@ export default function LogTab() {
             borderColor: colors.background,
           },
           text: {
-            color: '#fff',
+            color: colors.onPrimary,
             fontWeight: 'bold',
           },
         },
@@ -247,7 +247,7 @@ export default function LogTab() {
       marginTop: 8,
     },
     buttonText: {
-      color: '#fff',
+      color: colors.onPrimary,
       fontSize: 16,
       fontWeight: '600',
     },
@@ -278,12 +278,12 @@ export default function LogTab() {
               calendarBackground: colors.surface,
               textSectionTitleColor: colors.text,
               selectedDayBackgroundColor: colors.primary,
-              selectedDayTextColor: '#ffffff',
+              selectedDayTextColor: colors.onPrimary,
               todayTextColor: colors.primary,
               dayTextColor: colors.text,
               textDisabledColor: colors.textSecondary,
               dotColor: colors.primary,
-              selectedDotColor: '#ffffff',
+              selectedDotColor: colors.onPrimary,
               arrowColor: colors.primary,
               monthTextColor: colors.text,
               textDayFontWeight: '500',
@@ -346,7 +346,7 @@ export default function LogTab() {
           >
             <Text style={[
               styles.buttonText,
-              { color: '#fff' }
+              { color: colors.onPrimary }
             ]}>
               {t('log.addButton')}
             </Text>
@@ -458,7 +458,7 @@ export default function LogTab() {
             >
               <Text style={[
                 styles.buttonText,
-                { color: '#fff' }
+                { color: colors.onPrimary }
               ]}>
                 {t('log.logEntry')}
               </Text>
