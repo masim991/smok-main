@@ -77,6 +77,10 @@
     "statusNotifiedNo": "알림발송: 아니오"
   },
   "log": {
+    "legend": {
+      "light": "적음 (1-3개비)",
+      "heavy": "많음 (4개비 이상)"
+    },
     "title": "오늘의 기록",
     "noFailures": "오늘 담배를 한 대도 피우지 않았어요! 대단해요!",
     "loggedToday": "오늘 {{count}}개비를 기록했습니다",
@@ -141,17 +145,6 @@
       "increase": "증가",
       "decrease": "감소"
     },
-    "calendar": {
-      "title": "캘린더 기록"
-    },
-    "units": {
-      "cigarettes": "{{count}}개비"
-    },
-    "legend": {
-      "smokeFree": "금연",
-      "light": "적음 (1-3개비)",
-      "heavy": "많음 (4개비 이상)"
-    },
     "summary": {
       "title": "진행 상황 요약",
       "days": "흡연 기록 없는 날",
@@ -159,11 +152,6 @@
       "smokingDays": "흡연 기록이 있는 날",
       "money": "절약한 금액",
       "cigs": "피우지 않은 담배"
-    },
-    "encouragement": {
-      "zero": "선택한 날에는 흡연 기록이 없습니다.",
-      "low": "잘하고 있어요. 계속 이어가세요! 💪",
-      "high": "모든 걸음이 의미 있어요. 내일은 더 잘할 수 있어요! 🌟"
     },
     "reports": {
       "title": "패턴 분석",

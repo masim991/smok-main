@@ -15,9 +15,7 @@ import { useData } from "@/components/contexts/DataContext"
 import { dailyCounts, localDayKey, weekSummary } from '@/lib/recordMetrics'
 import { historyReports, historyStats, monthBuckets } from '@/lib/historyMetrics'
 import { BarChart, type BarData } from '@/components/history/BarChart'
-import { Calendar as RNCalendar, type DateObject } from "react-native-calendars"
 import {
-  Calendar as CalendarIcon,
   ChevronDown,
   ChevronUp,
   Activity,
@@ -31,9 +29,7 @@ export default function HistoryTab() {
   const { t, i18n } = useTranslation()
   const { entries, getActiveGoals } = useData()
   const daysShort = useMemo(() => t('labels.daysShort', { returnObjects: true }) as string[], [t, i18n.language])
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'week' | 'month'>('week')
-  const [isCalendarExpanded, setIsCalendarExpanded] = useState(true)
   const [isStatsExpanded, setIsStatsExpanded] = useState(true)
   const stats = useMemo(() => historyStats(entries, new Date()), [entries])
   const reports = useMemo(() => historyReports(entries), [entries])
@@ -42,38 +38,6 @@ export default function HistoryTab() {
   // Helper function to get monthly trend data and marked dates
   const getMonthlyTrend = useMemo(() => {
     const monthlyData = monthBuckets(entries);
-    const markedDates: Record<string, { marked: boolean, dotColor: string, selectedColor?: string }> = {};
-
-    // Group entries by date to get daily totals
-    // Process entries to create monthly data and marked dates with color coding
-    dailyTotals.forEach((count, dateKey) => {
-
-      // Color coding based on cigarette count
-      let dotColor = colors.success; // Green for smoke-free days
-      let selectedColor = colors.success;
-      
-      if (count > 0) {
-        if (count <= 3) {
-          dotColor = colors.warning; // Yellow for light smoking (1-3)
-          selectedColor = colors.warning;
-        } else if (count <= 10) {
-          dotColor = colors.error; // Orange for moderate smoking (4-10)
-          selectedColor = colors.error;
-        } else {
-          dotColor = colors.error; // 10+ shares the legend's heavy (4+) color
-          selectedColor = colors.error;
-        }
-      }
-
-      // Add to marked dates with color coding
-      markedDates[dateKey] = {
-        marked: true,
-        dotColor,
-        selectedColor
-      };
-
-    });
-
     // Generate weekly data for the current week
     const weeklyData: BarData[] = weekSummary(entries, new Date()).map((item, i) => ({
       ...item, day: daysShort?.[i] ?? item.day,
@@ -81,21 +45,10 @@ export default function HistoryTab() {
 
     return {
       monthlyData,
-      markedDates,
       weeklyData
     };
-  }, [entries, theme, colors, daysShort, dailyTotals]);
+  }, [entries, daysShort]);
 
-  // Get encouragement message based on selected date (i18n)
-  const getEncouragement = (iso: string) => {
-    const entryCount = dailyTotals.get(iso) ?? 0
-    if (entryCount === 0) return t('history.encouragement.zero')
-    if (entryCount <= 3) return t('history.encouragement.low')
-    return t('history.encouragement.high')
-  }
-
-  // Calculate selected date total
-  const selectedTotal = selectedDate ? dailyTotals.get(selectedDate) ?? 0 : 0;
 
   const prevMonthTotal = getMonthlyTrend.monthlyData.length > 1
     ? getMonthlyTrend.monthlyData[getMonthlyTrend.monthlyData.length - 2]?.cigarettes
@@ -288,83 +241,6 @@ export default function HistoryTab() {
       backgroundColor: colors.background,
       borderRadius: 10,
       marginTop: 4,
-    },
-    legendRow: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      marginTop: 16,
-      marginBottom: 12,
-      gap: 20,
-    },
-    legendItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      padding: 6,
-      borderRadius: 8,
-      backgroundColor: colors.background + '40',
-    },
-    legendSwatch: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      marginRight: 5,
-    },
-    legendText: {
-      fontSize: 12,
-      color: colors.text,
-    },
-    calendarContainer: {
-      borderRadius: 8,
-      overflow: 'hidden',
-      marginBottom: 16,
-    },
-    calendar: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 8,
-      backgroundColor: colors.surface,
-      ...(theme === 'dark' ? {
-        calendarBackground: colors.background,
-        monthTextColor: colors.text,
-        textSectionTitleColor: colors.text,
-        dayTextColor: colors.text,
-        textDisabledColor: colors.textSecondary,
-        todayTextColor: colors.primary,
-        arrowColor: colors.primary,
-        textDayFontWeight: '500',
-        textMonthFontWeight: 'bold',
-        textDayHeaderFontWeight: '500',
-        textDayFontSize: 14,
-        textMonthFontSize: 16,
-        textDayHeaderFontSize: 12,
-      } : {})
-    },
-    selectedDateContainer: {
-      marginTop: 16,
-      padding: 16,
-      borderRadius: 8,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    selectedDateText: {
-      fontSize: 16,
-      fontWeight: '500',
-      color: colors.text,
-      marginBottom: 4,
-    },
-    selectedDateCount: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: colors.primary,
-      marginVertical: 4,
-    },
-    selectedDateMessage: {
-      fontSize: 14,
-      color: colors.textSecondary,
-      marginTop: 8,
-      fontStyle: 'italic',
     },
     tabContainer: {
       flexDirection: 'row',
@@ -614,109 +490,6 @@ export default function HistoryTab() {
           )}
         </View>
 
-        {/* Calendar View */}
-        <View style={styles.sectionContainer}>
-          <TouchableOpacity
-            style={styles.sectionHeader}
-            onPress={() => setIsCalendarExpanded(!isCalendarExpanded)}
-            activeOpacity={0.7}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <CalendarIcon size={20} color={colors.primary} />
-              <Text style={styles.sectionTitle}>
-                {t('history.calendar.title')}
-              </Text>
-            </View>
-            {isCalendarExpanded ? (
-              <ChevronUp size={20} color={colors.text} />
-            ) : (
-              <ChevronDown size={20} color={colors.text} />
-            )}
-          </TouchableOpacity>
-
-          {isCalendarExpanded && (
-            <View style={styles.sectionContent}>
-              <View style={[styles.calendarContainer, { backgroundColor: colors.surface }]}>
-                <RNCalendar
-                  key={`calendar-${theme}`}
-                  onDayPress={(day: DateObject) => setSelectedDate(day.dateString)}
-                  markedDates={{
-                    ...getMonthlyTrend.markedDates,
-                    ...(selectedDate
-                      ? {
-                        [selectedDate]: {
-                          selected: true,
-                          selectedColor: getMonthlyTrend.markedDates[selectedDate]?.selectedColor || colors.primary,
-                          selectedTextColor: colors.onStatus,
-                          marked: getMonthlyTrend.markedDates[selectedDate]?.marked || false,
-                          dotColor: getMonthlyTrend.markedDates[selectedDate]?.dotColor || colors.primary,
-                        },
-                      }
-                      : {}),
-                  }}
-                  theme={{
-                    // @ts-ignore - textSectionTitleColor is valid but not in the type definition
-                    textSectionTitleColor: colors.text,
-                    calendarBackground: colors.surface,
-                    selectedDayBackgroundColor: colors.primary,
-                    selectedDayTextColor: colors.onPrimary,
-                    todayTextColor: colors.primary,
-                    dayTextColor: colors.text,
-                    textDisabledColor: colors.textSecondary,
-                    dotColor: colors.primary,
-                    selectedDotColor: colors.onPrimary,
-                    arrowColor: colors.primary,
-                    monthTextColor: colors.text,
-                    textDayFontWeight: "500",
-                    textMonthFontWeight: "bold",
-                    textDayHeaderFontWeight: "500",
-                    textDayFontSize: 14,
-                    textMonthFontSize: 16,
-                    textDayHeaderFontSize: 12,
-                    backgroundColor: colors.surface,
-                    textSectionTitleDisabledColor: colors.textSecondary,
-                    todayBackgroundColor: colors.surface,
-                    todayButtonTextColor: colors.primary,
-                    textDayStyle: { color: colors.text },
-                  }}
-                  style={styles.calendar}
-                />
-              </View>
-
-              {selectedDate && (
-                <View style={styles.selectedDateContainer}>
-                  <Text style={styles.selectedDateText}>
-                    {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(undefined, {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </Text>
-                  <Text style={styles.selectedDateCount}>
-                    {selectedTotal} {t('history.units.cigarettes', { count: selectedTotal })}
-                  </Text>
-                  <Text style={styles.selectedDateMessage}>{getEncouragement(selectedDate)}</Text>
-                </View>
-              )}
-
-              <View style={styles.legendRow}>
-                <View style={styles.legendItem}>
-                  <View style={[styles.legendSwatch, { backgroundColor: colors.success }]} />
-                  <Text style={styles.legendText}>{t('history.legend.smokeFree')}</Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View style={[styles.legendSwatch, { backgroundColor: colors.warning }]} />
-                  <Text style={styles.legendText}>{t('history.legend.light')}</Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View style={[styles.legendSwatch, { backgroundColor: colors.error }]} />
-                  <Text style={styles.legendText}>{t('history.legend.heavy')}</Text>
-                </View>
-              </View>
-            </View>
-          )}
-        </View>
 
         {/* Stats Summary */}
         <View style={styles.sectionContainer}>

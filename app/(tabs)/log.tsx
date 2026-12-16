@@ -171,6 +171,10 @@ export default function LogTab() {
     content: {
       flex: 1,
     },
+    legendRow: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 12 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendSwatch: { width: 14, height: 14, borderRadius: 7 },
+    legendText: { fontSize: 12, color: colors.text },
     calendarContainer: {
       backgroundColor: colors.surface,
       borderRadius: 16,
@@ -296,6 +300,15 @@ export default function LogTab() {
               todayButtonTextColor: colors.primary,
             } as any}
           />
+          {/* Color is paired with text so day status is not color-only. */}
+          <View style={styles.legendRow}>
+            {[{ color: colors.warning, label: t('log.legend.light') }, { color: colors.error, label: t('log.legend.heavy') }].map(item => (
+              <View key={item.label} style={styles.legendItem}>
+                <View style={[styles.legendSwatch, { backgroundColor: item.color }]} />
+                <Text style={styles.legendText}>{item.label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         <View style={styles.entriesContainer}>

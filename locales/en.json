@@ -64,6 +64,10 @@
     "statusNotifiedNo": "Not notified"
   },
   "log": {
+    "legend": {
+      "light": "Light (1-3)",
+      "heavy": "Heavy (4+)"
+    },
     "title": "Today's log",
     "noFailures": "You haven't smoked at all today! Amazing!",
     "loggedToday": "You logged {{count}} {{count, plural, one {cigarette} other {cigarettes}}} today",
@@ -128,17 +132,6 @@
       "increase": "Increase",
       "decrease": "Decrease"
     },
-    "calendar": {
-      "title": "Calendar log"
-    },
-    "units": {
-      "cigarettes": "{{count}} {{count, plural, one {cigarette} other {cigarettes}}}"
-    },
-    "legend": {
-      "smokeFree": "Smoke free",
-      "light": "Light (1-3)",
-      "heavy": "Heavy (4+)"
-    },
     "summary": {
       "title": "Progress summary",
       "days": "Days without logged smoking",
@@ -146,11 +139,6 @@
       "smokingDays": "Days with smoking logged",
       "money": "Money saved",
       "cigs": "Cigarettes not smoked"
-    },
-    "encouragement": {
-      "zero": "No smoking was logged on the selected day.",
-      "low": "You're doing well. Keep it up! 💪",
-      "high": "Every step counts. You can do better tomorrow! 🌟"
     },
     "reports": {
       "title": "Pattern analysis",
