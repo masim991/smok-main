@@ -89,7 +89,9 @@
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
-    "nativeOnly": "The map and smoking zone controls are available in the Android and iOS app.",
+    "signInToView": "Sign in to see smoking zones.",
+    "webReadOnly": "On the web you can only view smoking zones. Add, edit or delete them in the app.",
+    "locationUnavailable": "Could not get your location. Check the browser location permission and that the page uses https (or localhost).",
     "title": "Smoking zone map",
     "useMyLocation": "Use my location",
     "addZone": "Add smoking zone",
