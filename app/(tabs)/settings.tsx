@@ -266,7 +266,7 @@ export default function SettingsTab() {
     reminderButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 8, marginHorizontal: 8 },
     reminderCount: { fontSize: 18, fontWeight: '600', color: colors.text, minWidth: 30, textAlign: 'center' },
     themeButton: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', minWidth: 120, justifyContent: 'center' },
-    themeButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600', marginLeft: 6, flexShrink: 1, textAlign: 'center' },
+    themeButtonText: { color: colors.onPrimary, fontSize: 12, fontWeight: '600', marginLeft: 6, flexShrink: 1, textAlign: 'center' },
     notificationTypeButton: {
       borderWidth: 1,
       borderRadius: 8,
@@ -438,13 +438,13 @@ export default function SettingsTab() {
                 style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: stayNotificationMode === 'once' ? colors.primary : colors.background, flex: 1 }]}
                 onPress={() => setStayNotificationMode('once')}
               >
-                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'once' ? '#fff' : colors.text }]}>{t('settings.geofence.dwell.once')}</Text>
+                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'once' ? colors.onPrimary : colors.text }]}>{t('settings.geofence.dwell.once')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: stayNotificationMode === 'every_block' ? colors.primary : colors.background, flex: 1 }]}
                 onPress={() => setStayNotificationMode('every_block')}
               >
-                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'every_block' ? '#fff' : colors.text }]}>{t('settings.geofence.dwell.everyBlock')}</Text>
+                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'every_block' ? colors.onPrimary : colors.text }]}>{t('settings.geofence.dwell.everyBlock')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -768,9 +768,9 @@ export default function SettingsTab() {
                 ]}
                 onPress={() => setLanguage('ko')}
               >
-                <Text style={[styles.languageOptionText, { color: language === 'ko' ? '#fff' : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.korean')}</Text>
+                <Text style={[styles.languageOptionText, { color: language === 'ko' ? colors.onPrimary : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.korean')}</Text>
                 {language === 'ko' && (
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>✓</Text>
+                  <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>✓</Text>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
@@ -784,9 +784,9 @@ export default function SettingsTab() {
                 ]}
                 onPress={() => setLanguage('en')}
               >
-                <Text style={[styles.languageOptionText, { color: language === 'en' ? '#fff' : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.english')}</Text>
+                <Text style={[styles.languageOptionText, { color: language === 'en' ? colors.onPrimary : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.english')}</Text>
                 {language === 'en' && (
-                  <Text style={{ color: '#fff', fontWeight: '700' }}>✓</Text>
+                  <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>✓</Text>
                 )}
               </TouchableOpacity>
               <Text style={[styles.settingDescription, { marginTop: 10, textAlign: 'center', color: colors.textSecondary }]}>
@@ -1000,11 +1000,11 @@ export default function SettingsTab() {
               </View>
               <View style={styles.reminderControls}>
                 <TouchableOpacity style={styles.reminderButton} onPress={() => adjustReminders(false)}>
-                  <Minus size={16} color="#FFFFFF" />
+                  <Minus size={16} color={colors.onPrimary} />
                 </TouchableOpacity>
                 <Text style={styles.reminderCount}>{remindersPerDay}</Text>
                 <TouchableOpacity style={styles.reminderButton} onPress={() => adjustReminders(true)}>
-                  <Plus size={16} color="#FFFFFF" />
+                  <Plus size={16} color={colors.onPrimary} />
                 </TouchableOpacity>
               </View>
             </View>
