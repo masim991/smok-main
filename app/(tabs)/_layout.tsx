@@ -1,14 +1,12 @@
 import { Tabs } from 'expo-router';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Calendar, Target, ChartBar as BarChart3, Settings, Home } from 'lucide-react-native';
-import { useColorScheme } from 'react-native';
+import { Calendar, Target, ChartBar as BarChart3, Settings, Home, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SyncBanner } from '@/components/SyncBanner';
 
 export default function TabLayout() {
-  const { colors } = useTheme();
-  const colorScheme = useColorScheme();
+  const { colors, theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
@@ -38,7 +36,7 @@ export default function TabLayout() {
           borderRadius: 0,
         },
         tabBarActiveBackgroundColor:
-          colorScheme === 'dark'
+          theme === 'dark'
             ? 'rgba(255, 255, 255, 0.05)'
             : 'rgba(0, 0, 0, 0.05)',
         tabBarHideOnKeyboard: true,
@@ -92,7 +90,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.map'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
-            <Calendar size={size} color={color} />
+            <MapPin size={size} color={color} />
           ),
         }}
       />
