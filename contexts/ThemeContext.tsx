@@ -67,22 +67,30 @@ interface ThemeColors {
   tabBarBackground: string;
   tabBarActive: string;
   tabBarInactive: string;
+  // Text/icons drawn on primary or status fills; values keep WCAG AA (4.5:1).
+  onPrimary: string;
+  onStatus: string;
+  // Focus outline; at least 3:1 against the background.
+  focusRing: string;
 }
 
 const lightTheme: ThemeColors = {
   background: '#FFFFFF',
   surface: '#F8FAFC',
-  primary: '#3B82F6',
+  primary: '#2563EB',
   secondary: '#64748B',
   text: '#1E293B',
   textSecondary: '#64748B',
   border: '#E2E8F0',
-  success: '#10B981',
-  warning: '#F59E0B',
-  error: '#EF4444',
+  success: '#047857',
+  warning: '#B45309',
+  error: '#DC2626',
   tabBarBackground: '#FFFFFF',
-  tabBarActive: '#3B82F6',
-  tabBarInactive: '#94A3B8',
+  tabBarActive: '#2563EB',
+  tabBarInactive: '#64748B',
+  onPrimary: '#FFFFFF',
+  onStatus: '#FFFFFF',
+  focusRing: '#2563EB',
 };
 
 const darkTheme: ThemeColors = {
@@ -98,7 +106,10 @@ const darkTheme: ThemeColors = {
   error: '#F87171',
   tabBarBackground: '#1E293B',
   tabBarActive: '#60A5FA',
-  tabBarInactive: '#64748B',
+  tabBarInactive: '#94A3B8',
+  onPrimary: '#0F172A',
+  onStatus: '#0F172A',
+  focusRing: '#60A5FA',
 };
 
 interface ThemeContextType {
