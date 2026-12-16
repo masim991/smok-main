@@ -1,7 +1,7 @@
 "use client"
 
 import type * as React from "react"
-import { createContext, useContext, useState, useEffect, useRef, type ReactNode, useCallback } from "react"
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode, useCallback, useMemo } from "react"
 import { type IStorage } from "@/components/services/storage/Storage"
 import { localMemoryStorage } from "@/components/services/storage/LocalMemoryStorage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
@@ -117,6 +117,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
   const scopeRef = useRef(scope)
   scopeRef.current = scope
   const [loadedScope, setLoadedScope] = useState<string | null>(null)
+  // Until the new account finishes loading, state still holds the previous account; read nothing.
+  const visibleEntries = useMemo(() => (loadedScope === scope ? entries : []), [loadedScope, scope, entries])
+  const visibleGoals = useMemo(() => (loadedScope === scope ? goals : []), [loadedScope, scope, goals])
   const snapshotRef = useRef<AccountSnapshot>({ entries: [], goals: [], pending: [] })
   const writeQueue = useRef(Promise.resolve())
   const localQueue = useRef(Promise.resolve())
@@ -257,13 +260,13 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
   // Helper functions for goals
   // 활성 목표 목록 반환
   const getActiveGoals = useCallback(() => {
-    return goals.filter(goal => goal.status === 'active')
-  }, [goals])
+    return visibleGoals.filter(goal => goal.status === 'active')
+  }, [visibleGoals])
 
   // 완료된 목표 목록 반환
   const getCompletedGoals = useCallback(() => {
-    return goals.filter(goal => goal.status === 'completed')
-  }, [goals])
+    return visibleGoals.filter(goal => goal.status === 'completed')
+  }, [visibleGoals])
 
   const updateGoalProgress = useCallback(async (id: string, progress: number) => {
     try {
@@ -467,17 +470,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
 
   // 특정 날짜의 기록 반환
   const getEntriesByDate = (date: Date): SmokeEntry[] => {
-    return entriesOnDay(entries, date)
+    return entriesOnDay(visibleEntries, date)
   }
 
-  // 최근 1주 요약(요일별 총 개비)
+  // 이번 주(일요일 시작) 요일별 총 개비
   const getWeeklySummary = (): { day: string; date: string; cigarettes: number }[] => {
-    return weekSummary(entries, new Date())
+    return weekSummary(visibleEntries, new Date())
   }
 
   // 이번 달 주차별 평균 추세
   const getMonthlyTrend = (): { week: number; average: number; startDate: string; endDate: string }[] => {
-    return monthTrend(entries, new Date())
+    return monthTrend(visibleEntries, new Date())
   }
 
   // entries 변화에 따라 활성 목표의 진행도 갱신 및 완료 처리
@@ -523,12 +526,12 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
 
   // 개별 목표 진행도 계산(퍼센트)
   const getGoalProgress = (goal: Goal) => {
-    return goalProgress(goal, entries, new Date())
+    return goalProgress(goal, visibleEntries, new Date())
   }
 
   const contextValue: DataContextType = {
-    entries: loadedScope === scope ? entries : [],
-    goals: loadedScope === scope ? goals : [],
+    entries: visibleEntries,
+    goals: visibleGoals,
     addEntry,
     removeEntry,
     addGoal,

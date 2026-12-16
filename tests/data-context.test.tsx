@@ -47,6 +47,7 @@ function memoryStore(initial: Record<string, string> = {}) {
 let tree: ReactTestRenderer | undefined;
 let model: ReturnType<typeof useData>;
 let rerender: (() => Promise<void>) | undefined;
+let onRender: ((data: ReturnType<typeof useData>) => void) | undefined;
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 process.env.TZ = 'Asia/Seoul';
@@ -57,14 +58,14 @@ async function mount(entries: SmokeEntry[], user: null | { id: string } = null) 
     ? { [accountDataKey(user.id)]: JSON.stringify({ entries, goals: [], pending: [] }) }
     : { '@SmokeTracker:entries': JSON.stringify(entries) };
   const store = memoryStore(initial);
-  function Probe() { model = useData(); return null; }
+  function Probe() { model = useData(); onRender?.(model); return null; }
   await act(async () => { tree = create(<DataProvider storage={store}><Probe /></DataProvider>); });
   rerender = async () => { await act(async () => { tree?.update(<DataProvider storage={store}><Probe /></DataProvider>); }); };
   return store;
 }
 
 beforeEach(() => { mocks.user = null; mocks.remoteEntries = []; mocks.remoteGoals = []; mocks.writeError = null; mocks.readError = null; mocks.writes = []; });
-afterEach(async () => { if (tree) await act(async () => { tree?.unmount(); }); tree = undefined; rerender = undefined; vi.useRealTimers(); });
+afterEach(async () => { onRender = undefined; if (tree) await act(async () => { tree?.unmount(); }); tree = undefined; rerender = undefined; vi.useRealTimers(); });
 
 describe('Phase 0 record regressions', () => {
   it('uses the local calendar day around midnight in Seoul', async () => {
@@ -142,6 +143,20 @@ describe('Phase 0 record regressions', () => {
     mocks.user = { id: 'account-a' };
     await rerender?.();
     expect(model.entries).toEqual([local]);
+  });
+
+  it('never renders the previous account’s numbers right after a switch', async () => {
+    const now = new Date().toISOString();
+    await mount([{ id: 'a', date: now, count: 3 }], { id: 'account-a' });
+    expect(model.getEntriesByDate(new Date()).length).toBe(1);
+    const seen: number[] = [];
+    onRender = data => {
+      seen.push(data.getEntriesByDate(new Date()).length + data.getWeeklySummary().reduce((sum, d) => sum + d.cigarettes, 0) + data.getActiveGoals().length);
+    };
+    mocks.user = { id: 'account-b' };
+    await rerender?.();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(n => n === 0)).toBe(true);
   });
 
   it('blocks writes instead of reusing another account after a failed load', async () => {
