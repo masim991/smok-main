@@ -35,7 +35,7 @@ const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, 
           center={{ latitude: props.latitude, longitude: props.longitude }}
           radius={props.radius}
           strokeColor={props.color}
-          fillColor={props.theme === 'redMean' ? 'rgba(255,0,0,0.1)' : 'rgba(0,122,255,0.1)'}
+          fillColor="rgba(0,122,255,0.1)"
         />
       </>}
     </MapView>

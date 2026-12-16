@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { resolveTheme, type ThemeMode } from '@/lib/themePrefs';
 
-export type ThemeMode = 'light' | 'dark' | 'redMean';
+export type { ThemeMode };
 
 export type TrackingGoal = {
   id: string;
@@ -45,7 +46,7 @@ export const TRACKING_GOALS: TrackingGoal[] = [
     id: 'challenge',
     name: '7-Day Challenge',
     description: 'Go 7 days without smoking',
-    theme: 'redMean',
+    theme: 'dark',
     target: 7,
     unit: 'days',
     icon: 'award',
@@ -100,29 +101,11 @@ const darkTheme: ThemeColors = {
   tabBarInactive: '#64748B',
 };
 
-const redMeanTheme: ThemeColors = {
-  background: '#1A0000',
-  surface: '#450A0A',
-  primary: '#FF0000',
-  secondary: '#DC2626',
-  text: '#FFFFFF',
-  textSecondary: '#FFAAAA',
-  border: '#7F1D1D',
-  success: '#FF0000',
-  warning: '#FF6600',
-  error: '#FFFFFF',
-  tabBarBackground: '#450A0A',
-  tabBarActive: '#FFFFFF',
-  tabBarInactive: '#FFAAAA',
-};
-
 interface ThemeContextType {
   theme: ThemeMode;
   colors: ThemeColors;
   trackingGoal: TrackingGoal | null;
   setTheme: (theme: ThemeMode) => void;
-  isRedMeanUnlocked: boolean;
-  unlockRedMean: () => void;
   setTrackingGoal: (goalId: string) => void;
 }
 
@@ -143,7 +126,6 @@ interface ThemeProviderProps {
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [trackingGoal, setTrackingGoalState] = useState<TrackingGoal | null>(null);
-  const [isRedMeanUnlocked, setIsRedMeanUnlocked] = useState(false);
 
   useEffect(() => {
     const loadThemeAndGoal = async () => {
@@ -153,13 +135,11 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
           AsyncStorage.getItem('@trackingGoal')
         ]);
 
-        if (savedTheme) {
-          setThemeState(savedTheme as ThemeMode);
-        }
+        setThemeState(resolveTheme(savedTheme));
 
         if (savedGoal) {
           const parsedGoal = JSON.parse(savedGoal);
-          setTrackingGoalState(parsedGoal);
+          setTrackingGoalState({ ...parsedGoal, theme: resolveTheme(parsedGoal?.theme) });
         } else {
           // Set default goal if none is selected
           setTrackingGoalState(TRACKING_GOALS[0]);
@@ -173,7 +153,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, []);
 
   const setTheme = (newTheme: ThemeMode) => {
-    if (newTheme === 'redMean' && !isRedMeanUnlocked) return;
     setThemeState(newTheme);
     AsyncStorage.setItem('@theme', newTheme);
   };
@@ -187,24 +166,13 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
   };
 
-  const unlockRedMean = async () => {
-    try {
-      setIsRedMeanUnlocked(true);
-      await AsyncStorage.setItem('@redMeanUnlocked', 'true');
-    } catch (error) {
-      console.error('Error unlocking red mean mode:', error);
-    }
-  };
-
-  const currentColors = theme === 'dark' ? darkTheme : theme === 'redMean' ? redMeanTheme : lightTheme;
+  const currentColors = theme === 'dark' ? darkTheme : lightTheme;
 
   const value = {
     theme,
     colors: currentColors,
     trackingGoal,
     setTheme,
-    isRedMeanUnlocked,
-    unlockRedMean,
     setTrackingGoal,
   };
 

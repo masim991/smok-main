@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Switch, Platform } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Bell, BellOff, Palette, Plus, Minus, Moon, Sun, Skull, Target as TargetIcon, Map as MapIcon } from 'lucide-react-native';
+import { Bell, BellOff, Palette, Plus, Minus, Moon, Sun, Target as TargetIcon, Map as MapIcon } from 'lucide-react-native';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection, BackgroundToggle } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { startAudioDetection, stopAudioDetection } from '@/components/services/d
 import { router } from 'expo-router';
 
 export default function SettingsTab() {
-  const { colors, theme, setTheme, isRedMeanUnlocked, unlockRedMean } = useTheme();
+  const { colors, theme, setTheme } = useTheme();
   const {
     remindersPerDay,
     setRemindersPerDay,
@@ -38,7 +38,6 @@ export default function SettingsTab() {
     stayNotificationMode,
     setStayNotificationMode,
   } = useSettings();
-  const [themeToggleCount, setThemeToggleCount] = useState(0);
   const { t } = useTranslation();
   const { user, updateNickname, deleteAccount, signOut } = useAuth();
 
@@ -187,23 +186,9 @@ export default function SettingsTab() {
     }
   };
 
-  // 테마 순환 토글(라이트 → 다크 → 레드민)
+  // 테마 토글(라이트 ↔ 다크)
   const handleThemeToggle = () => {
-    const newCount = themeToggleCount + 1;
-    setThemeToggleCount(newCount);
-
-    if (newCount === 10 && !isRedMeanUnlocked) {
-      unlockRedMean();
-      Alert.alert(
-        '🔓 Red Mean Mode Unlocked!',
-        "You've discovered the harsh truth mode. This brutal theme will push you with tough love and unforgiving motivation.",
-        [{ text: 'Embrace the Challenge', style: 'destructive' }]
-      );
-    }
-
-    if (theme === 'light') setTheme('dark');
-    else if (theme === 'dark') setTheme(isRedMeanUnlocked ? 'redMean' : 'light');
-    else setTheme('light');
+    setTheme(theme === 'light' ? 'dark' : 'light');
   };
 
   // 현재 테마에 맞는 아이콘 반환
@@ -211,8 +196,6 @@ export default function SettingsTab() {
     switch (theme) {
       case 'dark':
         return <Moon size={20} color={colors.text} />;
-      case 'redMean':
-        return <Skull size={20} color={colors.text} />;
       default:
         return <Sun size={20} color={colors.text} />;
     }
@@ -223,8 +206,6 @@ export default function SettingsTab() {
     switch (theme) {
       case 'dark':
         return t('settings.dark');
-      case 'redMean':
-        return t('settings.redMean');
       default:
         return t('settings.light');
     }
@@ -233,8 +214,6 @@ export default function SettingsTab() {
   // 테마별 동기부여 문구 반환 (i18n)
   const getMotivationalMessage = () => {
     switch (theme) {
-      case 'redMean':
-        return t('settings.themeDesc.redMean');
       case 'dark':
         return t('settings.themeDesc.dark');
       default:
@@ -300,8 +279,6 @@ export default function SettingsTab() {
       textAlign: 'center',
     },
     unlockHint: { fontSize: 12, color: colors.textSecondary, fontStyle: 'italic', marginTop: 8 },
-    redMeanWarning: { backgroundColor: theme === 'redMean' ? colors.error : colors.surface, borderRadius: 12, padding: 16, marginTop: 16, borderWidth: 2, borderColor: colors.error },
-    warningText: { fontSize: 14, color: theme === 'redMean' ? colors.text : colors.error, fontWeight: '600', textAlign: 'center', lineHeight: 20 },
     languagePromptBox: { borderWidth: 1, borderRadius: 8, padding: 12 },
     languageOptionButton: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center' },
     languageOptionText: { fontSize: 14, fontWeight: '600' },
@@ -1015,12 +992,10 @@ export default function SettingsTab() {
             <View style={styles.settingRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.settingLabel}>
-                  {theme === 'redMean' ? t('settings.reminders.dailyRed') : t('settings.reminders.daily')}
+                  {t('settings.reminders.daily')}
                 </Text>
                 <Text style={styles.settingDescription}>
-                  {theme === 'redMean'
-                    ? t('settings.reminders.dailyDescRed')
-                    : t('settings.reminders.dailyDesc')}
+                  {t('settings.reminders.dailyDesc')}
                 </Text>
               </View>
               <View style={styles.reminderControls}>
@@ -1037,32 +1012,30 @@ export default function SettingsTab() {
             <View style={[styles.settingRow, { marginTop: 16 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.settingLabel}>
-                  {theme === 'redMean' ? t('settings.reminders.weekendRed') : t('settings.reminders.weekend')}
+                  {t('settings.reminders.weekend')}
                 </Text>
                 <Text style={styles.settingDescription}>
-                  {theme === 'redMean'
-                    ? t('settings.reminders.weekendDescRed')
-                    : t('settings.reminders.weekendDesc')}
+                  {t('settings.reminders.weekendDesc')}
                 </Text>
               </View>
               <TouchableOpacity
                 style={[styles.themeButton, { backgroundColor: colors.primary, minWidth: 80 }]}
                 onPress={() => {
                   Alert.alert(
-                    theme === 'redMean' ? t('settings.reminders.weekendDialog.titleRed') : t('settings.reminders.weekendDialog.title'),
-                    theme === 'redMean' ? t('settings.reminders.weekendDialog.messageRed') : t('settings.reminders.weekendDialog.message'),
+                    t('settings.reminders.weekendDialog.title'),
+                    t('settings.reminders.weekendDialog.message'),
                     [
                       { text: t('common.cancel'), style: 'cancel' },
                       {
-                        text: theme === 'redMean' ? t('settings.reminders.weekendDialog.sameRed') : t('settings.reminders.weekendDialog.same'),
+                        text: t('settings.reminders.weekendDialog.same'),
                         onPress: () => console.log('Weekend same as weekdays')
                       },
                       {
-                        text: theme === 'redMean' ? t('settings.reminders.weekendDialog.fewerRed') : t('settings.reminders.weekendDialog.fewer'),
+                        text: t('settings.reminders.weekendDialog.fewer'),
                         onPress: () => console.log('Weekend reduced')
                       },
                       {
-                        text: theme === 'redMean' ? t('settings.reminders.weekendDialog.noneRed') : t('settings.reminders.weekendDialog.none'),
+                        text: t('settings.reminders.weekendDialog.none'),
                         onPress: () => console.log('Weekend disabled')
                       }
                     ]
@@ -1070,7 +1043,7 @@ export default function SettingsTab() {
                 }}
               >
                 <Text style={styles.themeButtonText}>
-                  {theme === 'redMean' ? t('settings.enabledRed') : t('settings.enabled')}
+                  {t('settings.enabled')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1144,11 +1117,6 @@ export default function SettingsTab() {
           </View>
         </SettingsSection>
 
-        {theme === 'redMean' && (
-          <View style={styles.redMeanWarning}>
-            <Text style={styles.warningText}>{t('settings.redMeanWarning')}</Text>
-          </View>
-        )}
       </ScrollView>
     </View>
   );

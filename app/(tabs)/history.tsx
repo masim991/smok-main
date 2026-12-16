@@ -60,8 +60,8 @@ export default function HistoryTab() {
           dotColor = colors.error; // Orange for moderate smoking (4-10)
           selectedColor = colors.error;
         } else {
-          dotColor = theme === 'redMean' ? '#8B0000' : '#DC143C'; // Dark red for heavy smoking (10+)
-          selectedColor = theme === 'redMean' ? '#8B0000' : '#DC143C';
+          dotColor = '#DC143C'; // Dark red for heavy smoking (10+)
+          selectedColor = '#DC143C';
         }
       }
 
@@ -357,7 +357,7 @@ export default function HistoryTab() {
     selectedDateCount: {
       fontSize: 24,
       fontWeight: 'bold',
-      color: theme === 'redMean' ? colors.error : colors.primary,
+      color: colors.primary,
       marginVertical: 4,
     },
     selectedDateMessage: {
@@ -461,7 +461,7 @@ export default function HistoryTab() {
     cardValue: {
       fontSize: 20,
       fontWeight: '700',
-      color: theme === 'redMean' ? colors.error : colors.primary,
+      color: colors.primary,
       textAlign: 'center',
     },
     listItem: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
@@ -587,17 +587,15 @@ export default function HistoryTab() {
                 <View style={styles.chartHeader}>
                   <Text style={[styles.chartTitle, { color: colors.text }]}> 
                     {activeTab === 'week'
-                      ? (theme === 'redMean' ? t('history.titles.weekRed') : t('history.titles.week'))
-                      : (theme === 'redMean' ? t('history.titles.monthRed') : t('history.titles.month'))}
+                      ? t('history.titles.week')
+                      : t('history.titles.month')}
                   </Text>
                   {activeTab === 'month' && percentageChange !== 0 && (
                     <Text style={[styles.trendIndicator, {
                       color: percentageChange < 0 ? colors.success : colors.error
                     }]}>
                       {percentageChange > 0 ? '↗️' : '↘️'} {Math.abs(percentageChange)}%
-                      {theme === 'redMean'
-                        ? (percentageChange > 0 ? ` ${t('history.change.worse')}` : ` ${t('history.change.better')}`)
-                        : (percentageChange > 0 ? ` ${t('history.change.increase')}` : ` ${t('history.change.decrease')}`)}
+                      {percentageChange > 0 ? ` ${t('history.change.increase')}` : ` ${t('history.change.decrease')}`}
                   </Text>
                   )}
                 </View>
@@ -606,7 +604,7 @@ export default function HistoryTab() {
                     data={activeTab === 'week' ? getMonthlyTrend.weeklyData : getMonthlyTrend.monthlyData.slice(-6)}
                     width={Dimensions.get('window').width - 64}
                     height={200}
-                    color={theme === 'redMean' ? colors.error : colors.primary}
+                    color={colors.primary}
                     isMonthly={activeTab === 'month'}
                     daysShort={daysShort}
                   />
@@ -626,7 +624,7 @@ export default function HistoryTab() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <CalendarIcon size={20} color={colors.primary} />
               <Text style={styles.sectionTitle}>
-                {theme === 'redMean' ? t('history.calendar.titleRed') : t('history.calendar.title')}
+                {t('history.calendar.title')}
               </Text>
             </View>
             {isCalendarExpanded ? (
@@ -648,7 +646,7 @@ export default function HistoryTab() {
                       ? {
                         [selectedDate]: {
                           selected: true,
-                          selectedColor: getMonthlyTrend.markedDates[selectedDate]?.selectedColor || (theme === "redMean" ? colors.error : colors.primary),
+                          selectedColor: getMonthlyTrend.markedDates[selectedDate]?.selectedColor || colors.primary,
                           selectedTextColor: "#ffffff",
                           marked: getMonthlyTrend.markedDates[selectedDate]?.marked || false,
                           dotColor: getMonthlyTrend.markedDates[selectedDate]?.dotColor || colors.primary,
@@ -660,14 +658,14 @@ export default function HistoryTab() {
                     // @ts-ignore - textSectionTitleColor is valid but not in the type definition
                     textSectionTitleColor: colors.text,
                     calendarBackground: colors.surface,
-                    selectedDayBackgroundColor: theme === "redMean" ? colors.error : colors.primary,
+                    selectedDayBackgroundColor: colors.primary,
                     selectedDayTextColor: "#ffffff",
-                    todayTextColor: theme === "redMean" ? colors.text : colors.primary,
+                    todayTextColor: colors.primary,
                     dayTextColor: colors.text,
                     textDisabledColor: colors.textSecondary,
                     dotColor: colors.primary,
                     selectedDotColor: "#ffffff",
-                    arrowColor: theme === "redMean" ? colors.text : colors.primary,
+                    arrowColor: colors.primary,
                     monthTextColor: colors.text,
                     textDayFontWeight: "500",
                     textMonthFontWeight: "bold",
@@ -678,7 +676,7 @@ export default function HistoryTab() {
                     backgroundColor: colors.surface,
                     textSectionTitleDisabledColor: colors.textSecondary,
                     todayBackgroundColor: colors.surface,
-                    todayButtonTextColor: theme === "redMean" ? colors.text : colors.primary,
+                    todayButtonTextColor: colors.primary,
                     textDayStyle: { color: colors.text },
                   }}
                   style={styles.calendar}
@@ -705,15 +703,15 @@ export default function HistoryTab() {
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendSwatch, { backgroundColor: colors.success }]} />
-                  <Text style={styles.legendText}>{theme === 'redMean' ? t('history.legend.strong') : t('history.legend.smokeFree')}</Text>
+                  <Text style={styles.legendText}>{t('history.legend.smokeFree')}</Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendSwatch, { backgroundColor: colors.warning }]} />
-                  <Text style={styles.legendText}>{theme === 'redMean' ? t('history.legend.weak') : t('history.legend.light')}</Text>
+                  <Text style={styles.legendText}>{t('history.legend.light')}</Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendSwatch, { backgroundColor: colors.error }]} />
-                  <Text style={styles.legendText}>{theme === 'redMean' ? t('history.legend.failed') : t('history.legend.heavy')}</Text>
+                  <Text style={styles.legendText}>{t('history.legend.heavy')}</Text>
                 </View>
               </View>
             </View>
@@ -726,7 +724,7 @@ export default function HistoryTab() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <TargetIcon size={20} color={colors.primary} />
               <Text style={styles.sectionTitle}>
-                {theme === 'redMean' ? t('history.summary.titleRed') : t('history.summary.title')}
+                {t('history.summary.title')}
               </Text>
             </View>
           </View>
@@ -736,7 +734,7 @@ export default function HistoryTab() {
                 <Text style={styles.statValue}>
                   {stats.smokeFreeDays}
                 </Text>
-                <Text style={styles.statLabel}>{theme === 'redMean' ? t('history.summary.daysRed') : t('history.summary.days')}</Text>
+                <Text style={styles.statLabel}>{t('history.summary.days')}</Text>
               </View>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
@@ -770,7 +768,7 @@ export default function HistoryTab() {
                 data={reports.weekdays.map((cigarettes, i) => ({ cigarettes, day: daysShort?.[i] || '' }))}
                 width={Dimensions.get('window').width - 64}
                 height={160}
-                color={theme === 'redMean' ? colors.error : colors.primary}
+                color={colors.primary}
                 daysShort={daysShort}
               />
             </View>
@@ -782,7 +780,7 @@ export default function HistoryTab() {
                 data={reports.hours.map(cigarettes => ({ cigarettes }))}
                 width={Dimensions.get('window').width - 64}
                 height={160}
-                color={theme === 'redMean' ? colors.error : colors.primary}
+                color={colors.primary}
                 labels={Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? String(i) : ''))}
               />
             </View>

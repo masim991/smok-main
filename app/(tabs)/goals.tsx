@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Animated,
 } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
@@ -27,35 +26,13 @@ import {
 } from 'lucide-react-native';
 
 function GoalsTab() {
-  const { colors, theme } = useTheme();
+  const { colors } = useTheme();
   const { goals, addGoal, completeGoal, entries, getGoalProgress } = useData();
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [showGoalSelection, setShowGoalSelection] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
   const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
-  const [pulseAnim] = useState(new Animated.Value(1));
-
-  // Pulse animation for red theme
-  useEffect(() => {
-    if (theme === 'redMean') {
-      const pulse = () => {
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.05,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ]).start(() => pulse());
-      };
-      pulse();
-    }
-  }, [theme, pulseAnim]);
 
   const activeGoals = goals.filter((g: Goal) => g.status === 'active');
   const completedGoals = goals.filter((g: Goal) => g.status === 'completed');
@@ -72,11 +49,6 @@ function GoalsTab() {
     const todayEntries = entriesOnDay(entries, new Date());
     const todayCount = todayEntries.reduce((sum, e) => sum + e.count, 0);
 
-    if (theme === 'redMean') {
-      if (activeCount === 0) return t('goals.redMean.noActive');
-      if (todayCount === 0) return t('goals.redMean.activeNoFailures', { count: activeCount });
-      return t('goals.redMean.activeWithFailures', { active: activeCount, failures: todayCount });
-    }
 
     if (activeCount === 0 && completedCount === 0) {
       return t('goals.motivation.startJourney');
@@ -115,12 +87,8 @@ function GoalsTab() {
           const newGoal = {
             type: template.type,
             target: template.target,
-            title: theme === 'redMean' 
-              ? t(`goals.templates.${template.id}.redMeanTitle`)
-              : t(`goals.templates.${template.id}.title`),
-            description: theme === 'redMean' 
-              ? t(`goals.templates.${template.id}.redMeanDescription`)
-              : t(`goals.templates.${template.id}.description`),
+            title: t(`goals.templates.${template.id}.title`),
+            description: t(`goals.templates.${template.id}.description`),
             currentValue: 0,
             difficulty: template.difficulty,
             icon: template.icon,
@@ -132,16 +100,14 @@ function GoalsTab() {
       }
       setShowGoalSelection(false);
       Alert.alert(
-        theme === 'redMean' ? t('goals.alerts.activatedTitleRed') : t('goals.alerts.successTitle'),
-        theme === 'redMean'
-          ? t('goals.alerts.activatedBodyRed', { count: selectedTemplates.length })
-          : t('goals.alerts.addedBody', { count: selectedTemplates.length })
+        t('goals.alerts.successTitle'),
+        t('goals.alerts.addedBody', { count: selectedTemplates.length })
       );
     } catch (error) {
       console.error(error);
       Alert.alert(
-        theme === 'redMean' ? t('goals.alerts.failedTitleRed') : t('common.error'),
-        theme === 'redMean' ? t('goals.alerts.failedBodyRed') : t('goals.alerts.failedBody')
+        t('common.error'),
+        t('goals.alerts.failedBody')
       );
     } finally {
       setIsLoading(false);
@@ -151,10 +117,10 @@ function GoalsTab() {
   const getDifficultyColor = (difficulty: string) => {
     // Ensure theme-specific colors don't bleed
     const baseColors = {
-      easy: theme === 'redMean' ? '#00FF00' : colors.success,
-      medium: theme === 'redMean' ? '#FFFF00' : colors.warning,
-      hard: theme === 'redMean' ? '#FF4444' : colors.error,
-      extreme: theme === 'redMean' ? '#FFFFFF' : '#8B5CF6',
+      easy: colors.success,
+      medium: colors.warning,
+      hard: colors.error,
+      extreme: '#8B5CF6',
     };
 
     return baseColors[difficulty as keyof typeof baseColors] || colors.primary;
@@ -173,21 +139,19 @@ function GoalsTab() {
   const renderGoalCard = (goal: Goal) => {
     const progress = calculateGoalProgress(goal);
     const manualOnly = isManualOnlyGoal(goal);
-    const isRedTheme = theme === 'redMean';
 
     return (
-      <Animated.View
+      <View
         key={goal.id}
         style={[
           styles.goalCard,
           {
             backgroundColor: colors.surface,
-            borderColor: isRedTheme ? colors.primary : colors.border,
-            borderWidth: isRedTheme ? 2 : 1,
-            transform: isRedTheme ? [{ scale: pulseAnim }] : undefined,
+            borderColor: colors.border,
+            borderWidth: 1,
             // Ensure theme isolation
-            shadowColor: isRedTheme ? colors.primary : '#000',
-            shadowOpacity: isRedTheme ? 0.3 : 0.1,
+            shadowColor: '#000',
+            shadowOpacity: 0.1,
           },
           goal.status === 'completed' && styles.completedGoalCard,
         ]}
@@ -196,19 +160,19 @@ function GoalsTab() {
           <View style={[
             styles.iconContainer,
             {
-              backgroundColor: isRedTheme ? colors.primary + '40' : colors.primary + '20',
-              borderWidth: isRedTheme ? 1 : 0,
-              borderColor: isRedTheme ? colors.text : 'transparent',
+              backgroundColor: colors.primary + '20',
+              borderWidth: 0,
+              borderColor: 'transparent',
             }
           ]}>
             <Text style={{ fontSize: 20 }}>{goal.icon}</Text>
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={[styles.goalTitle, { color: colors.text }]}>
-              {isRedTheme && goal.redMeanTitle ? goal.redMeanTitle : goal.title}
+              {goal.title}
             </Text>
             <Text style={[styles.goalDescription, { color: colors.textSecondary }]}>
-              {isRedTheme && goal.redMeanDescription ? goal.redMeanDescription : goal.description}
+              {goal.description}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
               <View style={[
@@ -227,7 +191,7 @@ function GoalsTab() {
               </View>
               {goal.status === 'active' && (
                 <Text style={[styles.goalStatus, { color: colors.primary, marginLeft: 8 }]}>
-                  {isRedTheme ? t('goals.status.activeRed') : t('goals.status.active')}
+                  {t('goals.status.active')}
                 </Text>
               )}
             </View>
@@ -247,7 +211,7 @@ function GoalsTab() {
             {goal.status === 'completed' ? (
               <CheckCircle size={20} color={colors.primary} />
             ) : (
-              <Check size={20} color={isRedTheme ? colors.background : '#fff'} />
+              <Check size={20} color="#fff" />
             )}
           </TouchableOpacity>
         </View>
@@ -285,11 +249,11 @@ function GoalsTab() {
               marginTop: 8,
               fontWeight: '600'
             }}>
-              {isRedTheme ? t('goals.completedRed') : t('goals.completed')} {new Date(goal.completedAt).toLocaleDateString()}
+              {t('goals.completed')} {new Date(goal.completedAt).toLocaleDateString()}
             </Text>
           )}
         </View>
-      </Animated.View>
+      </View>
     );
   };
 
@@ -300,25 +264,19 @@ function GoalsTab() {
       return (
         <View style={styles.emptyState}>
           <Text style={{ fontSize: 48, marginBottom: 16 }}>
-            {theme === 'redMean' ? '⚔️' : activeTab === 'active' ? '🎯' : '🏆'}
+            {activeTab === 'active' ? '🎯' : '🏆'}
           </Text>
           <Text style={[styles.emptyStateTitle, { color: colors.text }]}>
             {activeTab === 'active'
-              ? (theme === 'redMean' ? t('goals.empty.noActiveRed') : t('goals.empty.noActive'))
-              : (theme === 'redMean' ? t('goals.empty.noCompletedRed') : t('goals.empty.noCompleted'))}
+              ? t('goals.empty.noActive')
+              : t('goals.empty.noCompleted')}
           </Text>
           <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
             {activeTab === 'active'
               ? (availableTemplates.length > 0
-                ? (theme === 'redMean'
-                  ? t('goals.empty.selectMissionsRed')
-                  : t('goals.empty.chooseGoals'))
-                : (theme === 'redMean'
-                  ? t('goals.empty.allMissionsTriedRed')
-                  : t('goals.empty.allGoalsTried')))
-              : (theme === 'redMean'
-                ? t('goals.empty.completeToSeeRed')
-                : t('goals.empty.completeToSee'))}
+                ? t('goals.empty.chooseGoals')
+                : t('goals.empty.allGoalsTried'))
+              : t('goals.empty.completeToSee')}
           </Text>
           {activeTab === 'active' && availableTemplates.length > 0 && (
             <TouchableOpacity
@@ -327,18 +285,18 @@ function GoalsTab() {
                 {
                   backgroundColor: colors.primary,
                   marginTop: 20,
-                  borderWidth: theme === 'redMean' ? 2 : 0,
-                  borderColor: theme === 'redMean' ? colors.text : 'transparent'
+                  borderWidth: 0,
+                  borderColor: 'transparent'
                 }
               ]}
               onPress={openGoalSelection}
             >
-              <Plus size={20} color={theme === 'redMean' ? colors.background : "#fff"} />
+              <Plus size={20} color="#fff" />
               <Text style={[
                 styles.addButtonText,
-                { color: theme === 'redMean' ? colors.background : "#fff" }
+                { color: "#fff" }
               ]}>
-                {theme === 'redMean' ? t('goals.buttons.selectMissions') : t('goals.buttons.chooseGoals')}
+                {t('goals.buttons.chooseGoals')}
               </Text>
             </TouchableOpacity>
           )}
@@ -356,7 +314,7 @@ function GoalsTab() {
           >
             <Plus size={24} color={colors.primary} />
             <Text style={[styles.addGoalButtonText, { color: colors.primary }]}>
-              {theme === 'redMean' ? t('goals.buttons.addMoreMissions') : t('goals.buttons.addAnotherGoal')}
+              {t('goals.buttons.addAnotherGoal')}
             </Text>
           </TouchableOpacity>
         )}
@@ -370,14 +328,14 @@ function GoalsTab() {
         styles.header,
         {
           backgroundColor: colors.surface,
-          borderBottomWidth: theme === 'redMean' ? 2 : 0,
-          borderBottomColor: theme === 'redMean' ? colors.primary : 'transparent',
+          borderBottomWidth: 0,
+          borderBottomColor: 'transparent',
         }
       ]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: colors.text }]}>
-              {theme === 'redMean' ? t('goals.titleRed') : t('goals.title')}
+              {t('goals.title')}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               {getMotivationalMessage()}
@@ -388,13 +346,13 @@ function GoalsTab() {
               styles.addHeaderButton,
               {
                 backgroundColor: colors.primary,
-                borderWidth: theme === 'redMean' ? 1 : 0,
-                borderColor: theme === 'redMean' ? colors.text : 'transparent',
+                borderWidth: 0,
+                borderColor: 'transparent',
               }
             ]}
             onPress={openGoalSelection}
           >
-            <Plus size={20} color={theme === 'redMean' ? colors.background : '#fff'} />
+            <Plus size={20} color="#fff" />
           </TouchableOpacity>
         </View>
 
@@ -407,16 +365,16 @@ function GoalsTab() {
             styles.goalSelectionContainer,
             {
               backgroundColor: colors.surface,
-              borderColor: theme === 'redMean' ? colors.primary : colors.border,
-              borderWidth: theme === 'redMean' ? 2 : 1,
-              shadowColor: theme === 'redMean' ? colors.primary : '#000',
-              shadowOpacity: theme === 'redMean' ? 0.3 : 0.1,
+              borderColor: colors.border,
+              borderWidth: 1,
+              shadowColor: '#000',
+              shadowOpacity: 0.1,
             }
           ]}
         >
           <View style={styles.goalSelectionHeader}>
             <Text style={[styles.goalSelectionTitle, { color: colors.text }]}>
-              {theme === 'redMean' ? t('goals.select.titleRed') : t('goals.select.title')}
+              {t('goals.select.title')}
             </Text>
             <TouchableOpacity
               onPress={() => setShowGoalSelection(false)}
@@ -427,9 +385,7 @@ function GoalsTab() {
           </View>
 
           <Text style={[styles.goalSelectionSubtitle, { color: colors.textSecondary }]}>
-            {theme === 'redMean'
-              ? t('goals.select.subtitleRed')
-              : t('goals.select.subtitle')}
+            {t('goals.select.subtitle')}
           </Text>
 
           <ScrollView
@@ -483,11 +439,11 @@ function GoalsTab() {
                     </View>
 
                     <Text style={[styles.goalCardTitle, { color: colors.text }]}> 
-                      {t(`goals.templates.${template.id}.${theme === 'redMean' ? 'redMeanTitle' : 'title'}`)}
+                      {t(`goals.templates.${template.id}.title`)}
                     </Text>
 
                     <Text style={[styles.goalCardDescription, { color: colors.textSecondary }]}> 
-                      {t(`goals.templates.${template.id}.${theme === 'redMean' ? 'redMeanDescription' : 'description'}`)}
+                      {t(`goals.templates.${template.id}.description`)}
                     </Text>
 
                     <View style={styles.goalCardFooter}>
@@ -523,7 +479,7 @@ function GoalsTab() {
                 }}
               >
                 <Text style={[styles.cancelButtonText, { color: colors.text }]}>
-                  {theme === 'redMean' ? t('goals.buttons.retreat') : t('common.cancel')}
+                  {t('common.cancel')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -531,11 +487,11 @@ function GoalsTab() {
                   styles.activateButton,
                   {
                     backgroundColor: colors.primary,
-                    borderWidth: theme === 'redMean' ? 1 : 0,
-                    borderColor: theme === 'redMean' ? colors.text : 'transparent',
-                    paddingHorizontal: theme === 'redMean' ? 6 : 14,
-                    paddingVertical: theme === 'redMean' ? 8 : 14,
-                    flex: theme === 'redMean' ? 1.5 : 2,
+                    borderWidth: 0,
+                    borderColor: 'transparent',
+                    paddingHorizontal: 14,
+                    paddingVertical: 14,
+                    flex: 2,
                   }
                 ]}
                 onPress={addSelectedGoals}
@@ -545,20 +501,18 @@ function GoalsTab() {
                   style={[
                     styles.activateButtonText,
                     {
-                      color: theme === 'redMean' ? colors.background : '#fff',
-                      fontSize: theme === 'redMean' ? 10 : 14,
+                      color: '#fff',
+                      fontSize: 14,
                       textAlign: 'center',
-                      lineHeight: theme === 'redMean' ? 12 : 16,
+                      lineHeight: 16,
                     }
                   ]}
-                  numberOfLines={theme === 'redMean' ? 3 : 2}
+                  numberOfLines={2}
                   adjustsFontSizeToFit
                 >
                   {isLoading 
-                    ? (theme === 'redMean' ? t('goals.buttons.activating') : t('goals.buttons.adding'))
-                    : (theme === 'redMean' 
-                        ? t('goals.buttons.activateN', { count: selectedTemplates.length })
-                        : t('goals.buttons.addN', { count: selectedTemplates.length }))}
+                    ? t('goals.buttons.adding')
+                    : t('goals.buttons.addN', { count: selectedTemplates.length })}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -577,9 +531,9 @@ function GoalsTab() {
             <View style={[
               styles.tabsContainer,
               {
-                backgroundColor: theme === 'redMean' ? colors.surface : colors.background + '20',
-                borderWidth: theme === 'redMean' ? 1 : 0,
-                borderColor: theme === 'redMean' ? colors.border : 'transparent',
+                backgroundColor: colors.background + '20',
+                borderWidth: 0,
+                borderColor: 'transparent',
               }
             ]}>
               <TouchableOpacity
@@ -591,9 +545,9 @@ function GoalsTab() {
               >
                 <Text style={[
                   styles.tabText,
-                  { color: activeTab === 'active' ? (theme === 'redMean' ? colors.background : '#fff') : colors.text }
+                  { color: activeTab === 'active' ? '#fff' : colors.text }
                 ]}>
-                  {theme === 'redMean' ? t('goals.tabs.activeRed') : t('goals.tabs.active')}
+                  {t('goals.tabs.active')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -605,9 +559,9 @@ function GoalsTab() {
               >
                 <Text style={[
                   styles.tabText,
-                  { color: activeTab === 'completed' ? (theme === 'redMean' ? colors.background : '#fff') : colors.text }
+                  { color: activeTab === 'completed' ? '#fff' : colors.text }
                 ]}>
-                  {theme === 'redMean' ? t('goals.tabs.completedRed') : t('goals.tabs.completed')}
+                  {t('goals.tabs.completed')}
                 </Text>
               </TouchableOpacity>
             </View>

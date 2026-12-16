@@ -26,14 +26,10 @@ export default function LogTab() {
     const todayCount = todayEntries.reduce((sum, e) => sum + e.count, 0);
     
     if (todayCount === 0) {
-      return theme === 'redMean' 
-        ? t('log.redMean.noFailures') 
-        : t('log.noFailures');
+      return t('log.noFailures');
     }
     
-    return theme === 'redMean'
-      ? t('log.redMean.todayWeakness', { count: todayCount })
-      : t('log.loggedToday', { count: todayCount });
+    return t('log.loggedToday', { count: todayCount });
   };
 
   // Marked dates for the calendar
@@ -47,11 +43,11 @@ export default function LogTab() {
     entriesByDate.forEach((count, date) => {
       let markedColor;
       if (count === 0) {
-        markedColor = theme === 'redMean' ? colors.primary : colors.success;
+        markedColor = colors.success;
       } else if (count <= 3) {
-        markedColor = theme === 'redMean' ? '#F59E0B' : colors.warning;
+        markedColor = colors.warning;
       } else {
-        markedColor = theme === 'redMean' ? '#FFFFFF' : colors.error;
+        markedColor = colors.error;
       }
       
       marks[date] = {
@@ -62,9 +58,7 @@ export default function LogTab() {
             borderRadius: 12,
           },
           text: {
-            color: theme === 'redMean' && count > 3 ? colors.background : 
-                  count > 0 ? '#fff' : 
-                  theme === 'redMean' ? colors.background : colors.text,
+            color: count > 0 ? '#fff' : colors.text,
             fontWeight: 'bold',
           },
         },
@@ -82,10 +76,10 @@ export default function LogTab() {
           container: {
             borderRadius: 12,
             borderWidth: 2,
-            borderColor: theme === 'redMean' ? '#FFFFFF' : colors.background,
+            borderColor: colors.background,
           },
           text: {
-            color: theme === 'redMean' ? colors.background : '#fff',
+            color: '#fff',
             fontWeight: 'bold',
           },
         },
@@ -283,14 +277,14 @@ export default function LogTab() {
               backgroundColor: colors.surface,
               calendarBackground: colors.surface,
               textSectionTitleColor: colors.text,
-              selectedDayBackgroundColor: theme === 'redMean' ? colors.error : colors.primary,
+              selectedDayBackgroundColor: colors.primary,
               selectedDayTextColor: '#ffffff',
-              todayTextColor: theme === 'redMean' ? colors.text : colors.primary,
+              todayTextColor: colors.primary,
               dayTextColor: colors.text,
               textDisabledColor: colors.textSecondary,
               dotColor: colors.primary,
               selectedDotColor: '#ffffff',
-              arrowColor: theme === 'redMean' ? colors.text : colors.primary,
+              arrowColor: colors.primary,
               monthTextColor: colors.text,
               textDayFontWeight: '500',
               textMonthFontWeight: 'bold',
@@ -299,7 +293,7 @@ export default function LogTab() {
               textMonthFontSize: 16,
               textDayHeaderFontSize: 12,
               todayBackgroundColor: colors.surface,
-              todayButtonTextColor: theme === 'redMean' ? colors.text : colors.primary,
+              todayButtonTextColor: colors.primary,
             } as any}
           />
         </View>
@@ -316,9 +310,7 @@ export default function LogTab() {
           
           {selectedDateEntries.length === 0 ? (
             <Text style={{ color: colors.textSecondary, textAlign: 'center', marginVertical: 16 }}>
-              {theme === 'redMean' 
-                ? t('log.redMean.noEntries') 
-                : t('log.noEntries')}
+              {t('log.noEntries')}
             </Text>
           ) : (
             selectedDateEntries.map(entry => (
@@ -346,17 +338,17 @@ export default function LogTab() {
               styles.button, 
               { 
                 backgroundColor: colors.primary,
-                borderWidth: theme === 'redMean' ? 2 : 0,
-                borderColor: theme === 'redMean' ? colors.text : 'transparent'
+                borderWidth: 0,
+                borderColor: 'transparent'
               }
             ]}
             onPress={() => setShowAddModal(true)}
           >
             <Text style={[
               styles.buttonText,
-              { color: theme === 'redMean' ? colors.background : '#fff' }
+              { color: '#fff' }
             ]}>
-              {theme === 'redMean' ? t('log.redMean.logFailure') : t('log.addButton')}
+              {t('log.addButton')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -373,7 +365,7 @@ export default function LogTab() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {theme === 'redMean' ? t('log.redMean.logFailure') : t('log.addButton')}
+                {t('log.addButton')}
               </Text>
               <TouchableOpacity onPress={() => setShowAddModal(false)}>
                 <X size={24} color={colors.text} />
@@ -382,7 +374,7 @@ export default function LogTab() {
             
             <View style={styles.inputContainer}>
               <Text style={styles.inputLabel}>
-                {theme === 'redMean' ? t('log.redMean.howMany') : t('log.howMany')}
+                {t('log.howMany')}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <TouchableOpacity 
@@ -458,17 +450,17 @@ export default function LogTab() {
                 styles.button, 
                 { 
                   backgroundColor: colors.primary,
-                  borderWidth: theme === 'redMean' ? 2 : 0,
-                  borderColor: theme === 'redMean' ? colors.text : 'transparent'
+                  borderWidth: 0,
+                  borderColor: 'transparent'
                 }
               ]}
               onPress={handleAddSmoke}
             >
               <Text style={[
                 styles.buttonText,
-                { color: theme === 'redMean' ? colors.background : '#fff' }
+                { color: '#fff' }
               ]}>
-                {theme === 'redMean' ? t('log.redMean.confirmFailure') : t('log.logEntry')}
+                {t('log.logEntry')}
               </Text>
             </TouchableOpacity>
           </View>

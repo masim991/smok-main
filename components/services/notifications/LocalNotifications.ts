@@ -167,15 +167,6 @@ export class LocalNotificationService {
     const msgs = i18n.t('notifications.messages', { returnObjects: true }) as string[];
     return Array.isArray(msgs) && msgs.length > 0 ? msgs : [i18n.t('notifications.encouragementTitle')];
   }
-
-  private getRedMeanMessages(): string[] {
-    const msgs = i18n.t('notifications.redMeanMessages', { returnObjects: true }) as string[];
-    return Array.isArray(msgs) && msgs.length > 0 ? msgs : [i18n.t('notifications.encouragementTitle')];
-  }
-
-  getMessagesForTheme(theme: string): string[] {
-    return theme === 'redMean' ? this.getRedMeanMessages() : this.getMotivationalMessages();
-  }
 }
 
 export const notificationService = LocalNotificationService.getInstance();
