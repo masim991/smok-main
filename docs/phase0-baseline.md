@@ -5,7 +5,7 @@
 ## 구성 및 참조
 
 - `README.md`: 기준 버전은 `smok`만 포함. `package.json`: Expo Router 진입점, Expo 54, React 19, React Native 0.81, Supabase, AsyncStorage, 위치/알림/오디오/센서 의존성. 별도 테스트 도구 및 ESLint 설정 없음.
-- `app/`: 실제 Expo Router 경로. 인증 화면, 탭 화면, `app/dashboard.tsx` 추가 경로. `app/(tabs)/map.tsx`는 네이티브 지도 재수출, `.web.tsx`는 UI 미리보기.
+- `app/`: 실제 Expo Router 경로. 인증 화면, 탭 화면, `app/dashboard.tsx` 추가 경로(Phase 4 S1에서 삭제). `app/(tabs)/map.tsx`는 네이티브 지도 재수출, `.web.tsx`는 UI 미리보기.
 - `contexts/`: 루트에서 사용하는 인증·설정·테마·위치 체류 Context. `components/contexts/DataContext.tsx`는 실제 데이터 공급자. 같은 디렉터리의 Auth/Settings/Theme/Notification Context는 현재 루트에서 사용하지 않는 별도 구현.
 - `components/services/`: AsyncStorage와 메모리 캐시, 알림, 백그라운드 위치, 오디오/웨어러블 감지. `lib/supabase.ts`는 앱 설정의 URL과 anon 키로 클라이언트를 생성하고 인증을 AsyncStorage에 보존. `utils/`는 위치·알림 보조 코드.
 - `components/app/`은 Expo Router 루트 밖의 복제 라우트 후보. 현행 import 검색으로 이 경로를 참조하는 실제 `app/` 파일은 없지만 삭제 근거로 보지 않음.
