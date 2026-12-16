@@ -42,7 +42,7 @@ export default function Login() {
       Alert.alert('Sign-in failed', error);
       return;
     }
-    router.replace({ pathname: '/(tabs)/dashboard' } as any);
+    router.replace({ pathname: '/(tabs)/home' } as any);
   };
 
   return (

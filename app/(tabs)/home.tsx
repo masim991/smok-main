@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { StaySettingsCard } from '@/components/place/StaySettingsCard';
 
-export default function Dashboard() {
+export default function Home() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const { t } = useTranslation();

@@ -50,7 +50,7 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="dashboard"
+        name="home"
         options={{
           title: t('tabs.dashboard'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
