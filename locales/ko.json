@@ -5,7 +5,7 @@
     "history": "통계",
     "settings": "설정",
     "map": "장소",
-    "dashboard": "체류알림"
+    "home": "홈"
   },
   "triggers": {
     "emotion": "감정",
@@ -55,23 +55,13 @@
     "verifyBody": "인증 링크를 이메일로 보내드렸습니다. 확인 후 다시 로그인해주세요."
   },
   "dashboard": {
-    "title": "체류알림",
     "activeGoals": "진행 중인 목표",
     "noActive": "진행 중인 목표가 없습니다.",
-    "quickActions": "빠른 실행",
-    "tiles": {
-      "log": "기록",
-      "goals": "목표",
-      "history": "통계",
-      "map": "지도",
-      "settings": "설정"
-    },
     "signOut": "로그아웃",
     "guest": "게스트"
   },
   "dashboardStay": {
     "mapNativeOnly": "웹에서는 위치 지정만 됩니다. 체류 감지와 알림은 Android·iOS 앱에서 동작합니다.",
-    "screenTitle": "체류알림",
     "sectionTitle": "흡연 구역 체류 알림",
     "featureLabel": "기능",
     "targetAutoLabel": "타겟 위치는 현재 위치와 지도에서 자동으로 설정됩니다.",
@@ -421,5 +411,15 @@
     "segmentZones": "흡연구역",
     "segmentStay": "체류 알림",
     "stayWebOnly": "체류 감지와 알림은 Android·iOS 앱에서만 동작합니다."
+  },
+  "home": {
+    "todayTitle": "오늘",
+    "today": "오늘 기록 {{count}}개비",
+    "todayZero": "오늘은 아직 흡연 기록이 없어요",
+    "addLog": "기록 추가",
+    "weekTitle": "이번 주",
+    "week": "이번 주 기록 합계 {{count}}개비",
+    "goalProgress": "{{current}} / {{target}} · {{percent}}%",
+    "chooseGoal": "목표 선택"
   }
 }

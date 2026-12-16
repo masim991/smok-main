@@ -5,7 +5,7 @@
     "history": "Stats",
     "settings": "Settings",
     "map": "Places",
-    "dashboard": "Dwell alert"
+    "home": "Home"
   },
   "labels": {
     "daysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -42,23 +42,13 @@
     "verifyBody": "We sent a verification link to your email. Please check it and sign in again."
   },
   "dashboard": {
-    "title": "Dwell alert",
     "activeGoals": "Active goals",
     "noActive": "No active goals.",
-    "quickActions": "Quick actions",
-    "tiles": {
-      "log": "Log",
-      "goals": "Goals",
-      "history": "Stats",
-      "map": "Map",
-      "settings": "Settings"
-    },
     "signOut": "Sign out",
     "guest": "Guest"
   },
   "dashboardStay": {
     "mapNativeOnly": "On the web you can only set the location. Stay detection and alerts run in the Android and iOS app.",
-    "screenTitle": "Dwell alert",
     "sectionTitle": "Smoking zone dwell alert",
     "featureLabel": "Feature",
     "targetAutoLabel": "Target location is automatically set from your current location and the map.",
@@ -421,5 +411,15 @@
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
     "stayWebOnly": "Stay detection and alerts work only in the Android and iOS apps."
+  },
+  "home": {
+    "todayTitle": "Today",
+    "today": "Logged today: {{count}}",
+    "todayZero": "No smoking logged today yet",
+    "addLog": "Add log",
+    "weekTitle": "This week",
+    "week": "This week's total: {{count}}",
+    "goalProgress": "{{current}} / {{target}} · {{percent}}%",
+    "chooseGoal": "Choose a goal"
   }
 }
