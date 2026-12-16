@@ -59,7 +59,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="log"
         options={{
           title: t('tabs.log'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
