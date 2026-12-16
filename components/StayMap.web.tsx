@@ -38,7 +38,7 @@ const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, 
         </>}
       </MapContainer>
       {/* Light overlay like Leaflet's own controls, so it reads on both themes and is not clipped by the fixed map height. */}
-      <Text style={{ position: 'absolute', top: 8, left: 48, right: 8, zIndex: 1000, fontSize: 12, color: '#333', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 4, padding: 6 }}>
+      <Text style={{ position: 'absolute', top: 8, left: 48, right: 8, zIndex: 1000, pointerEvents: 'none', fontSize: 12, color: '#333', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 4, padding: 6 }}>
         {props.webMessage}
       </Text>
     </View>
