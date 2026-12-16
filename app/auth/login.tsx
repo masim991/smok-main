@@ -23,10 +23,10 @@ export default function Login() {
     langBtn: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, marginHorizontal: 4 },
     langBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     langBtnText: { color: colors.text, fontWeight: '700' },
-    langBtnTextActive: { color: '#fff' },
+    langBtnTextActive: { color: colors.onPrimary },
     input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, color: colors.text, marginBottom: 12 },
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
-    buttonText: { color: '#fff', fontWeight: '700' },
+    buttonText: { color: colors.onPrimary, fontWeight: '700' },
     link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 12 },
   });
 
