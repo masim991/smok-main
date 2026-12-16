@@ -70,7 +70,7 @@
     "guest": "게스트"
   },
   "dashboardStay": {
-    "mapNativeOnly": "지도 조작은 Android와 iOS 앱에서 사용할 수 있습니다.",
+    "mapNativeOnly": "웹에서는 위치 지정만 됩니다. 체류 감지와 알림은 Android·iOS 앱에서 동작합니다.",
     "screenTitle": "체류알림",
     "sectionTitle": "흡연 구역 체류 알림",
     "featureLabel": "기능",

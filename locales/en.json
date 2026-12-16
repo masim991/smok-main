@@ -57,7 +57,7 @@
     "guest": "Guest"
   },
   "dashboardStay": {
-    "mapNativeOnly": "Map controls are available in the Android and iOS app.",
+    "mapNativeOnly": "On the web you can only set the location. Stay detection and alerts run in the Android and iOS app.",
     "screenTitle": "Dwell alert",
     "sectionTitle": "Smoking zone dwell alert",
     "featureLabel": "Feature",
