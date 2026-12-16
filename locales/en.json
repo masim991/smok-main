@@ -4,7 +4,7 @@
     "goals": "Goals",
     "history": "Stats",
     "settings": "Settings",
-    "map": "Smoking zones",
+    "map": "Places",
     "dashboard": "Dwell alert"
   },
   "labels": {
@@ -416,5 +416,10 @@
     "topContexts": "Top situations",
     "topPlaces": "Top places",
     "none": "No trigger data yet. Try adding triggers when logging."
+  },
+  "place": {
+    "segmentZones": "Smoking areas",
+    "segmentStay": "Stay alerts",
+    "stayWebOnly": "Stay detection and alerts work only in the Android and iOS apps."
   }
 }

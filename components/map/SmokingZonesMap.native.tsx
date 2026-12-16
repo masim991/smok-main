@@ -513,7 +513,7 @@ export default function SmokingZonesMap() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingTop: 60, paddingHorizontal: 24, paddingBottom: 16 },
+  header: { paddingTop: 16, paddingHorizontal: 24, paddingBottom: 16 },
   title: { fontSize: 24, fontWeight: '700' },
   fabRow: { position: 'absolute', bottom: 24, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
   fab: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, marginRight: 8, marginBottom: 8, maxWidth: '48%' },

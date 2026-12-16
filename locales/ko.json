@@ -4,7 +4,7 @@
     "goals": "목표",
     "history": "통계",
     "settings": "설정",
-    "map": "흡연구역",
+    "map": "장소",
     "dashboard": "체류알림"
   },
   "triggers": {
@@ -416,5 +416,10 @@
       "금연은 단순히 무언가를 포기하는 것이 아닙니다. 더 나은 삶을 선택하는 것입니다. ❤️",
       "흡연 욕구는 사라지지만, 당신의 진전은 계속됩니다. 📈"
     ]
+  },
+  "place": {
+    "segmentZones": "흡연구역",
+    "segmentStay": "체류 알림",
+    "stayWebOnly": "체류 감지와 알림은 Android·iOS 앱에서만 동작합니다."
   }
 }
