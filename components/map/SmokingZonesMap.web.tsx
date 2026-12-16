@@ -86,7 +86,7 @@ export default function SmokingZonesMapWeb() {
       accessibilityRole="button"
       style={[styles.button, { backgroundColor: colors.primary }]}
     >
-      <Text style={styles.buttonText}>{t('map.useMyLocation')}</Text>
+      <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
     </TouchableOpacity>
   </View>
 }
@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', marginBottom: 8 },
   mapBox: { flex: 1, borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   button: { marginTop: 12, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  buttonText: { fontWeight: '700' },
 })
