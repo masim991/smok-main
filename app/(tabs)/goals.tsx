@@ -211,7 +211,7 @@ function GoalsTab() {
             {goal.status === 'completed' ? (
               <CheckCircle size={20} color={colors.primary} />
             ) : (
-              <Check size={20} color="#fff" />
+              <Check size={20} color={colors.onPrimary} />
             )}
           </TouchableOpacity>
         </View>
@@ -291,10 +291,10 @@ function GoalsTab() {
               ]}
               onPress={openGoalSelection}
             >
-              <Plus size={20} color="#fff" />
+              <Plus size={20} color={colors.onPrimary} />
               <Text style={[
                 styles.addButtonText,
-                { color: "#fff" }
+                { color: colors.onPrimary }
               ]}>
                 {t('goals.buttons.chooseGoals')}
               </Text>
@@ -352,7 +352,7 @@ function GoalsTab() {
             ]}
             onPress={openGoalSelection}
           >
-            <Plus size={20} color="#fff" />
+            <Plus size={20} color={colors.onPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -460,7 +460,7 @@ function GoalsTab() {
                           backgroundColor: isSelected ? colors.primary : 'transparent',
                         }
                       ]}>
-                        {isSelected && <Check size={14} color="#fff" />}
+                        {isSelected && <Check size={14} color={colors.onPrimary} />}
                       </View>
                     </View>
                   </TouchableOpacity>
@@ -501,7 +501,7 @@ function GoalsTab() {
                   style={[
                     styles.activateButtonText,
                     {
-                      color: '#fff',
+                      color: colors.onPrimary,
                       fontSize: 14,
                       textAlign: 'center',
                       lineHeight: 16,
@@ -545,7 +545,7 @@ function GoalsTab() {
               >
                 <Text style={[
                   styles.tabText,
-                  { color: activeTab === 'active' ? '#fff' : colors.text }
+                  { color: activeTab === 'active' ? colors.onPrimary : colors.text }
                 ]}>
                   {t('goals.tabs.active')}
                 </Text>
@@ -559,7 +559,7 @@ function GoalsTab() {
               >
                 <Text style={[
                   styles.tabText,
-                  { color: activeTab === 'completed' ? '#fff' : colors.text }
+                  { color: activeTab === 'completed' ? colors.onPrimary : colors.text }
                 ]}>
                   {t('goals.tabs.completed')}
                 </Text>
