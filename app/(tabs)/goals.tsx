@@ -7,21 +7,14 @@ import {
 } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
-import type { Goal, GoalType } from '@/components/contexts/DataContext';
+import type { Goal } from '@/components/contexts/DataContext';
 import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
 import { entriesOnDay } from '@/lib/recordMetrics';
 import { useTranslation } from 'react-i18next';
 import { styles } from '@/components/goals/goalStyles';
 import { GoalCard } from '@/components/goals/GoalCard';
 import { GoalSelection } from '@/components/goals/GoalSelection';
-import {
-  Trophy,
-  TrendingDown,
-  Calendar as CalendarIcon,
-  Plus,
-  Target,
-  Flame
-} from 'lucide-react-native';
+import { Trophy, Plus, Target } from 'lucide-react-native';
 
 function GoalsTab() {
   const { colors } = useTheme();
@@ -59,16 +52,6 @@ function GoalsTab() {
   const openGoalSelection = () => {
     console.log('Opening goal selection, available templates:', availableTemplates.length);
     setShowGoalSelection(true);
-  };
-
-  const getGoalIcon = (type: GoalType) => {
-    switch (type) {
-      case 'reduction': return TrendingDown;
-      case 'smoke_free_days': return CalendarIcon;
-      case 'streak': return Flame;
-      case 'milestone': return Trophy;
-      default: return Target;
-    }
   };
 
   const renderGoals = () => {

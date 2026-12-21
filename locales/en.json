@@ -140,9 +140,7 @@
       "title": "Progress summary",
       "days": "Days without logged smoking",
       "trackedDays": "Completed days since first log",
-      "smokingDays": "Days with smoking logged",
-      "money": "Money saved",
-      "cigs": "Cigarettes not smoked"
+      "smokingDays": "Days with smoking logged"
     },
     "reports": {
       "title": "Pattern analysis",
