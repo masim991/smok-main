@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Palette, Plus, Moon, Sun, Map as MapIcon } from 'lucide-react-native';
+import { Palette, Moon, Sun, Map as MapIcon } from 'lucide-react-native';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection, BackgroundToggle } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
@@ -195,72 +195,6 @@ export default function SettingsTab() {
 
         <NotificationSections styles={styles} />
 
-        <SettingsSection
-          title={t('settings.cost.title')}
-          icon={<Plus size={20} color={colors.primary} />}
-        >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.cost.packCost')}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.cost.packCostDesc')}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  Alert.prompt(
-                    t('settings.cost.packCostPromptTitle'),
-                    t('settings.cost.packCostPromptBody'),
-                    [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      {
-                        text: t('common.save'),
-                        onPress: (value?: string) => {
-                          if (value && value.trim()) {
-                            // TODO: Save pack cost to settings
-                            console.log('Pack cost:', value);
-                          }
-                        }
-                      }
-                    ],
-                    'plain-text',
-                    '₩4,500'
-                  );
-                }}
-              >
-                <Text style={styles.themeButtonText}>₩4,500</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={[styles.settingRow, { marginTop: 16 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.cost.cigsPerPack')}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.cost.cigsPerPackDesc')}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  Alert.alert(
-                    t('settings.cost.cigsPerPackPromptTitle'),
-                    t('settings.cost.cigsPerPackPromptBody'),
-                    [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      { text: '20', onPress: () => console.log('20 cigarettes') },
-                      { text: '25', onPress: () => console.log('25 cigarettes') },
-                      { text: '30', onPress: () => console.log('30 cigarettes') }
-                    ]
-                  );
-                }}
-              >
-                <Text style={styles.themeButtonText}>20</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </SettingsSection>
 
       </ScrollView>
     </View>

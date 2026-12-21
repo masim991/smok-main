@@ -376,17 +376,6 @@
       "enable": "라이터/흡입 소리로 감지",
       "desc": "웨어러블이 없을 때 라이터 클릭/흡입과 같은 특징적인 소리 패턴을 감지해 경고 및 자동 기록합니다.",
       "unavailable": "오디오 감지를 사용할 수 없습니다. (expo-av가 설치되지 않았거나 권한 거부)"
-    },
-    "cost": {
-      "title": "비용 추적",
-      "packCost": "한 갑 가격",
-      "packCostDesc": "담배 한 갑의 가격은 얼마인가요?",
-      "packCostPromptTitle": "한 갑 가격",
-      "packCostPromptBody": "담배 한 갑의 가격을 입력하세요.",
-      "cigsPerPack": "한 갑 개비 수",
-      "cigsPerPackDesc": "한 갑에 몇 개비가 들어있나요?",
-      "cigsPerPackPromptTitle": "한 갑 개비 수",
-      "cigsPerPackPromptBody": "한 갑에 들어있는 담배 개비 수를 선택하세요."
     }
   },
 "notifications": {

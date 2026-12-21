@@ -363,17 +363,6 @@
     "reminderSet": {
       "title": "Set reminder time",
       "body": "Choose your preferred reminder time"
-    },
-    "cost": {
-      "title": "Cost tracking",
-      "packCost": "Price per pack",
-      "packCostDesc": "How much does one pack of cigarettes cost?",
-      "packCostPromptTitle": "Price per pack",
-      "packCostPromptBody": "Enter the price of one pack of cigarettes.",
-      "cigsPerPack": "Cigarettes per pack",
-      "cigsPerPackDesc": "How many cigarettes are in one pack?",
-      "cigsPerPackPromptTitle": "Cigarettes per pack",
-      "cigsPerPackPromptBody": "Select how many cigarettes are in one pack."
     }
   },
   "notifications": {
