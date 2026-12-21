@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import { isInsideRadius, LatLng } from '@/utils/location';
-import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, interimDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
+import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
 
 export const LOCATION_STAY_TASK = 'location-stay-monitor-task';
 
@@ -90,7 +90,7 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   // Load configurable behavior from SettingsContext storage
   const savedStayMinutes = await AsyncStorage.getItem('stayMinutes');
   const savedNotifMode = await AsyncStorage.getItem('stayNotificationMode');
-  const mode = interimDetectionMode(await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
+  const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
   const stayMinutes = Math.max(1, parseInt(savedStayMinutes || '2', 10));
   const notificationMode: 'once' | 'every_block' = savedNotifMode === 'every_block' ? 'every_block' : 'once';
 

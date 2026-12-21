@@ -319,6 +319,15 @@
       "permissionTitle": "Background permission required",
       "permissionBody": "Please allow background location in system settings to enable this feature."
     },
+    "detection": {
+      "title": "Detected stays",
+      "off": "Off",
+      "offDesc": "Stays are detected but never logged or asked about.",
+      "confirm": "Review first (default)",
+      "confirmDesc": "Logged only after you confirm on Home. Unreviewed stays clear after 24 hours.",
+      "auto": "Log automatically",
+      "autoDesc": "Each stay is logged as 1 cigarette right away."
+    },
     "geofence": {
       "title": "Geofence auto count",
       "enable": "Auto-count when dwelling in smoking zone",

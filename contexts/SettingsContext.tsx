@@ -1,3 +1,4 @@
+import { DETECTION_MODE_KEY, resolveDetectionMode, type DetectionMode } from '@/lib/detectionCandidates';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from '@/i18n';
@@ -16,8 +17,8 @@ interface SettingsContextType {
   setSmartNotificationsEnabled: (enabled: boolean) => void;
   dailyGoalTarget: number;
   setDailyGoalTarget: (value: number) => void;
-  geofenceAutoCount: boolean;
-  setGeofenceAutoCount: (enabled: boolean) => void;
+  detectionMode: DetectionMode;
+  setDetectionMode: (mode: DetectionMode) => void;
   wearableDetectionEnabled: boolean;
   setWearableDetectionEnabled: (enabled: boolean) => void;
   audioDetectionEnabled: boolean;
@@ -49,7 +50,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   const [language, setLanguageState] = useState<string>('en');
   const [smartNotificationsEnabled, setSmartNotificationsEnabledState] = useState<boolean>(false);
   const [dailyGoalTarget, setDailyGoalTargetState] = useState<number>(0);
-  const [geofenceAutoCount, setGeofenceAutoCountState] = useState<boolean>(true);
+  const [detectionMode, setDetectionModeState] = useState<DetectionMode>('confirm');
   const [wearableDetectionEnabled, setWearableDetectionEnabledState] = useState<boolean>(false);
   const [audioDetectionEnabled, setAudioDetectionEnabledState] = useState<boolean>(false);
   const [stayMinutes, setStayMinutesState] = useState<number>(2);
@@ -61,7 +62,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
 
   const loadSettings = async () => {
     try {
-      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedDailyGoal, savedGeofenceAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode] = await Promise.all([
+      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedDailyGoal, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode] = await Promise.all([
         AsyncStorage.getItem('remindersPerDay'),
         AsyncStorage.getItem('notificationsEnabled'),
         AsyncStorage.getItem('notificationTime'),
@@ -72,7 +73,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
         AsyncStorage.getItem('wearableDetectionEnabled'),
         AsyncStorage.getItem('audioDetectionEnabled'),
         AsyncStorage.getItem('stayMinutes'),
-        AsyncStorage.getItem('stayNotificationMode')
+        AsyncStorage.getItem('stayNotificationMode'),
+        AsyncStorage.getItem(DETECTION_MODE_KEY),
       ]);
       
       if (savedReminders) {
@@ -95,9 +97,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       if (savedDailyGoal != null && !Number.isNaN(Number(savedDailyGoal))) {
         setDailyGoalTargetState(parseInt(savedDailyGoal, 10));
       }
-      if (savedGeofenceAutoCount != null) {
-        setGeofenceAutoCountState(savedGeofenceAutoCount === 'true');
-      }
+      setDetectionModeState(resolveDetectionMode(savedDetectionMode, savedLegacyAutoCount));
       if (savedWearableEnabled != null) {
         setWearableDetectionEnabledState(savedWearableEnabled === 'true');
       }
@@ -191,12 +191,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     }
   };
 
-  const setGeofenceAutoCount = async (enabled: boolean) => {
+  // The old geofenceAutoCount key is left as is; the saved mode takes precedence over it.
+  const setDetectionMode = async (mode: DetectionMode) => {
     try {
-      setGeofenceAutoCountState(enabled);
-      await AsyncStorage.setItem('geofenceAutoCount', String(enabled));
+      setDetectionModeState(mode);
+      await AsyncStorage.setItem(DETECTION_MODE_KEY, mode);
     } catch (error) {
-      console.error('Error saving geofence auto-count setting:', error);
+      console.error('Error saving detection mode:', error);
     }
   };
 
@@ -232,8 +233,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setSmartNotificationsEnabled,
       dailyGoalTarget,
       setDailyGoalTarget,
-      geofenceAutoCount,
-      setGeofenceAutoCount,
+      detectionMode,
+      setDetectionMode,
       wearableDetectionEnabled,
       setWearableDetectionEnabled,
       audioDetectionEnabled,

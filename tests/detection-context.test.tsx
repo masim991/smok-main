@@ -8,9 +8,10 @@ const mocks = vi.hoisted(() => ({
   store: new Map<string, string>(),
   writes: [] as { count: number; notes?: string; opts?: { id?: string; date?: string } }[],
   failWrite: false,
+  resume: undefined as undefined | ((state: string) => void),
 }));
 
-vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove() {} }) } }));
+vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, fn: (state: string) => void) => { mocks.resume = fn; return { remove() {} }; } } }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: async (k: string) => mocks.store.get(k) ?? null,
@@ -24,13 +25,15 @@ vi.mock('@/components/contexts/DataContext', () => ({
     ready: mocks.ready,
     addEntry: async (count: number, notes?: string, opts?: { id?: string; date?: string }) => {
       if (mocks.failWrite) throw new Error('Data is still loading');
+      // Like DataContext: a repeated id is a no-op.
+      if (opts?.id && mocks.writes.some(w => w.opts?.id === opts.id)) return;
       mocks.writes.push({ count, notes, opts });
     },
   }),
 }));
 
 import { DetectionProvider, useDetection } from '../contexts/DetectionContext';
-import { candidatesKey, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, LEGACY_AUTO_COUNT_KEY } from '../lib/detectionCandidates';
+import { candidatesKey, DETECTION_EVENTS_KEY, DETECTION_MODE_KEY, DETECTION_OWNER_KEY, LEGACY_AUTO_COUNT_KEY } from '../lib/detectionCandidates';
 import { STAY_PENDING_COUNT_KEY } from '../lib/stayPendingCount';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,6 +44,7 @@ const seen: number[] = [];
 function Probe() { model = useDetection(); seen.push(model.candidates.length); return null; }
 const element = () => <DetectionProvider><Probe /></DetectionProvider>;
 const settle = () => act(async () => { for (let i = 0; i < 20; i += 1) await new Promise(r => setTimeout(r, 0)); });
+const until = (check: () => void) => act(async () => { await vi.waitFor(check, { timeout: 3000, interval: 10 }); });
 const mount = async () => { await act(async () => { tree = create(element()); }); await settle(); };
 const rerender = async () => { await act(async () => { tree?.update(element()); }); await settle(); };
 const event = (key: string, owner: string | null, at = new Date().toISOString()) => ({ key, owner, at, stayKey: key });
@@ -73,18 +77,48 @@ describe('detection queue', () => {
   it('auto-records stay candidates with their own id and date, but never legacy counts', async () => {
     mocks.user = { id: 'A' };
     const at = new Date(Date.now() - 60_000).toISOString();
+    mocks.store.set(DETECTION_MODE_KEY, 'auto');
     mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A', at)]));
     mocks.store.set(STAY_PENDING_COUNT_KEY, '3');
     await mount();
-    expect(mocks.writes).toHaveLength(1);
+    await until(() => { expect(mocks.writes).toHaveLength(1); expect(model.candidates.map(c => [c.source, c.count])).toEqual([['legacy', 3]]); });
     expect(mocks.writes[0]).toMatchObject({ count: 1, opts: { date: at } });
-    expect(model.candidates.map(c => [c.source, c.count])).toEqual([['legacy', 3]]);
     expect(mocks.store.get(STAY_PENDING_COUNT_KEY)).toBe('0');
+  });
+
+  it('waits for review by default, and a saved mode wins over the old boolean', async () => {
+    mocks.user = { id: 'A' };
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A')]));
+    await mount();
+    expect(mocks.writes).toEqual([]);
+    expect(model.candidates.map(c => c.stayKey)).toEqual(['a1']);
+    mocks.store.set(DETECTION_MODE_KEY, 'confirm');
+    mocks.store.set(LEGACY_AUTO_COUNT_KEY, 'true');
+    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date().toISOString() }); });
+    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date().toISOString() }); });
+    expect(model.candidates.map(c => [c.source, c.stayKey])).toEqual([['stay', 'a1'], ['zone', 'zone:1:0']]);
+    expect(mocks.writes).toEqual([]);
+  });
+
+  it('records a reappearing event only once in auto mode', async () => {
+    mocks.user = { id: 'A' };
+    mocks.store.set(DETECTION_MODE_KEY, 'auto');
+    const again = JSON.stringify([event('a1', 'A', new Date(Date.now() - 1000).toISOString())]);
+    mocks.store.set(DETECTION_EVENTS_KEY, again);
+    await mount();
+    await until(() => expect(model.candidates).toEqual([]));
+    // The background re-writes the handled event (stale read, or a crash before its flag was saved).
+    mocks.store.set(DETECTION_EVENTS_KEY, again);
+    await act(async () => { mocks.resume?.('active'); });
+    await until(() => expect(mocks.store.get(DETECTION_EVENTS_KEY)).toBe('[]'));
+    await settle();
+    expect(mocks.writes).toHaveLength(1);
   });
 
   it('keeps the candidate when the auto write fails', async () => {
     mocks.user = { id: 'A' };
     mocks.failWrite = true;
+    mocks.store.set(DETECTION_MODE_KEY, 'auto');
     mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A')]));
     await mount();
     expect(model.candidates.map(c => c.stayKey)).toEqual(['a1']);

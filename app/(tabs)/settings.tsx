@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Switch, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Switch, Platform, Pressable } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Bell, BellOff, Palette, Plus, Minus, Moon, Sun, Target as TargetIcon, Map as MapIcon } from 'lucide-react-native';
@@ -11,6 +11,8 @@ import { useData } from '@/components/contexts/DataContext';
 import { startWearableDetection, stopWearableDetection } from '@/components/services/detection/WearableDetection';
 import { startAudioDetection, stopAudioDetection } from '@/components/services/detection/AudioDetection';
 import { router } from 'expo-router';
+import { Banner } from '@/components/ui/Banner';
+import type { DetectionMode } from '@/lib/detectionCandidates';
 
 export default function SettingsTab() {
   const { colors, theme, setTheme } = useTheme();
@@ -27,8 +29,8 @@ export default function SettingsTab() {
     setSmartNotificationsEnabled,
     dailyGoalTarget,
     setDailyGoalTarget,
-    geofenceAutoCount,
-    setGeofenceAutoCount,
+    detectionMode,
+    setDetectionMode,
     wearableDetectionEnabled,
     setWearableDetectionEnabled,
     audioDetectionEnabled,
@@ -260,6 +262,10 @@ export default function SettingsTab() {
     sectionContent: { paddingTop: 8, paddingHorizontal: 16 },
     settingCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 20, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
     settingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    radioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 10, borderRadius: 8 },
+    radioFocus: { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+    radioOuter: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+    radioDot: { width: 10, height: 10, borderRadius: 5 },
     settingLabel: { fontSize: 16, fontWeight: '500', color: colors.text },
     settingDescription: { fontSize: 14, color: colors.textSecondary, marginTop: 4, lineHeight: 20 },
     reminderControls: { flexDirection: 'row', alignItems: 'center' },
@@ -455,21 +461,35 @@ export default function SettingsTab() {
           title={t('settings.geofence.title') || '흡연 구역 자동 기록'}
           icon={<MapIcon size={20} color={colors.primary} />}
         >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.geofence.enable') || '흡연 구역 체류 시 자동 기록'}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.geofence.desc') || '저장된 흡연 구역 반경 안에 일정 시간 이상 머무르면 경고와 함께 흡연 기록이 자동으로 추가됩니다.'}
-                </Text>
-              </View>
-              <Switch
-                value={geofenceAutoCount}
-                onValueChange={setGeofenceAutoCount}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
+          {Platform.OS === 'web' ? <Banner tone="info" message={t('place.stayWebOnly')} /> : null}
+          <View style={styles.settingCard} accessibilityRole="radiogroup" accessibilityLabel={t('settings.detection.title')}>
+            <Text style={styles.settingLabel}>{t('settings.detection.title')}</Text>
+            {(['off', 'confirm', 'auto'] as DetectionMode[]).map(mode => {
+              const checked = detectionMode === mode;
+              const disabled = Platform.OS === 'web';
+              return (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t(`settings.detection.${mode}`)}
+                  accessibilityHint={t(`settings.detection.${mode}Desc`)}
+                  accessibilityState={{ checked, disabled }}
+                  aria-checked={checked}
+                  aria-disabled={disabled}
+                  disabled={disabled}
+                  onPress={() => setDetectionMode(mode)}
+                  style={state => [styles.radioRow, disabled && { opacity: 0.5 }, (state as { focused?: boolean }).focused && styles.radioFocus]}
+                >
+                  <View style={[styles.radioOuter, { borderColor: checked ? colors.primary : colors.border }]}>
+                    {checked ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.settingLabel, checked && { fontWeight: '700' }]}>{t(`settings.detection.${mode}`)}</Text>
+                    <Text style={styles.settingDescription}>{t(`settings.detection.${mode}Desc`)}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         </SettingsSection>
 

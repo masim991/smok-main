@@ -29,6 +29,14 @@ export const candidatesKey = (userId: string) => `@SmokeTracker:detectionCandida
 
 export const newCandidateId = (now: number) => `${now}-${Math.random().toString(36).slice(2, 10)}`
 
+// Same stay → same id → same entry id, so an event that reappears (cross-process race, crash before the
+// runtime flag is saved) cannot be recorded twice: addEntry ignores a repeated id.
+export function stableCandidateId(at: string, stayKey: string): string {
+  let h = 5381
+  for (let i = 0; i < stayKey.length; i += 1) h = ((h * 33) ^ stayKey.charCodeAt(i)) >>> 0
+  return `${Date.parse(at) || 0}-${h.toString(36)}`
+}
+
 export function resolveDetectionMode(saved: string | null, legacyAutoCount: string | null): DetectionMode {
   if (saved === 'off' || saved === 'confirm' || saved === 'auto') return saved
   if (legacyAutoCount === 'true') return 'auto'
@@ -36,11 +44,6 @@ export function resolveDetectionMode(saved: string | null, legacyAutoCount: stri
   return 'confirm'
 }
 
-// shortcut: until the Home review UI and the mode setting land, the old boolean decides ('false' → off, else auto),
-// matching today's behaviour; replace every caller with resolveDetectionMode when confirm is enabled.
-export function interimDetectionMode(legacyAutoCount: string | null): DetectionMode {
-  return legacyAutoCount === 'false' ? 'off' : 'auto'
-}
 
 // Legacy candidates have no real time and may be duplicated by an interrupted migration, so they always wait for the user.
 export const autoAccepts = (mode: DetectionMode, candidate: DetectionCandidate) => mode === 'auto' && candidate.source !== 'legacy'
@@ -99,8 +102,8 @@ export function parseCandidates(raw: string | null): DetectionCandidate[] {
   }
 }
 
-export function eventCandidate(event: DetectionEvent, now: number): DetectionCandidate {
-  return { id: newCandidateId(now), detectedAt: event.at, source: 'stay', note: STAY_NOTE, count: 1, stayKey: event.stayKey }
+export function eventCandidate(event: DetectionEvent): DetectionCandidate {
+  return { id: stableCandidateId(event.at, event.key), detectedAt: event.at, source: 'stay', note: STAY_NOTE, count: 1, stayKey: event.stayKey }
 }
 
 // The old global count has no owner or time. It becomes one confirm-only candidate dated at migration.

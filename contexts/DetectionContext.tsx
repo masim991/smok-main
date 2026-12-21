@@ -6,14 +6,16 @@ import { useData } from '@/components/contexts/DataContext';
 import { flushStayPendingCount } from '@/lib/stayPendingCount';
 import {
   addCandidate, autoAccepts, candidatesKey, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, eventCandidate, expireCandidates,
-  interimDetectionMode, LEGACY_AUTO_COUNT_KEY, legacyCandidate, parseCandidates, parseEvents, removeEvents, splitEvents,
-  takeCandidate, type DetectionCandidate,
+  DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, legacyCandidate, parseCandidates, parseEvents, removeEvents, splitEvents,
+  stableCandidateId, takeCandidate, type DetectionCandidate,
 } from '@/lib/detectionCandidates';
 
 type DetectionValue = {
   candidates: DetectionCandidate[];
   accept: (id: string) => Promise<void>;
   dismiss: (id: string) => Promise<void>;
+  // Foreground detections (e.g. a smoking-zone stay) waiting for review; ignored while signed out.
+  report: (found: { note: string; stayKey: string; detectedAt: string }) => Promise<void>;
 };
 
 const DetectionContext = createContext<DetectionValue | undefined>(undefined);
@@ -38,7 +40,8 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
       const next = change(parseCandidates(await AsyncStorage.getItem(key)));
       if (live.current.userId !== owner) throw new Error('Account changed');
       await AsyncStorage.setItem(key, JSON.stringify(next));
-      setState({ owner, list: next });
+      // A late write for A must not replace B's list on screen.
+      if (live.current.userId === owner) setState({ owner, list: next });
       return next;
     });
     queue.current = task.then(() => undefined, () => undefined);
@@ -64,6 +67,11 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
     if (owner) await update(owner, list => takeCandidate(list, id).list);
   }, [update]);
 
+  const report = useCallback(async (found: { note: string; stayKey: string; detectedAt: string }) => {
+    const owner = live.current.userId;
+    if (owner) await update(owner, list => addCandidate(list, { ...found, id: stableCandidateId(found.detectedAt, found.stayKey), source: 'zone', count: 1 }));
+  }, [update]);
+
   const drain = useCallback(async () => {
     const { userId: owner, ready: dataReady } = live.current;
     if (!owner || !dataReady || draining.current) return;
@@ -71,14 +79,14 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
     try {
       const now = Date.now();
       const { mine, done } = splitEvents(parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY)), owner, now);
-      const list = await update(owner, current => expireCandidates(mine.map(e => eventCandidate(e, now)).reduce(addCandidate, current), now));
+      const list = await update(owner, current => expireCandidates(mine.map(eventCandidate).reduce(addCandidate, current), now));
       // Saved first, then removed from a fresh read: a crash duplicates (deduped by stayKey), never loses.
       if (done.length) {
         const latest = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
         await AsyncStorage.setItem(DETECTION_EVENTS_KEY, JSON.stringify(removeEvents(latest, done)));
       }
       await flushStayPendingCount(AsyncStorage, async count => { await update(owner, current => addCandidate(current, legacyCandidate(count, Date.now()))); }, true);
-      const mode = interimDetectionMode(await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
+      const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
       for (const c of list.filter(c => autoAccepts(mode, c))) {
         // A failed write (e.g. data still loading) leaves the candidate for the next pass.
         await record(owner, c).catch(() => undefined);
@@ -116,7 +124,7 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
   }, [drain]);
 
   const candidates = useMemo(() => (state.owner !== null && state.owner === userId ? state.list : []), [state, userId]);
-  const value = useMemo(() => ({ candidates, accept, dismiss }), [candidates, accept, dismiss]);
+  const value = useMemo(() => ({ candidates, accept, dismiss, report }), [candidates, accept, dismiss, report]);
   return <DetectionContext.Provider value={value}>{children}</DetectionContext.Provider>;
 }
 

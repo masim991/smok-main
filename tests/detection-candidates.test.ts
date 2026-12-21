@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addCandidate, appendStayEvent, autoAccepts, CANDIDATE_TTL_MS, candidatesKey, eventCandidate, expireCandidates, interimDetectionMode,
+  addCandidate, appendStayEvent, autoAccepts, CANDIDATE_TTL_MS, candidatesKey, eventCandidate, expireCandidates,
   legacyCandidate, parseCandidates, parseEvents, removeEvents, resolveDetectionMode, splitEvents, takeCandidate,
   type DetectionCandidate, type DetectionEvent,
 } from '../lib/detectionCandidates'
@@ -22,8 +22,6 @@ describe('detection candidates', () => {
     expect(resolveDetectionMode(null, 'false')).toBe('off')
     expect(resolveDetectionMode(null, null)).toBe('confirm')
     expect(resolveDetectionMode('weird', 'junk')).toBe('confirm')
-    expect(interimDetectionMode(null)).toBe('auto')
-    expect(interimDetectionMode('false')).toBe('off')
   })
 
   it('keeps one candidate per stay', () => {
@@ -57,7 +55,9 @@ describe('detection candidates', () => {
   })
 
   it('turns an event into a one-cigarette stay candidate', () => {
-    expect(eventCandidate(ev('a1', 'A'), NOW)).toMatchObject({ source: 'stay', count: 1, stayKey: 'a1', detectedAt: iso(NOW) })
+    expect(eventCandidate(ev('a1', 'A'))).toMatchObject({ source: 'stay', count: 1, stayKey: 'a1', detectedAt: iso(NOW) })
+    expect(eventCandidate(ev('a1', 'A')).id).toBe(eventCandidate(ev('a1', 'A')).id)
+    expect(eventCandidate(ev('a1', 'A')).id).not.toBe(eventCandidate(ev('a2', 'A')).id)
   })
 
   it('makes legacy candidates unique per migration and never auto-records them', () => {
