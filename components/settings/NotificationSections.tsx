@@ -1,15 +1,21 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert, Switch } from 'react-native';
+import { View, Text, Pressable, Alert, Switch, Platform } from 'react-native';
 import { Bell, BellOff, Minus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { notificationService } from '@/components/services/notifications/LocalNotifications';
+import { notificationService, type NotificationSettings } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
+import { Banner } from '@/components/ui/Banner';
 import { Stepper } from '@/components/ui/Stepper';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
+import type { NotificationTone, WeekendReminderMode } from '@/lib/reminderSchedule';
 
-// Local notifications and reminders. Moved verbatim from the settings screen with their handlers.
+const REMINDER_TIMES = ['07:00', '09:00', '12:00', '18:00', '21:00'];
+const TONES: NotificationTone[] = ['gentle', 'firm', 'tough'];
+const WEEKEND_MODES: WeekendReminderMode[] = ['same', 'fewer', 'none'];
+
+// Local notifications and reminders.
 export function NotificationSections({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -20,7 +26,30 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
     setNotificationsEnabled: setNotificationsEnabledContext,
     notificationTime,
     setNotificationTime: setNotificationTimeContext,
+    notificationTone,
+    setNotificationTone,
+    weekendReminderMode,
+    setWeekendReminderMode,
+    progressAlertsEnabled,
+    setProgressAlertsEnabled,
   } = useSettings();
+
+  // Every reminder preference goes through here so the schedule always matches what is saved.
+  const reschedule = async (changes: Partial<NotificationSettings> = {}) => {
+    try {
+      await notificationService.scheduleMotivationalReminders({
+        enabled: true,
+        reminderTime: notificationTime,
+        remindersPerDay,
+        tone: notificationTone,
+        weekendMode: weekendReminderMode,
+        progressAlerts: progressAlertsEnabled,
+        ...changes,
+      });
+    } catch (error) {
+      console.error('Error updating notification schedule:', error);
+    }
+  };
 
   // 알림 온/오프 스위치 핸들러
   const toggleNotifications = async (value: boolean) => {
@@ -30,13 +59,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
         await setNotificationsEnabledContext(hasPermission);
 
         if (hasPermission) {
-          // Schedule notifications with current settings
-          await notificationService.scheduleMotivationalReminders({
-            enabled: true,
-            reminderTime: notificationTime,
-            remindersPerDay: remindersPerDay,
-          });
-
+          await reschedule();
           Alert.alert(
             t('settings.local.enabledTitle'),
             t('settings.local.enabledBody', { count: remindersPerDay, time: notificationTime }),
@@ -51,7 +74,8 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
         }
       } else {
         await setNotificationsEnabledContext(false);
-        await notificationService.cancelAllNotifications();
+        // Preferences stay saved; only the scheduled reminders go.
+        await notificationService.cancelReminders();
       }
     } catch (error) {
       console.error('Error toggling notifications:', error);
@@ -59,26 +83,40 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
     }
   };
 
-  // 리마인더 횟수 조정 핸들러
-  const adjustReminders = async (increment: boolean) => {
-    const newValue = increment
-      ? Math.min(remindersPerDay + 1, 10)
-      : Math.max(remindersPerDay - 1, 0);
-    setRemindersPerDay(newValue);
-
-    // Update notifications if they're enabled
-    if (notificationsEnabled) {
-      try {
-        await notificationService.scheduleMotivationalReminders({
-          enabled: true,
-          reminderTime: notificationTime,
-          remindersPerDay: newValue,
-        });
-      } catch (error) {
-        console.error('Error updating notification schedule:', error);
-      }
-    }
+  const update = async <K extends keyof NotificationSettings>(
+    save: (value: NotificationSettings[K]) => unknown,
+    key: K,
+    value: NotificationSettings[K],
+  ) => {
+    await save(value);
+    if (notificationsEnabled) await reschedule({ [key]: value } as Partial<NotificationSettings>);
   };
+
+  // One row of mutually exclusive choices (radio semantics; aria-checked for react-native-web).
+  const choices = <T extends string>(label: string, options: T[], selected: T, text: (o: T) => string, pick: (o: T) => void) => (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map(o => {
+        const checked = o === selected;
+        return (
+          <Pressable
+            key={o}
+            accessibilityRole="radio"
+            accessibilityLabel={text(o)}
+            accessibilityState={{ checked }}
+            aria-checked={checked}
+            onPress={() => pick(o)}
+            style={state => [
+              styles.notificationTypeButton,
+              { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.primary : colors.background, flexGrow: 1 },
+              (state as { focused?: boolean }).focused && styles.radioFocus,
+            ]}
+          >
+            <Text style={[styles.notificationTypeText, { color: checked ? colors.onPrimary : colors.text }]}>{text(o)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   return (
     <>
@@ -89,6 +127,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
             <BellOff size={20} color={colors.textSecondary} />
           }
         >
+          {Platform.OS === 'web' ? <Banner tone="info" message={t('settings.local.webOnly')} /> : null}
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
               <View style={{ flex: 1 }}>
@@ -109,161 +148,31 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
               <>
                 <View style={{ marginTop: 16 }}>
                   <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.dailyReminderTime')}</Text>
-                  <TouchableOpacity
-                    style={[styles.timePickerButton, { borderColor: colors.border }]}
-                    onPress={async () => {
-                      Alert.alert(
-                        t('settings.reminderSet.title'),
-                        t('settings.reminderSet.body'),
-                        [
-                          { text: t('common.cancel'), style: 'cancel' },
-                          {
-                            text: '07:00',
-                            onPress: async () => {
-                              await setNotificationTimeContext('07:00');
-                              if (notificationsEnabled) {
-                                await notificationService.scheduleMotivationalReminders({
-                                  enabled: true,
-                                  reminderTime: '07:00',
-                                  remindersPerDay: remindersPerDay,
-                                });
-                              }
-                            }
-                          },
-                          {
-                            text: '09:00',
-                            onPress: async () => {
-                              await setNotificationTimeContext('09:00');
-                              if (notificationsEnabled) {
-                                await notificationService.scheduleMotivationalReminders({
-                                  enabled: true,
-                                  reminderTime: '09:00',
-                                  remindersPerDay: remindersPerDay,
-                                });
-                              }
-                            }
-                          },
-                          {
-                            text: '12:00',
-                            onPress: async () => {
-                              await setNotificationTimeContext('12:00');
-                              if (notificationsEnabled) {
-                                await notificationService.scheduleMotivationalReminders({
-                                  enabled: true,
-                                  reminderTime: '12:00',
-                                  remindersPerDay: remindersPerDay,
-                                });
-                              }
-                            }
-                          },
-                          {
-                            text: '18:00',
-                            onPress: async () => {
-                              await setNotificationTimeContext('18:00');
-                              if (notificationsEnabled) {
-                                await notificationService.scheduleMotivationalReminders({
-                                  enabled: true,
-                                  reminderTime: '18:00',
-                                  remindersPerDay: remindersPerDay,
-                                });
-                              }
-                            }
-                          },
-                          {
-                            text: '21:00',
-                            onPress: async () => {
-                              await setNotificationTimeContext('21:00');
-                              if (notificationsEnabled) {
-                                await notificationService.scheduleMotivationalReminders({
-                                  enabled: true,
-                                  reminderTime: '21:00',
-                                  remindersPerDay: remindersPerDay,
-                                });
-                              }
-                            }
-                          }
-                        ]
-                      );
-                    }}
-                  >
-                    <Text style={{ fontSize: 16, color: colors.text }}>{notificationTime}</Text>
-                  </TouchableOpacity>
+                  {choices(t('settings.dailyReminderTime'), REMINDER_TIMES, notificationTime, o => o,
+                    o => { void update(setNotificationTimeContext, 'reminderTime', o); })}
                   <Text style={[styles.settingDescription, { marginTop: 8 }]}>
                     {t('settings.firstReminderAt')}
                   </Text>
                 </View>
 
                 <View style={{ marginTop: 16 }}>
-                  <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.notificationTypesTitle')}</Text>
+                  <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.motivation.title')}</Text>
+                  {choices(t('settings.motivation.title'), TONES, notificationTone, o => t(`settings.motivation.${o}`),
+                    o => { void update(setNotificationTone, 'tone', o); })}
+                </View>
 
-                  <TouchableOpacity
-                    style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: colors.background }]}
-                    onPress={() => {
-                      Alert.alert(
-                        t('settings.motivation.title'),
-                        t('settings.motivation.body'),
-                        [
-                          { text: t('common.cancel'), style: 'cancel' },
-                          {
-                            text: t('settings.motivation.gentle'),
-                            onPress: () => console.log('Gentle motivation selected')
-                          },
-                          {
-                            text: t('settings.motivation.firm'),
-                            onPress: () => console.log('Firm motivation selected')
-                          },
-                          {
-                            text: t('settings.motivation.tough'),
-                            onPress: () => console.log('Tough motivation selected')
-                          }
-                        ]
-                      );
-                    }}
-                  >
-                    <Text style={[styles.notificationTypeText, { color: colors.text }]}>{t('settings.motivation.selected')}</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: colors.background, marginTop: 8 }]}
-                    onPress={() => {
-                      Alert.alert(
-                        t('settings.craving.title'),
-                        t('settings.craving.body'),
-                        [
-                          { text: t('common.cancel'), style: 'cancel' },
-                          {
-                            text: t('settings.craving.enable'),
-                            onPress: () => {
-                              Alert.alert(t('settings.craving.enabledTitle'), t('settings.craving.enabledBody'));
-                            }
-                          }
-                        ]
-                      );
-                    }}
-                  >
-                    <Text style={[styles.notificationTypeText, { color: colors.text }]}>{t('settings.craving.selected')}</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: colors.background, marginTop: 8 }]}
-                    onPress={() => {
-                      Alert.alert(
-                        t('settings.progress.title'),
-                        t('settings.progress.body'),
-                        [
-                          { text: t('common.cancel'), style: 'cancel' },
-                          {
-                            text: t('settings.progress.enable'),
-                            onPress: () => {
-                              Alert.alert(t('settings.progress.enabledTitle'), t('settings.progress.enabledBody'));
-                            }
-                          }
-                        ]
-                      );
-                    }}
-                  >
-                    <Text style={[styles.notificationTypeText, { color: colors.text }]}>{t('settings.progress.selected')}</Text>
-                  </TouchableOpacity>
+                <View style={[styles.settingRow, { marginTop: 16 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.settingLabel}>{t('settings.progress.title')}</Text>
+                    <Text style={styles.settingDescription}>{t('settings.progress.body')}</Text>
+                  </View>
+                  <Switch
+                    value={progressAlertsEnabled}
+                    onValueChange={v => { void update(setProgressAlertsEnabled, 'progressAlerts', v); }}
+                    accessibilityLabel={t('settings.progress.title')}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor="#FFFFFF"
+                  />
                 </View>
               </>
             )}
@@ -289,47 +198,15 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 value={remindersPerDay}
                 min={0}
                 max={10}
-                onChange={(n) => { void adjustReminders(n > remindersPerDay); }}
+                onChange={n => { void update(setRemindersPerDay, 'remindersPerDay', n); }}
               />
             </View>
 
-            <View style={[styles.settingRow, { marginTop: 16 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>
-                  {t('settings.reminders.weekend')}
-                </Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.reminders.weekendDesc')}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary, minWidth: 80 }]}
-                onPress={() => {
-                  Alert.alert(
-                    t('settings.reminders.weekendDialog.title'),
-                    t('settings.reminders.weekendDialog.message'),
-                    [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      {
-                        text: t('settings.reminders.weekendDialog.same'),
-                        onPress: () => console.log('Weekend same as weekdays')
-                      },
-                      {
-                        text: t('settings.reminders.weekendDialog.fewer'),
-                        onPress: () => console.log('Weekend reduced')
-                      },
-                      {
-                        text: t('settings.reminders.weekendDialog.none'),
-                        onPress: () => console.log('Weekend disabled')
-                      }
-                    ]
-                  );
-                }}
-              >
-                <Text style={styles.themeButtonText}>
-                  {t('settings.enabled')}
-                </Text>
-              </TouchableOpacity>
+            <View style={{ marginTop: 16 }}>
+              <Text style={styles.settingLabel}>{t('settings.reminders.weekend')}</Text>
+              <Text style={[styles.settingDescription, { marginBottom: 8 }]}>{t('settings.reminders.weekendDesc')}</Text>
+              {choices(t('settings.reminders.weekend'), WEEKEND_MODES, weekendReminderMode, o => t(`settings.reminders.weekendDialog.${o}`),
+                o => { void update(setWeekendReminderMode, 'weekendMode', o); })}
             </View>
           </View>
         </SettingsSection>

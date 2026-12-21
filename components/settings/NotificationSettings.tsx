@@ -56,7 +56,7 @@ export function SmartGoalSections({ styles }: { styles: SettingsStyles }) {
         await notificationService.scheduleSmartReminders(times);
         Alert.alert(t('settings.smart.enabledTitle'), t('settings.smart.enabledBody', { times: times.join(', ') }));
       } else {
-        await notificationService.cancelAllNotifications();
+        await notificationService.cancelSmartReminders();
       }
     } catch (e) {
       console.error('Smart notifications toggle error:', e);

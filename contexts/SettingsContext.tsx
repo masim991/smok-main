@@ -1,4 +1,13 @@
 import { DETECTION_MODE_KEY, resolveDetectionMode, type DetectionMode } from '@/lib/detectionCandidates';
+import {
+  NOTIFICATION_TONE_KEY,
+  PROGRESS_ALERTS_KEY,
+  resolveTone,
+  resolveWeekendMode,
+  WEEKEND_REMINDER_MODE_KEY,
+  type NotificationTone,
+  type WeekendReminderMode,
+} from '@/lib/reminderSchedule';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from '@/i18n';
@@ -27,6 +36,12 @@ interface SettingsContextType {
   setStayMinutes: (min: number) => void;
   stayNotificationMode: 'once' | 'every_block';
   setStayNotificationMode: (mode: 'once' | 'every_block') => void;
+  notificationTone: NotificationTone;
+  setNotificationTone: (tone: NotificationTone) => Promise<void>;
+  weekendReminderMode: WeekendReminderMode;
+  setWeekendReminderMode: (mode: WeekendReminderMode) => Promise<void>;
+  progressAlertsEnabled: boolean;
+  setProgressAlertsEnabled: (enabled: boolean) => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -55,6 +70,9 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   const [audioDetectionEnabled, setAudioDetectionEnabledState] = useState<boolean>(false);
   const [stayMinutes, setStayMinutesState] = useState<number>(2);
   const [stayNotificationMode, setStayNotificationModeState] = useState<'once' | 'every_block'>('once');
+  const [notificationTone, setNotificationToneState] = useState<NotificationTone>('gentle');
+  const [weekendReminderMode, setWeekendReminderModeState] = useState<WeekendReminderMode>('same');
+  const [progressAlertsEnabled, setProgressAlertsEnabledState] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -62,7 +80,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
 
   const loadSettings = async () => {
     try {
-      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedDailyGoal, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode] = await Promise.all([
+      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedDailyGoal, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode, savedTone, savedWeekendMode, savedProgressAlerts] = await Promise.all([
         AsyncStorage.getItem('remindersPerDay'),
         AsyncStorage.getItem('notificationsEnabled'),
         AsyncStorage.getItem('notificationTime'),
@@ -75,6 +93,9 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
         AsyncStorage.getItem('stayMinutes'),
         AsyncStorage.getItem('stayNotificationMode'),
         AsyncStorage.getItem(DETECTION_MODE_KEY),
+        AsyncStorage.getItem(NOTIFICATION_TONE_KEY),
+        AsyncStorage.getItem(WEEKEND_REMINDER_MODE_KEY),
+        AsyncStorage.getItem(PROGRESS_ALERTS_KEY),
       ]);
       
       if (savedReminders) {
@@ -110,9 +131,27 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       if (savedStayNotifMode === 'once' || savedStayNotifMode === 'every_block') {
         setStayNotificationModeState(savedStayNotifMode);
       }
+      setNotificationToneState(resolveTone(savedTone));
+      setWeekendReminderModeState(resolveWeekendMode(savedWeekendMode));
+      setProgressAlertsEnabledState(savedProgressAlerts === 'true');
     } catch (error) {
       console.error('Error loading settings:', error);
     }
+  };
+
+  const setNotificationTone = async (tone: NotificationTone) => {
+    setNotificationToneState(tone);
+    try { await AsyncStorage.setItem(NOTIFICATION_TONE_KEY, tone); } catch (error) { console.error('Error saving notification tone:', error); }
+  };
+
+  const setWeekendReminderMode = async (mode: WeekendReminderMode) => {
+    setWeekendReminderModeState(mode);
+    try { await AsyncStorage.setItem(WEEKEND_REMINDER_MODE_KEY, mode); } catch (error) { console.error('Error saving weekend reminder mode:', error); }
+  };
+
+  const setProgressAlertsEnabled = async (enabled: boolean) => {
+    setProgressAlertsEnabledState(enabled);
+    try { await AsyncStorage.setItem(PROGRESS_ALERTS_KEY, String(enabled)); } catch (error) { console.error('Error saving progress alerts:', error); }
   };
 
   const setStayMinutes = async (min: number) => {
@@ -242,7 +281,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       stayMinutes,
       setStayMinutes,
       stayNotificationMode,
-      setStayNotificationMode
+      setStayNotificationMode,
+      notificationTone,
+      setNotificationTone,
+      weekendReminderMode,
+      setWeekendReminderMode,
+      progressAlertsEnabled,
+      setProgressAlertsEnabled,
     }}>
       {children}
     </SettingsContext.Provider>

@@ -284,15 +284,23 @@
     "deleteConfirmNo": "Cancel",
     "deleting": "Deleting...",
     "deleted": "Your account has been deleted.",
+    "motivation": {
+      "title": "Reminder tone",
+      "gentle": "Gentle",
+      "firm": "Firm",
+      "tough": "Tough"
+    },
+    "progress": {
+      "title": "Weekly progress reminder",
+      "body": "Every Sunday at 8 pm we remind you to look back at this week."
+    },
     "reminders": {
       "title": "Reminders",
       "daily": "Daily reminders",
       "dailyDesc": "Reminders that help you stay smoke free throughout the day.",
       "weekend": "Weekend reminders",
-      "weekendDesc": "Reminders that help you stay smoke free on weekends and holidays.",
+      "weekendDesc": "Choose how many reminders you get on Saturdays and Sundays.",
       "weekendDialog": {
-        "title": "Weekend reminder settings",
-        "message": "How can we support you on weekends?",
         "same": "Same as weekdays",
         "fewer": "Fewer reminders",
         "none": "No reminders"
@@ -365,7 +373,8 @@
       "enabledTitle": "Notifications enabled",
       "enabledBody": "You will receive {{count}} reminders per day starting at {{time}}.",
       "permissionTitle": "Permission required",
-      "permissionBody": "Please enable notifications in device settings."
+      "permissionBody": "Please enable notifications in device settings.",
+      "webOnly": "Notifications only ring in the app. On the web your choices are saved but nothing is sent."
     },
     "reminderSet": {
       "title": "Set reminder time",
@@ -373,9 +382,25 @@
     }
   },
   "notifications": {
-    "reminderTitle": "",
-    "encouragementTitle": "",
-    "goalTitlePrefix": "",
+    "reminderTitle": "🚭 Smoke-free reminder",
+    "encouragementTitle": "💪 Don't give up!",
+    "goalTitlePrefix": "🎯 Goal update: ",
+    "progressTitle": "📊 Weekly check-in",
+    "progressBody": "Take a look at this week's log.",
+    "messagesFirm": [
+      "Stick to today's goal. No exceptions, not even one.",
+      "A craving passes in a few minutes. Hold on.",
+      "Stay under the limit you set. This choice shapes tomorrow.",
+      "Set the excuses aside. Today's job is not smoking.",
+      "Check your log and finish the day as planned."
+    ],
+    "messagesTough": [
+      "Smoke now and today's effort falls apart. Hold off.",
+      "Cigarettes cost you health and money. Say no today.",
+      "\"Just one\" is how it starts again. Don't touch it.",
+      "You set this goal. Don't break it yourself.",
+      "Don't let the craving win. This moment matters most."
+    ],
     "messages": [
       "Remember your goal. Every cigarette you don't smoke is a win. 🏆",
       "You are stronger than your cravings. Keep going. 💪",

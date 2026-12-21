@@ -10,13 +10,6 @@ export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors
       paddingHorizontal: 24,
       paddingBottom: 24,
     },
-    timePickerButton: {
-      borderWidth: 1,
-      borderRadius: 8,
-      padding: 12,
-      alignItems: 'center',
-      marginTop: 4,
-    },
     warningCard: {
       marginTop: 16,
       padding: 12,
