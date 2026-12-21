@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { DataProvider, useData, type SmokeEntry } from '../components/contexts/DataContext';
+import { DataProvider, useData, type Goal, type SmokeEntry } from '../components/contexts/DataContext';
 import { accountDataKey } from '../lib/syncPolicy';
 
 const mocks = vi.hoisted(() => ({
@@ -206,5 +206,115 @@ describe('Phase 0 record regressions', () => {
     await act(async () => { await model.importLegacyData(); });
     expect(model.entries).toEqual([local]);
     expect(JSON.parse(store.data.get('@SmokeTracker:entries') ?? '[]')).toEqual([local]);
+  });
+});
+
+// S3 characterization: pins today's goal and import behaviour so the DataContext split cannot change it.
+describe('goal and import behaviour (characterization)', () => {
+  const NOW = new Date('2026-10-14T03:00:00.000Z'); // Wed Oct 14 12:00 KST
+  const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86400000).toISOString();
+  const goal = (over: Partial<Goal>): Goal => ({ id: 'g', type: 'milestone', target: 3, startDate: daysAgo(3), status: 'active', currentValue: 0, title: 'Custom', description: '', difficulty: 'easy', icon: 'x', ...over });
+  const reminder = async () => (await import('@/components/services/notifications/LocalNotifications')).notificationService.scheduleGoalReminder as unknown as ReturnType<typeof vi.fn>;
+
+  async function mountAccount(entries: SmokeEntry[], goals: Goal[], extra: Record<string, string> = {}) {
+    mocks.user = { id: 'acc' };
+    const store = memoryStore({ [accountDataKey('acc')]: JSON.stringify({ entries, goals, pending: [] }), ...extra });
+    function Probe() { model = useData(); return null; }
+    await act(async () => { tree = create(<DataProvider storage={store}><Probe /></DataProvider>); });
+    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    return store;
+  }
+  const stored = (store: ReturnType<typeof memoryStore>) => JSON.parse(store.data.get(accountDataKey('acc')) ?? '{}');
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    (await reminder()).mockClear();
+  });
+
+  it('defaults a zero reduction target to half the weekly average (min 1) and schedules a reminder', async () => {
+    await mountAccount([{ id: 'e', date: NOW.toISOString(), count: 14 }], []);
+    await act(async () => { await model.addGoal({ type: 'reduction', target: 0, currentValue: 0, title: 'Less', description: 'd', difficulty: 'easy', icon: 'i' }); });
+    expect(model.goals).toHaveLength(1);
+    expect(model.goals[0]).toMatchObject({ target: 1, status: 'active', currentValue: 0 });
+    expect(mocks.writes.filter(w => w.table === 'goals').map(w => w.kind)).toContain('upsert');
+    expect(await reminder()).toHaveBeenCalledWith('Less', 'd');
+  });
+
+  it('auto-completes a goal when an update reaches the target', async () => {
+    await mountAccount([], [goal({ id: 'm', title: 'Cut in half' })]);
+    await act(async () => { await model.updateGoal('m', { currentValue: 3 }); });
+    expect(model.goals[0].status).toBe('completed');
+    expect(model.goals[0].completedAt).toBe(NOW.toISOString());
+  });
+
+  it('recomputes only changed automatic goals, skips manual ones, and never auto-completes reduction', async () => {
+    const store = await mountAccount([], [
+      goal({ id: 'streak', type: 'streak', target: 2, title: 'Streak' }),
+      goal({ id: 'manual', type: 'milestone', target: 3, title: 'Cut in half', currentValue: 1 }),
+      goal({ id: 'reduce', type: 'reduction', target: 5, title: 'Reduce' }),
+      goal({ id: 'same', type: 'smoke_free_days', target: 7, title: 'Same', startDate: NOW.toISOString() }),
+    ]);
+    const byId = Object.fromEntries(model.goals.map(g => [g.id, g]));
+    expect(byId.streak).toMatchObject({ currentValue: 3, status: 'completed', completedAt: NOW.toISOString() });
+    expect(byId.manual).toMatchObject({ currentValue: 1, status: 'active' });
+    expect(byId.reduce).toMatchObject({ currentValue: 5, status: 'active' });
+    expect(byId.same).toMatchObject({ currentValue: 0, status: 'active' });
+    expect(mocks.writes.filter(w => w.table === 'goals').map(w => w.id).sort()).toEqual(['reduce', 'streak']);
+    expect(stored(store).goals.find((g: Goal) => g.id === 'streak').status).toBe('completed');
+    expect((await reminder()).mock.calls.map(c => c[0])).toEqual(['Streak']);
+  });
+
+  it('does not write when progress is unchanged', async () => {
+    await mountAccount([], [goal({ id: 'same', type: 'smoke_free_days', target: 7, startDate: NOW.toISOString() })]);
+    expect(mocks.writes).toEqual([]);
+  });
+
+  it('queues the expected remote mutations for goal edits', async () => {
+    const both = [goal({ id: 'a', title: 'Cut in half' }), goal({ id: 'b', title: 'Cut in half' })];
+    mocks.remoteGoals = both.map(g => ({ id: g.id, user_id: 'acc', type: g.type, target: g.target, start_date: g.startDate, status: g.status, current_value: g.currentValue, title: g.title, description: g.description, difficulty: g.difficulty, icon: g.icon, completed_at: null }));
+    await mountAccount([], both);
+    expect(model.syncError).toBeNull();
+    await act(async () => { await model.updateGoalProgress('a', 2); });
+    await act(async () => { await model.completeGoal('a'); });
+    await act(async () => { await model.removeGoal('b'); });
+    expect(mocks.writes).toEqual([
+      { table: 'goals', id: 'a', kind: 'upsert' },
+      { table: 'goals', id: 'a', kind: 'upsert' },
+      { table: 'goals', id: 'b', kind: 'delete' },
+    ]);
+    expect(model.goals).toEqual([expect.objectContaining({ id: 'a', currentValue: 2, status: 'completed', completedAt: NOW.toISOString() })]);
+  });
+
+  it('imports legacy records without duplicates, marks the import, and keeps the legacy keys', async () => {
+    const shared = { id: 'shared', date: daysAgo(1), count: 1 };
+    const extra = { id: 'extra', date: daysAgo(2), count: 2 };
+    const legacyGoal = goal({ id: 'lg', title: 'Cut in half' });
+    const legacy = { '@SmokeTracker:entries': JSON.stringify([shared, extra]), '@SmokeTracker:goals': JSON.stringify([legacyGoal]) };
+    const store = await mountAccount([shared], [], legacy);
+    expect(model.legacyDataAvailable).toBe(true);
+    await act(async () => { await model.importLegacyData(); });
+    expect(model.entries.map(e => e.id)).toEqual(['shared', 'extra']);
+    expect(model.goals.map(g => g.id)).toEqual(['lg']);
+    expect(stored(store).legacyImported).toBe(true);
+    expect(store.data.get('@SmokeTracker:entries')).toBe(legacy['@SmokeTracker:entries']);
+    expect(mocks.writes.map(w => `${w.table}:${w.id}`).sort()).toEqual(['entries:extra', 'goals:lg']);
+    expect(model.legacyDataAvailable).toBe(false);
+  });
+
+  it('keeps the same stored state and remote writes across a full scenario', async () => {
+    let seq = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => (seq += 1) / 100);
+    const store = await mountAccount([], [], { '@SmokeTracker:entries': JSON.stringify([{ id: 'old', date: daysAgo(5), count: 4 }]) });
+    await act(async () => { await model.addEntry(2, 'n'); });
+    await act(async () => { await model.addGoal({ type: 'streak', target: 1, currentValue: 0, title: 'S', description: '', difficulty: 'easy', icon: 'i' }); });
+    await act(async () => { await model.addGoal({ type: 'milestone', target: 2, currentValue: 0, title: 'Cut in half', description: '', difficulty: 'easy', icon: 'i' }); });
+    const manual = model.goals.find(g => g.title === 'Cut in half')!;
+    await act(async () => { await model.updateGoal(manual.id, { currentValue: 2 }); });
+    await act(async () => { await model.addEntry(1); });
+    await act(async () => { await model.removeEntry(model.entries[0].id); });
+    await act(async () => { await model.importLegacyData(); });
+    expect({ stored: stored(store), writes: mocks.writes }).toMatchSnapshot();
+    vi.restoreAllMocks();
   });
 });
