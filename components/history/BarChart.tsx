@@ -1,4 +1,5 @@
-import { View, Text } from "react-native"
+import { useState } from "react"
+import { View, Text, type LayoutChangeEvent } from "react-native"
 
 // Types for BarChart props
 export interface BarData {
@@ -13,7 +14,6 @@ export interface BarData {
 
 interface BarChartProps {
   data: BarData[]
-  width: number
   height: number
   color: string
   isMonthly?: boolean
@@ -21,11 +21,17 @@ interface BarChartProps {
   labels?: string[]
 }
 
-export const BarChart = ({ data, width, height, color, isMonthly = false, daysShort, labels }: BarChartProps) => {
+// Fills its container's width (measured), so it fits tablets, split view and the web instead of the window width.
+export const BarChart = ({ data, height, color, isMonthly = false, daysShort, labels }: BarChartProps) => {
+  const [width, setWidth] = useState(0)
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width)
+    if (w > 0 && w !== width) setWidth(w)
+  }
   if (!data || data.length === 0) return null
 
   const maxValue = Math.max(...data.map((d) => d.cigarettes), 1)
-  const barWidth = (width - 40) / data.length - 10
+  const barWidth = Math.max(0, (width - 40) / data.length - 10) // 0 until measured
 
   const getXAxisLabel = (item: BarData, index: number) => {
     if (labels && labels[index] !== undefined) return labels[index]
@@ -36,7 +42,7 @@ export const BarChart = ({ data, width, height, color, isMonthly = false, daysSh
   }
 
   return (
-    <View style={{ width, height, paddingHorizontal: 20 }}>
+    <View onLayout={onLayout} style={{ alignSelf: "stretch", height, paddingHorizontal: 20 }}>
       <View style={{ flex: 1, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
         {data.map((item, index) => (
           <View key={index} style={{ alignItems: "center" }}>

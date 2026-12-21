@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
 
 } from "react-native"
 import { useTheme } from "@/contexts/ThemeContext"
@@ -200,7 +199,6 @@ export default function HistoryTab() {
                 <View style={styles.chartWrapper}>
                   <BarChart
                     data={activeTab === 'week' ? getMonthlyTrend.weeklyData : getMonthlyTrend.monthlyData.slice(-6)}
-                    width={Dimensions.get('window').width - 64}
                     height={200}
                     color={colors.primary}
                     isMonthly={activeTab === 'month'}
@@ -261,7 +259,6 @@ export default function HistoryTab() {
             <View style={styles.chartWrapper}>
               <BarChart
                 data={reports.weekdays.map((cigarettes, i) => ({ cigarettes, day: daysShort?.[i] || '' }))}
-                width={Dimensions.get('window').width - 64}
                 height={160}
                 color={colors.primary}
                 daysShort={daysShort}
@@ -273,7 +270,6 @@ export default function HistoryTab() {
             <View style={styles.chartWrapper}>
               <BarChart
                 data={reports.hours.map(cigarettes => ({ cigarettes }))}
-                width={Dimensions.get('window').width - 64}
                 height={160}
                 color={colors.primary}
                 labels={Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? String(i) : ''))}
