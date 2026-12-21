@@ -161,6 +161,13 @@
     }
   },
   "goals": {
+    "progress": "Progress: {{current}} / {{target}}",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "extreme": "Extreme"
+    },
     "title": "🎯 Goals",
     "manualOnly": "Legacy goal: the information needed for automatic progress is missing. You can complete it manually.",
     "motivation": {
@@ -396,6 +403,7 @@
     "none": "No trigger data yet. Try adding triggers when logging."
   },
   "place": {
+    "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
     "stayWebOnly": "Stay detection and alerts work only in the Android and iOS apps."

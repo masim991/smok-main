@@ -68,7 +68,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
                   styles.difficultyText,
                   { color: getDifficultyColor(goal.difficulty) }
                 ]}>
-                  {goal.difficulty.toUpperCase()}
+                  {t(`goals.difficulty.${goal.difficulty}`, { defaultValue: goal.difficulty })}
                 </Text>
               </View>
               {goal.status === 'active' && (
@@ -103,7 +103,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
           {!manualOnly && <>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
             <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-              Progress: {goal.currentValue} / {goal.target}
+              {t('goals.progress', { current: goal.currentValue, target: goal.target })}
             </Text>
             <Text style={{
               color: progress >= 100 ? colors.success : colors.primary,

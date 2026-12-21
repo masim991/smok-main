@@ -35,7 +35,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
     <>
         {/* 흡연 구역 체류 설정 */}
         <SettingsSection
-          title={t('settings.geofence.dwellTitle') || '흡연 구역 체류 설정'}
+          title={t('settings.geofence.dwellTitle')}
           icon={<MapIcon size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
@@ -80,7 +80,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
 
         {/* 흡연 구역 자동 기록 */}
         <SettingsSection
-          title={t('settings.geofence.title') || '흡연 구역 자동 기록'}
+          title={t('settings.geofence.title')}
           icon={<MapIcon size={20} color={colors.primary} />}
         >
           {Platform.OS === 'web' ? <Banner tone="info" message={t('place.stayWebOnly')} /> : null}
@@ -117,15 +117,15 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
 
         {/* 웨어러블 감지 */}
         <SettingsSection
-          title={t('settings.wearable.title') || '웨어러블 감지'}
+          title={t('settings.wearable.title')}
           icon={<TargetIcon size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.wearable.enable') || '웨어러블로 감지(SpO2 + 움직임)'}</Text>
+                <Text style={styles.settingLabel}>{t('settings.wearable.enable')}</Text>
                 <Text style={styles.settingDescription}>
-                  {t('settings.wearable.desc') || '산소포화도와 움직임 패턴을 비교해 흡연 가능성을 추정합니다.'}
+                  {t('settings.wearable.desc')}
                 </Text>
               </View>
               <Switch
@@ -140,7 +140,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
                       } catch {}
                     });
                     if (!ok) {
-                      Alert.alert(t('common.error'), t('settings.wearable.unavailable') || '웨어러블 센서를 사용할 수 없습니다.');
+                      Alert.alert(t('common.error'), t('settings.wearable.unavailable'));
                       await setWearableDetectionEnabled(false);
                     }
                   } else {
@@ -156,15 +156,15 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
 
         {/* 오디오 감지 */}
         <SettingsSection
-          title={t('settings.audio.title') || '오디오 감지'}
+          title={t('settings.audio.title')}
           icon={<Bell size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.audio.enable') || '라이터/흡연 소리 감지'}</Text>
+                <Text style={styles.settingLabel}>{t('settings.audio.enable')}</Text>
                 <Text style={styles.settingDescription}>
-                  {t('settings.audio.desc') || '웨어러블이 없을 때 라이터/들이마시는 소리를 감지해 경고 및 자동 기록을 수행합니다.'}
+                  {t('settings.audio.desc')}
                 </Text>
               </View>
               <Switch
@@ -179,7 +179,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
                       } catch {}
                     });
                     if (!ok) {
-                      Alert.alert(t('common.error'), t('settings.audio.unavailable') || '오디오 감지를 사용할 수 없습니다.');
+                      Alert.alert(t('common.error'), t('settings.audio.unavailable'));
                       await setAudioDetectionEnabled(false);
                     }
                   } else {

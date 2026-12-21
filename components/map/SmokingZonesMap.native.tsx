@@ -149,7 +149,7 @@ export default function SmokingZonesMap() {
         } else {
           const elapsed = now - rec.entryTime;
           if (!rec.notified3min && elapsed >= 3 * 60 * 1000) {
-            notificationService.scheduleEncouragementNotification('흡연 중이신가요?', 0);
+            notificationService.scheduleEncouragementNotification(t('place.dwellCheck'), 0);
             dwellMapRef.current.set(z.id, { ...rec, notified3min: true });
             if (detectionMode !== 'off' && !rec.counted) {
               // One cigarette per zone entry: logged now in auto mode, otherwise queued for review on Home.

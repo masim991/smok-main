@@ -138,7 +138,7 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
                           styles.difficultyText,
                           { color: getDifficultyColor(template.difficulty) }
                         ]}>
-                          {template.difficulty.toUpperCase()}
+                          {t(`goals.difficulty.${template.difficulty}`, { defaultValue: template.difficulty })}
                         </Text>
                       </View>
                     </View>
