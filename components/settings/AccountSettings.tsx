@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
-import { Bell, Palette } from 'lucide-react-native';
+import { LogOut, RefreshCw, User } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -20,7 +20,7 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
   return (
     <>
         {(syncError || legacyDataAvailable) && (
-          <SettingsSection title={t('sync.title')} icon={<Bell size={20} color={colors.primary} />}>
+          <SettingsSection title={t('sync.title')} icon={<RefreshCw size={20} color={colors.primary} />}>
             {syncError && (
               <View style={styles.settingCard}>
                 <Text accessibilityRole="alert" style={styles.settingDescription}>{t('sync.problem')} {syncError}</Text>
@@ -52,7 +52,7 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
         )}
         <SettingsSection
           title={t('settings.profile')}
-          icon={<Palette size={20} color={colors.primary} />}
+          icon={<User size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
@@ -99,7 +99,7 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
   return (
         <SettingsSection
           title={t('settings.account')}
-          icon={<Palette size={20} color={colors.primary} />}
+          icon={<LogOut size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>

@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Palette, Moon, Sun, Check, Map as MapIcon } from 'lucide-react-native';
+import { Palette, Moon, Sun, Check, Languages, Map as MapIcon } from 'lucide-react-native';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
-import { SettingsSection, BackgroundToggle } from '@/components/settings/SettingsParts';
+import { SettingsSection, SettingsGroupHeader, BackgroundToggle } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
 import { DetectionSettings } from '@/components/settings/DetectionSettings';
 import { AccountSection, SyncProfileSections } from '@/components/settings/AccountSettings';
@@ -98,13 +98,11 @@ export default function SettingsTab() {
         showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="automatic"
       >
+        <SettingsGroupHeader title={t('settings.groups.account')} />
         <SyncProfileSections styles={styles} />
 
+        <SettingsGroupHeader title={t('settings.groups.records')} />
         <DetectionSettings styles={styles} />
-
-        <SmartSection styles={styles} />
-        <DailyGoalSection styles={styles} />
-
         {/* Background Location Tracking */}
         <SettingsSection
           title={t('settings.background.title')}
@@ -122,7 +120,13 @@ export default function SettingsTab() {
             </View>
           </View>
         </SettingsSection>
-        <AccountSection styles={styles} />
+        <DailyGoalSection styles={styles} />
+
+        <SettingsGroupHeader title={t('settings.groups.notifications')} />
+        <NotificationSections styles={styles} />
+        <SmartSection styles={styles} />
+
+        <SettingsGroupHeader title={t('settings.groups.display')} />
         <SettingsSection
           title={t('settings.appearance')}
           icon={<Palette size={20} color={colors.primary} />}
@@ -148,7 +152,7 @@ export default function SettingsTab() {
 
         <SettingsSection
           title={t('settings.language')}
-          icon={<Palette size={20} color={colors.primary} />}
+          icon={<Languages size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={{ marginBottom: 12 }}>
@@ -199,9 +203,8 @@ export default function SettingsTab() {
           </View>
         </SettingsSection>
 
-        <NotificationSections styles={styles} />
-
-
+        <SettingsGroupHeader title={t('settings.groups.manage')} />
+        <AccountSection styles={styles} />
       </ScrollView>
     </View>
   );

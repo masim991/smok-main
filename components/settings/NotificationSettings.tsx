@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert, Switch } from 'react-native';
-import { Bell, Target as TargetIcon } from 'lucide-react-native';
+import { Sparkles, Target as TargetIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -47,7 +47,7 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
         {/* Smart Notifications */}
         <SettingsSection
           title={t('settings.smart.title')}
-          icon={<Bell size={20} color={colors.primary} />}
+          icon={<Sparkles size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>

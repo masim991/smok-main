@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert, Switch, Platform, Pressable } from 'react-native';
-import { Bell, Target as TargetIcon, Map as MapIcon } from 'lucide-react-native';
+import { Mic, Watch, Map as MapIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -118,7 +118,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
         {/* 웨어러블 감지 */}
         <SettingsSection
           title={t('settings.wearable.title')}
-          icon={<TargetIcon size={20} color={colors.primary} />}
+          icon={<Watch size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
@@ -157,7 +157,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
         {/* 오디오 감지 */}
         <SettingsSection
           title={t('settings.audio.title')}
-          icon={<Bell size={20} color={colors.primary} />}
+          icon={<Mic size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>

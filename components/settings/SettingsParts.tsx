@@ -46,12 +46,26 @@ export const SettingsSection = ({ title, icon, children, style }: SettingsSectio
     <View style={[sectionStyles.section, style]}>
       <View style={sectionStyles.sectionHeader}>
         {icon}
-        <Text style={sectionStyles.sectionTitle} accessibilityRole="header">{title}</Text>
+        <Text style={sectionStyles.sectionTitle} accessibilityRole="header" aria-level={3}>{title}</Text>
       </View>
       <View style={sectionStyles.sectionContent}>{children}</View>
     </View>
   );
 };
+
+// Group label above related sections; level 2 so screen readers can jump between groups.
+export function SettingsGroupHeader({ title }: { title: string }) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      aria-level={2}
+      style={{ marginTop: 24, marginHorizontal: 20, marginBottom: -4, fontSize: 14, fontWeight: '700', color: colors.textSecondary }}
+    >
+      {title}
+    </Text>
+  );
+}
 
 export function BackgroundToggle() {
   const { colors } = useTheme();

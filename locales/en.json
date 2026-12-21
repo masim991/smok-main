@@ -248,6 +248,13 @@
     }
   },
   "settings": {
+    "groups": {
+      "account": "My account",
+      "records": "Records & detection",
+      "notifications": "Notifications",
+      "display": "Display",
+      "manage": "Account actions"
+    },
     "title": "⚙️ Settings",
     "subtitle": "Adjust how the app works for you.",
     "appearance": "Appearance",

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { View, Text, Pressable, Alert, Switch, Platform } from 'react-native';
-import { Bell, BellOff, Minus } from 'lucide-react-native';
+import { Bell, BellOff, Clock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -193,7 +193,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
 
         <SettingsSection
           title={t('settings.reminders.title')}
-          icon={<Minus size={20} color={colors.primary} />}
+          icon={<Clock size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
