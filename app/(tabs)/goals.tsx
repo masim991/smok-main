@@ -4,45 +4,36 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
 import type { Goal, GoalType } from '@/components/contexts/DataContext';
 import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
-import { entriesOnDay, isManualOnlyGoal } from '@/lib/recordMetrics';
+import { entriesOnDay } from '@/lib/recordMetrics';
 import { useTranslation } from 'react-i18next';
 import { styles } from '@/components/goals/goalStyles';
-import { difficultyColor } from '@/components/goals/goalHelpers';
+import { GoalCard } from '@/components/goals/GoalCard';
+import { GoalSelection } from '@/components/goals/GoalSelection';
 import {
-  Check,
   Trophy,
   TrendingDown,
   Calendar as CalendarIcon,
   Plus,
-  X,
-  CheckCircle,
   Target,
   Flame
 } from 'lucide-react-native';
 
 function GoalsTab() {
   const { colors } = useTheme();
-  const { goals, addGoal, completeGoal, entries, getGoalProgress } = useData();
+  const { goals, entries } = useData();
   const { t } = useTranslation();
-  const [isLoading, setIsLoading] = useState(false);
   const [showGoalSelection, setShowGoalSelection] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
-  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
 
   const activeGoals = goals.filter((g: Goal) => g.status === 'active');
   const completedGoals = goals.filter((g: Goal) => g.status === 'completed');
 
   const availableTemplates = AVAILABLE_GOAL_TEMPLATES;
-
-  const calculateGoalProgress = (goal: Goal): number => {
-    return getGoalProgress(goal).progress;
-  };
 
   const getMotivationalMessage = () => {
     const activeCount = activeGoals.length;
@@ -67,55 +58,8 @@ function GoalsTab() {
 
   const openGoalSelection = () => {
     console.log('Opening goal selection, available templates:', availableTemplates.length);
-    setSelectedTemplates([]);
     setShowGoalSelection(true);
   };
-
-  const toggleTemplateSelection = (templateId: string) => {
-    setSelectedTemplates(prev =>
-      prev.includes(templateId)
-        ? prev.filter(id => id !== templateId)
-        : [...prev, templateId]
-    );
-  };
-
-  const addSelectedGoals = async () => {
-    setIsLoading(true);
-    try {
-      for (const templateId of selectedTemplates) {
-        const template = AVAILABLE_GOAL_TEMPLATES.find(tpl => tpl.id === templateId);
-        if (template) {
-          const newGoal = {
-            type: template.type,
-            target: template.target,
-            title: t(`goals.templates.${template.id}.title`),
-            description: t(`goals.templates.${template.id}.description`),
-            currentValue: 0,
-            difficulty: template.difficulty,
-            icon: template.icon,
-            redMeanTitle: template.redMeanTitle,
-            redMeanDescription: template.redMeanDescription,
-          };
-          await addGoal(newGoal);
-        }
-      }
-      setShowGoalSelection(false);
-      Alert.alert(
-        t('goals.alerts.successTitle'),
-        t('goals.alerts.addedBody', { count: selectedTemplates.length })
-      );
-    } catch (error) {
-      console.error(error);
-      Alert.alert(
-        t('common.error'),
-        t('goals.alerts.failedBody')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getDifficultyColor = (difficulty: string) => difficultyColor(difficulty, colors);
 
   const getGoalIcon = (type: GoalType) => {
     switch (type) {
@@ -125,127 +69,6 @@ function GoalsTab() {
       case 'milestone': return Trophy;
       default: return Target;
     }
-  };
-
-  const renderGoalCard = (goal: Goal) => {
-    const progress = calculateGoalProgress(goal);
-    const manualOnly = isManualOnlyGoal(goal);
-
-    return (
-      <View
-        key={goal.id}
-        style={[
-          styles.goalCard,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            borderWidth: 1,
-            // Ensure theme isolation
-            shadowColor: '#000',
-            shadowOpacity: 0.1,
-          },
-          goal.status === 'completed' && styles.completedGoalCard,
-        ]}
-      >
-        <View style={styles.goalHeader}>
-          <View style={[
-            styles.iconContainer,
-            {
-              backgroundColor: colors.primary + '20',
-              borderWidth: 0,
-              borderColor: 'transparent',
-            }
-          ]}>
-            <Text style={{ fontSize: 20 }}>{goal.icon}</Text>
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[styles.goalTitle, { color: colors.text }]}>
-              {goal.title}
-            </Text>
-            <Text style={[styles.goalDescription, { color: colors.textSecondary }]}>
-              {goal.description}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              <View style={[
-                styles.difficultyBadge,
-                {
-                  backgroundColor: getDifficultyColor(goal.difficulty) + '20',
-                  borderColor: getDifficultyColor(goal.difficulty),
-                }
-              ]}>
-                <Text style={[
-                  styles.difficultyText,
-                  { color: getDifficultyColor(goal.difficulty) }
-                ]}>
-                  {goal.difficulty.toUpperCase()}
-                </Text>
-              </View>
-              {goal.status === 'active' && (
-                <Text style={[styles.goalStatus, { color: colors.primary, marginLeft: 8 }]}>
-                  {t('goals.status.active')}
-                </Text>
-              )}
-            </View>
-          </View>
-          <TouchableOpacity
-            onPress={() => completeGoal(goal.id)}
-            style={[
-              styles.completeButton,
-              {
-                backgroundColor: goal.status === 'completed' ? 'transparent' : colors.primary,
-                borderColor: colors.primary,
-                borderWidth: 2,
-              }
-            ]}
-            disabled={goal.status === 'completed'}
-          >
-            {goal.status === 'completed' ? (
-              <CheckCircle size={20} color={colors.primary} />
-            ) : (
-              <Check size={20} color={colors.onPrimary} />
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ marginTop: 16 }}>
-          {manualOnly && <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{t('goals.manualOnly')}</Text>}
-          {!manualOnly && <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-              Progress: {goal.currentValue} / {goal.target}
-            </Text>
-            <Text style={{
-              color: progress >= 100 ? colors.success : colors.primary,
-              fontSize: 12,
-              fontWeight: '600'
-            }}>
-              {Math.round(progress)}%
-            </Text>
-          </View>
-          <View style={[styles.progressBar, { backgroundColor: colors.border }]}>
-            <View
-              style={{
-                width: `${Math.min(100, progress)}%`,
-                height: '100%',
-                backgroundColor: progress >= 100 ? colors.success : colors.primary,
-                borderRadius: 4,
-              }}
-            />
-          </View>
-          </>}
-          {goal.status === 'completed' && goal.completedAt && (
-            <Text style={{
-              color: colors.success,
-              fontSize: 12,
-              marginTop: 8,
-              fontWeight: '600'
-            }}>
-              {t('goals.completed')} {new Date(goal.completedAt).toLocaleDateString()}
-            </Text>
-          )}
-        </View>
-      </View>
-    );
   };
 
   const renderGoals = () => {
@@ -297,7 +120,7 @@ function GoalsTab() {
 
     return (
       <View style={styles.goalsList}>
-        {goalsToShow.map(goal => renderGoalCard(goal))}
+        {goalsToShow.map(goal => <GoalCard key={goal.id} goal={goal} />)}
         {activeTab === 'active' && availableTemplates.length > 0 && (
           <TouchableOpacity
             style={[styles.addGoalButton, { borderColor: colors.primary }]}
@@ -351,164 +174,7 @@ function GoalsTab() {
 
       {/* Enhanced Goal Selection */}
       {showGoalSelection && (
-        <View
-          style={[
-            styles.goalSelectionContainer,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderWidth: 1,
-              shadowColor: '#000',
-              shadowOpacity: 0.1,
-            }
-          ]}
-        >
-          <View style={styles.goalSelectionHeader}>
-            <Text style={[styles.goalSelectionTitle, { color: colors.text }]}>
-              {t('goals.select.title')}
-            </Text>
-            <TouchableOpacity
-              onPress={() => setShowGoalSelection(false)}
-              style={[styles.closeButton, { backgroundColor: colors.border }]}
-            >
-              <X size={20} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={[styles.goalSelectionSubtitle, { color: colors.textSecondary }]}>
-            {t('goals.select.subtitle')}
-          </Text>
-
-          <ScrollView
-            style={styles.goalGridScrollView}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 16 }}
-          >
-            <View style={styles.goalGrid}>
-              {availableTemplates.map((template) => {
-                const isSelected = selectedTemplates.includes(template.id);
-                return (
-                  <TouchableOpacity
-                    key={template.id}
-                    style={[
-                      styles.goalOptionCard,
-                      {
-                        borderColor: isSelected ? colors.primary : colors.border,
-                        backgroundColor: isSelected ? `${colors.primary}15` : colors.background,
-                        borderWidth: isSelected ? 2 : 1,
-                        shadowColor: isSelected ? colors.primary : '#000',
-                        shadowOpacity: isSelected ? 0.2 : 0.05,
-                      }
-                    ]}
-                    onPress={() => toggleTemplateSelection(template.id)}
-                  >
-                    <View style={styles.goalCardHeader}>
-                      <View style={[
-                        styles.goalIconContainer,
-                        {
-                          backgroundColor: isSelected ? `${colors.primary}25` : `${colors.primary}10`,
-                          borderColor: isSelected ? colors.primary : 'transparent',
-                          borderWidth: isSelected ? 1 : 0,
-                        }
-                      ]}>
-                        <Text style={styles.goalIcon}>{template.icon}</Text>
-                      </View>
-                      <View style={[
-                        styles.difficultyBadge,
-                        {
-                          backgroundColor: getDifficultyColor(template.difficulty) + '20',
-                          borderColor: getDifficultyColor(template.difficulty),
-                        }
-                      ]}>
-                        <Text style={[
-                          styles.difficultyText,
-                          { color: getDifficultyColor(template.difficulty) }
-                        ]}>
-                          {template.difficulty.toUpperCase()}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={[styles.goalCardTitle, { color: colors.text }]}> 
-                      {t(`goals.templates.${template.id}.title`)}
-                    </Text>
-
-                    <Text style={[styles.goalCardDescription, { color: colors.textSecondary }]}> 
-                      {t(`goals.templates.${template.id}.description`)}
-                    </Text>
-
-                    <View style={styles.goalCardFooter}>
-                      <Text style={[styles.goalTarget, { color: colors.primary }]}>
-                        🎯 {template.target} {template.type === 'reduction' && template.target > 10 ? t('goals.units.percent') :
-                          template.type === 'streak' ? t('goals.units.days') :
-                            template.type === 'smoke_free_days' ? t('goals.units.daysPerWeek') : t('goals.units.limit')}
-                      </Text>
-
-                      <View style={[
-                        styles.selectionIndicator,
-                        {
-                          borderColor: isSelected ? colors.primary : colors.border,
-                          backgroundColor: isSelected ? colors.primary : 'transparent',
-                        }
-                      ]}>
-                        {isSelected && <Check size={14} color={colors.onPrimary} />}
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          {selectedTemplates.length > 0 && (
-            <View style={styles.actionButtons}>
-              <TouchableOpacity
-                style={[styles.cancelButton, { borderColor: colors.border }]}
-                onPress={() => {
-                  setSelectedTemplates([]);
-                  setShowGoalSelection(false);
-                }}
-              >
-                <Text style={[styles.cancelButtonText, { color: colors.text }]}>
-                  {t('common.cancel')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.activateButton,
-                  {
-                    backgroundColor: colors.primary,
-                    borderWidth: 0,
-                    borderColor: 'transparent',
-                    paddingHorizontal: 14,
-                    paddingVertical: 14,
-                    flex: 2,
-                  }
-                ]}
-                onPress={addSelectedGoals}
-                disabled={isLoading}
-              >
-                <Text
-                  style={[
-                    styles.activateButtonText,
-                    {
-                      color: colors.onPrimary,
-                      fontSize: 14,
-                      textAlign: 'center',
-                      lineHeight: 16,
-                    }
-                  ]}
-                  numberOfLines={2}
-                  adjustsFontSizeToFit
-                >
-                  {isLoading 
-                    ? t('goals.buttons.adding')
-                    : t('goals.buttons.addN', { count: selectedTemplates.length })}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
+        <GoalSelection setShowGoalSelection={setShowGoalSelection} />
       )}
 
       {!showGoalSelection && (
