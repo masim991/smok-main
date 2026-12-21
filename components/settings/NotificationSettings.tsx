@@ -11,11 +11,11 @@ import { Stepper } from '@/components/ui/Stepper';
 import { peakHours } from '@/lib/peakHours';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
-// Smart notifications and daily goal. Moved verbatim from the settings screen with their handlers.
-export function SmartGoalSections({ styles }: { styles: SettingsStyles }) {
+// Smart notifications at the user's peak hours.
+export function SmartSection({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { smartNotificationsEnabled, setSmartNotificationsEnabled, dailyGoalTarget, setDailyGoalTarget } = useSettings();
+  const { smartNotificationsEnabled, setSmartNotificationsEnabled } = useSettings();
   const { entries } = useData();
 
   // 스마트 알림: 최근 데이터에서 상위 피크 시간대(최대 3개)를 계산해 예약
@@ -79,8 +79,17 @@ export function SmartGoalSections({ styles }: { styles: SettingsStyles }) {
             </TouchableOpacity>
           </View>
         </SettingsSection>
+    </>
+  );
+}
 
-        {/* Daily Goal */}
+// Daily cigarette limit.
+export function DailyGoalSection({ styles }: { styles: SettingsStyles }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const { dailyGoalTarget, setDailyGoalTarget } = useSettings();
+  return (
+    <>
         <SettingsSection
           title={t('settings.dailyGoal.title')}
           icon={<TargetIcon size={20} color={colors.primary} />}

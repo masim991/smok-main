@@ -8,7 +8,7 @@ import { SettingsSection, BackgroundToggle } from '@/components/settings/Setting
 import { useTranslation } from 'react-i18next';
 import { DetectionSettings } from '@/components/settings/DetectionSettings';
 import { AccountSection, SyncProfileSections } from '@/components/settings/AccountSettings';
-import { SmartGoalSections } from '@/components/settings/NotificationSettings';
+import { DailyGoalSection, SmartSection } from '@/components/settings/NotificationSettings';
 import { NotificationSections } from '@/components/settings/NotificationSections';
 import { createSettingsStyles } from '@/components/settings/settingsStyles';
 
@@ -102,7 +102,8 @@ export default function SettingsTab() {
 
         <DetectionSettings styles={styles} />
 
-        <SmartGoalSections styles={styles} />
+        <SmartSection styles={styles} />
+        <DailyGoalSection styles={styles} />
 
         {/* Background Location Tracking */}
         <SettingsSection
