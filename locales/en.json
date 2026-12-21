@@ -71,7 +71,7 @@
     },
     "title": "Today's log",
     "noFailures": "No smoking logged today yet",
-    "deleteEntry": "Delete log of {{count}}",
+    "deleteEntry": "Delete log of {{count}} cigarettes",
     "loggedToday": "You logged {{count}} {{count, plural, one {cigarette} other {cigarettes}}} today",
     "invalidCountTitle": "Invalid input",
     "invalidCountBody": "Please enter a valid number.",
