@@ -5,9 +5,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import { isInsideRadius, LatLng } from '@/utils/location';
-import { useData } from '@/components/contexts/DataContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { flushStayPendingCount, parsePendingCount, STAY_PENDING_COUNT_KEY } from '@/lib/stayPendingCount';
+import { parsePendingCount, STAY_PENDING_COUNT_KEY } from '@/lib/stayPendingCount';
 
 export const LOCATION_STAY_TASK = 'location-stay-monitor-task';
 
@@ -187,14 +185,6 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   });
   const [runtime, setRuntime] = useState<RuntimeState>(DEFAULT_RUNTIME);
   const appState = useRef<AppStateStatus>(AppState.currentState);
-  const { addEntry } = useData();
-  // The polling effect below lives for the whole session; read the latest addEntry so writes target the loaded account.
-  const addEntryRef = useRef(addEntry);
-  addEntryRef.current = addEntry;
-  const { isAuthenticated } = useAuth();
-  const signedInRef = useRef(isAuthenticated);
-  signedInRef.current = isAuthenticated;
-  const flushingPending = useRef(false);
 
   // Load persisted state
   useEffect(() => {
@@ -230,16 +220,6 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         const rawR = await AsyncStorage.getItem(STORAGE_KEYS.runtime);
         if (rawR) setRuntime(JSON.parse(rawR));
       } catch {}
-      // Flush pending auto-counts into the active account; the value stays stored until the write succeeds.
-      if (flushingPending.current) return;
-      flushingPending.current = true;
-      try {
-        await flushStayPendingCount(AsyncStorage, count => addEntryRef.current(count, '[#geofence] dwell'), signedInRef.current);
-      } catch (e) {
-        console.warn('Geofence auto-count kept for retry', e);
-      } finally {
-        flushingPending.current = false;
-      }
     }, 5000);
     return () => {
       sub.remove();

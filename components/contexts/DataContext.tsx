@@ -92,6 +92,8 @@ interface DataContextType {
   getCompletedGoals: () => Goal[]
   updateGoalProgress: (id: string, progress: number) => Promise<void>
   completeGoal: (id: string) => Promise<void>
+  // True once the signed-in (or guest) scope has finished loading.
+  ready: boolean
   syncError: string | null
   retrySync: () => Promise<void>
   legacyDataAvailable: boolean
@@ -552,6 +554,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     getCompletedGoals,
     updateGoalProgress,
     completeGoal,
+    ready: loadedScope === scope,
     syncError,
     retrySync: syncFromSupabase,
     legacyDataAvailable,

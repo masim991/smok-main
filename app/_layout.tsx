@@ -1,3 +1,4 @@
+import { DetectionProvider } from '@/contexts/DetectionContext';
 import 'react-native-url-polyfill/auto';
 import 'intl-pluralrules';
 import { useEffect } from 'react';
@@ -29,6 +30,7 @@ export default function RootLayout() {
       <AuthProvider>
         <SettingsProvider>
           <DataProvider>
+            <DetectionProvider>
             <LocationStayProvider>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="index" />
@@ -37,6 +39,7 @@ export default function RootLayout() {
               </Stack>
               <StatusBar style="auto" />
             </LocationStayProvider>
+            </DetectionProvider>
           </DataProvider>
         </SettingsProvider>
       </AuthProvider>
