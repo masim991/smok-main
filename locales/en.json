@@ -70,7 +70,8 @@
       "heavy": "Heavy (4+)"
     },
     "title": "Today's log",
-    "noFailures": "You haven't smoked at all today! Amazing!",
+    "noFailures": "No smoking logged today yet",
+    "deleteEntry": "Delete log of {{count}}",
     "loggedToday": "You logged {{count}} {{count, plural, one {cigarette} other {cigarettes}}} today",
     "invalidCountTitle": "Invalid input",
     "invalidCountBody": "Please enter a valid number.",

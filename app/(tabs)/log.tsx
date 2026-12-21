@@ -313,7 +313,7 @@ export default function LogTab() {
 
         <View style={styles.entriesContainer}>
           <Text style={[{ color: colors.text, marginBottom: 16, fontSize: 18, fontWeight: '600' }]}>
-            {new Date(selectedDate).toLocaleDateString(undefined, { 
+            {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(undefined, { 
               weekday: 'long', 
               year: 'numeric', 
               month: 'long', 
@@ -334,9 +334,14 @@ export default function LogTab() {
                 </Text>
                 <TouchableOpacity 
                   onPress={() => handleRemoveEntry(entry.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('log.deleteEntry', { count: entry.count })}
                   style={{
-                    padding: 8,
-                    borderRadius: 20,
+                    minWidth: 44,
+                    minHeight: 44,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 22,
                     backgroundColor: colors.error + '20',
                   }}
                 >

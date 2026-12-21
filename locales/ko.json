@@ -83,7 +83,8 @@
       "heavy": "많음 (4개비 이상)"
     },
     "title": "오늘의 기록",
-    "noFailures": "오늘 담배를 한 대도 피우지 않았어요! 대단해요!",
+    "noFailures": "오늘은 아직 흡연 기록이 없어요",
+    "deleteEntry": "{{count}}개비 기록 삭제",
     "loggedToday": "오늘 {{count}}개비를 기록했습니다",
     "invalidCountTitle": "잘못된 입력",
     "invalidCountBody": "올바른 숫자를 입력해주세요.",
