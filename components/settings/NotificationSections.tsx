@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { View, Text, Pressable, Alert, Switch, Platform } from 'react-native';
 import { Bell, BellOff, Minus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -34,18 +34,30 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
     setProgressAlertsEnabled,
   } = useSettings();
 
+  // Latest preferences, updated on every render and immediately on each change, so two quick changes
+  // before a re-render still schedule from both instead of from a stale render.
+  const latest = useRef<NotificationSettings>({
+    enabled: true,
+    reminderTime: notificationTime,
+    remindersPerDay,
+    tone: notificationTone,
+    weekendMode: weekendReminderMode,
+    progressAlerts: progressAlertsEnabled,
+  });
+  latest.current = {
+    enabled: true,
+    reminderTime: notificationTime,
+    remindersPerDay,
+    tone: notificationTone,
+    weekendMode: weekendReminderMode,
+    progressAlerts: progressAlertsEnabled,
+  };
+
   // Every reminder preference goes through here so the schedule always matches what is saved.
   const reschedule = async (changes: Partial<NotificationSettings> = {}) => {
+    latest.current = { ...latest.current, ...changes };
     try {
-      await notificationService.scheduleMotivationalReminders({
-        enabled: true,
-        reminderTime: notificationTime,
-        remindersPerDay,
-        tone: notificationTone,
-        weekendMode: weekendReminderMode,
-        progressAlerts: progressAlertsEnabled,
-        ...changes,
-      });
+      await notificationService.scheduleMotivationalReminders(latest.current);
     } catch (error) {
       console.error('Error updating notification schedule:', error);
     }

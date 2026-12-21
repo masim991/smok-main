@@ -42,6 +42,8 @@ interface SettingsContextType {
   setWeekendReminderMode: (mode: WeekendReminderMode) => Promise<void>;
   progressAlertsEnabled: boolean;
   setProgressAlertsEnabled: (enabled: boolean) => Promise<void>;
+  // True once the stored settings have been read (or failed to read).
+  loaded: boolean;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -73,6 +75,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   const [notificationTone, setNotificationToneState] = useState<NotificationTone>('gentle');
   const [weekendReminderMode, setWeekendReminderModeState] = useState<WeekendReminderMode>('same');
   const [progressAlertsEnabled, setProgressAlertsEnabledState] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -136,6 +139,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setProgressAlertsEnabledState(savedProgressAlerts === 'true');
     } catch (error) {
       console.error('Error loading settings:', error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -288,6 +293,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setWeekendReminderMode,
       progressAlertsEnabled,
       setProgressAlertsEnabled,
+      loaded,
     }}>
       {children}
     </SettingsContext.Provider>

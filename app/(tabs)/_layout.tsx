@@ -7,6 +7,7 @@ import { Calendar, Target, ChartBar as BarChart3, Settings, Home, MapPin } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SyncBanner } from '@/components/SyncBanner';
+import { useLegacyReminderMigration } from '@/components/settings/useLegacyReminderMigration';
 
 export default function TabLayout() {
   const { colors, theme } = useTheme();
@@ -14,6 +15,7 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const { loading, isAuthenticated } = useAuth();
   const gate = authGate({ loading, isAuthenticated });
+  useLegacyReminderMigration();
 
   if (gate === 'wait') {
     return (

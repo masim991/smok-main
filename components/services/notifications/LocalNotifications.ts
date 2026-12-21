@@ -38,6 +38,14 @@ export interface NotificationSettings {
 
 export class LocalNotificationService {
   private static instance: LocalNotificationService;
+  // Cancel-then-schedule runs one at a time; overlapping runs used to leave the earlier plan's notifications behind.
+  private queue: Promise<unknown> = Promise.resolve();
+
+  private serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
   
   public static getInstance(): LocalNotificationService {
     if (!LocalNotificationService.instance) {
@@ -47,7 +55,11 @@ export class LocalNotificationService {
   }
 
   // Schedule daily notifications at specific times (HH:MM). Replaces only earlier smart reminders.
-  async scheduleSmartReminders(times: string[], message?: string): Promise<void> {
+  scheduleSmartReminders(times: string[], message?: string): Promise<void> {
+    return this.serial(() => this.scheduleSmartNow(times, message));
+  }
+
+  private async scheduleSmartNow(times: string[], message?: string): Promise<void> {
     if (Platform.OS === 'web') return;
     try {
       await this.cancelByPrefix(SMART_ID_PREFIX);
@@ -92,10 +104,14 @@ export class LocalNotificationService {
   }
 
   // Replaces the motivational reminders and the weekly progress note; smart reminders are left alone.
-  async scheduleMotivationalReminders(settings: NotificationSettings): Promise<void> {
+  scheduleMotivationalReminders(settings: NotificationSettings): Promise<void> {
+    return this.serial(() => this.scheduleMotivationalNow(settings));
+  }
+
+  private async scheduleMotivationalNow(settings: NotificationSettings): Promise<void> {
     if (Platform.OS === 'web') return;
     try {
-      await this.cancelReminders();
+      await this.cancelByPrefix(REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX);
       if (!settings.enabled) return;
 
       const messages = this.getMotivationalMessages(settings.tone);
@@ -157,26 +173,39 @@ export class LocalNotificationService {
     }
   }
 
-  async cancelReminders(): Promise<void> {
-    await this.cancelByPrefix(REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX);
+  cancelReminders(): Promise<void> {
+    return this.serial(() => this.cancelByPrefix(REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX));
   }
 
-  async cancelSmartReminders(): Promise<void> {
-    await this.cancelByPrefix(SMART_ID_PREFIX);
+  cancelSmartReminders(): Promise<void> {
+    return this.serial(() => this.cancelByPrefix(SMART_ID_PREFIX));
   }
 
-  // Each kind cancels only its own identifiers so smart and motivational reminders no longer wipe each other.
-  // Older installs scheduled without identifiers; those unprefixed repeating reminders are cleared too.
+  // Older versions scheduled smart and motivational reminders without identifiers, so the two kinds can't be
+  // told apart. Returns how many repeating unprefixed ones were cancelled; the caller then rebuilds both kinds.
+  cancelLegacyReminders(): Promise<number> {
+    return this.serial(async () => {
+      if (Platform.OS === 'web') return 0;
+      try {
+        const known = [REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX, SMART_ID_PREFIX];
+        const legacy = (await Notifications.getAllScheduledNotificationsAsync()).filter(n =>
+          !known.some(k => n.identifier.startsWith(k)) && (n.trigger as { repeats?: boolean } | null)?.repeats === true);
+        for (const n of legacy) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+        return legacy.length;
+      } catch (error) {
+        console.error('Error canceling legacy reminders:', error);
+        return 0;
+      }
+    });
+  }
+
   private async cancelByPrefix(...prefixes: string[]): Promise<void> {
     if (Platform.OS === 'web') return;
     try {
       const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-      const known = [REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX, SMART_ID_PREFIX];
       for (const n of scheduled) {
-        const id = n.identifier;
-        const legacyRepeating = !known.some(k => id.startsWith(k)) && (n.trigger as { repeats?: boolean } | null)?.repeats === true;
-        if (prefixes.some(p => id.startsWith(p)) || legacyRepeating) {
-          await Notifications.cancelScheduledNotificationAsync(id);
+        if (prefixes.some(p => n.identifier.startsWith(p))) {
+          await Notifications.cancelScheduledNotificationAsync(n.identifier);
         }
       }
     } catch (error) {

@@ -60,13 +60,42 @@ describe('notification scheduling', () => {
     expect(ids()).toEqual([])
   })
 
-  it('clears repeating reminders scheduled by older versions but keeps one-off notifications', async () => {
+  it('runs overlapping schedule calls in order so only the last plan remains', async () => {
+    // Without the queue both cancels finish before either schedule, leaving reminder:3:* from the first call.
+    await Promise.all([
+      notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 4, weekendMode: 'same', progressAlerts: false }),
+      notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 3, weekendMode: 'same', progressAlerts: false }),
+    ])
+    expect(ids()).toEqual(['reminder:0:daily', 'reminder:1:daily', 'reminder:2:daily'])
+
+    await Promise.all([
+      notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 1, weekendMode: 'same', progressAlerts: false }),
+      notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 1, weekendMode: 'none', progressAlerts: false }),
+    ])
+    expect(ids()).toEqual(['reminder:0:w2', 'reminder:0:w3', 'reminder:0:w4', 'reminder:0:w5', 'reminder:0:w6'])
+  })
+
+  it('keeps going after a failed run', async () => {
+    vi.mocked(Notifications.scheduleNotificationAsync).mockRejectedValueOnce(new Error('denied'))
+    await expect(notificationService.scheduleMotivationalReminders({ ...settings, weekendMode: 'same' })).rejects.toThrow('denied')
+    await notificationService.scheduleSmartReminders(['08:00'])
+    expect(ids()).toContain('smart:08:00')
+  })
+
+  it('leaves older unprefixed reminders to the one-time legacy cleanup', async () => {
     mocks.scheduled = [
-      { identifier: 'legacy-uuid-1', trigger: { type: 'calendar', hour: 9, minute: 0, repeats: true } },
+      { identifier: 'legacy-reminder', trigger: { type: 'calendar', hour: 9, minute: 0, repeats: true } },
+      { identifier: 'legacy-smart', trigger: { type: 'calendar', hour: 20, minute: 0, repeats: true } },
       { identifier: 'goal-uuid', trigger: { type: 'timeInterval', seconds: 2, repeats: false } },
+      { identifier: 'stay-now', trigger: null },
     ]
-    await notificationService.cancelReminders()
-    expect(ids()).toEqual(['goal-uuid'])
+    // Turning smart reminders off must not take the user's old motivational reminders with it.
+    await notificationService.cancelSmartReminders()
+    expect(ids()).toEqual(['goal-uuid', 'legacy-reminder', 'legacy-smart', 'stay-now'])
+
+    await expect(notificationService.cancelLegacyReminders()).resolves.toBe(2)
+    expect(ids()).toEqual(['goal-uuid', 'stay-now'])
+    await expect(notificationService.cancelLegacyReminders()).resolves.toBe(0)
   })
 
   it('does nothing on the web', async () => {
@@ -74,6 +103,7 @@ describe('notification scheduling', () => {
     await notificationService.scheduleMotivationalReminders(settings)
     await notificationService.scheduleSmartReminders(['08:00'])
     await notificationService.cancelReminders()
+    await expect(notificationService.cancelLegacyReminders()).resolves.toBe(0)
     expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled()
     expect(Notifications.getAllScheduledNotificationsAsync).not.toHaveBeenCalled()
   })

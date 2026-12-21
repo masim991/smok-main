@@ -8,6 +8,7 @@ import { useData } from '@/components/contexts/DataContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Stepper } from '@/components/ui/Stepper';
+import { peakHours } from '@/lib/peakHours';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Smart notifications and daily goal. Moved verbatim from the settings screen with their handlers.
@@ -18,29 +19,7 @@ export function SmartGoalSections({ styles }: { styles: SettingsStyles }) {
   const { entries } = useData();
 
   // 스마트 알림: 최근 데이터에서 상위 피크 시간대(최대 3개)를 계산해 예약
-  const computePeakHours = () => {
-    const counts = Array(24).fill(0);
-    try {
-      const since = new Date();
-      since.setDate(since.getDate() - 30);
-      entries.forEach(e => {
-        const d = new Date(e.date);
-        if (d >= since) {
-          counts[d.getHours()] += e.count;
-        }
-      });
-    } catch {}
-    const ranked = counts
-      .map((v, i) => ({ h: i, v }))
-      .sort((a, b) => b.v - a.v)
-      .filter(x => x.v > 0)
-      .slice(0, 3);
-    if (ranked.length === 0) {
-      // fallback: 아침/점심/저녁
-      return ['09:00', '12:00', '18:00'];
-    }
-    return ranked.map(x => `${String(x.h).padStart(2, '0')}:00`);
-  };
+  const computePeakHours = () => peakHours(entries);
 
   const toggleSmartNotifications = async (value: boolean) => {
     try {
