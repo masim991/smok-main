@@ -1,4 +1,4 @@
-import type { Goal, SmokeEntry } from '@/components/contexts/DataContext'
+import type { Goal, SmokeEntry } from '@/lib/dataTypes'
 
 export const entryToRemote = (entry: SmokeEntry, userId: string) => ({
   id: entry.id, user_id: userId, date: entry.date, count: entry.count, notes: entry.notes ?? null,

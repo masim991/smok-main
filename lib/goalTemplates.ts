@@ -1,4 +1,4 @@
-import type { GoalType } from '@/components/contexts/DataContext';
+import type { GoalType } from '@/lib/dataTypes';
 
 export interface GoalTemplate {
   id: string;

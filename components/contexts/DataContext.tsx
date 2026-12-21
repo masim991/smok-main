@@ -12,6 +12,8 @@ import { queueMutation, reconcileRemote, type PendingMutation } from "@/lib/sync
 import { errorMessage } from "@/lib/errorMessage"
 import { entryToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
 import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
+import type { Goal, SmokeEntry } from "@/lib/dataTypes"
+export type { Goal, GoalType, SmokeEntry } from "@/lib/dataTypes"
 
 // 추천 목표 템플릿(초기 선택용)
 export const PRESET_GOALS = [
@@ -46,33 +48,6 @@ export const PRESET_GOALS = [
     target: 2,
   },
 ]
-
-// 흡연 기록 항목 모델
-export interface SmokeEntry {
-  id: string
-  date: string
-  count: number
-  notes?: string
-}
-
-export type GoalType = "reduction" | "smoke_free_days" | "milestone" | "streak"
-
-// 목표 모델
-export interface Goal {
-  id: string
-  type: GoalType
-  target: number // e.g., 5 cigarettes for reduction, 7 for smoke-free days
-  startDate: string
-  status: "active" | "completed" | "failed"
-  currentValue: number
-  title: string
-  description: string
-  completedAt?: string
-  difficulty: 'easy' | 'medium' | 'hard' | 'extreme'
-  icon: string
-  redMeanTitle?: string
-  redMeanDescription?: string
-}
 
 // 전역 데이터 컨텍스트에서 제공하는 기능 정의
 interface DataContextType {

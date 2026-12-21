@@ -1,5 +1,5 @@
 import type { IStorage } from '@/components/services/storage/Storage'
-import type { Goal, SmokeEntry } from '@/components/contexts/DataContext'
+import type { Goal, SmokeEntry } from '@/lib/dataTypes'
 import { accountDataKey, type PendingMutation } from './syncPolicy'
 
 export const ENTRIES_STORAGE_KEY = '@SmokeTracker:entries'
