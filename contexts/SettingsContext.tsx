@@ -42,7 +42,7 @@ interface SettingsContextType {
   setWeekendReminderMode: (mode: WeekendReminderMode) => Promise<void>;
   progressAlertsEnabled: boolean;
   setProgressAlertsEnabled: (enabled: boolean) => Promise<void>;
-  // True once the stored settings have been read (or failed to read).
+  // True once the stored settings were read; stays false after a read error so nothing acts on defaults.
   loaded: boolean;
 }
 
@@ -137,10 +137,9 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setNotificationToneState(resolveTone(savedTone));
       setWeekendReminderModeState(resolveWeekendMode(savedWeekendMode));
       setProgressAlertsEnabledState(savedProgressAlerts === 'true');
+      setLoaded(true);
     } catch (error) {
       console.error('Error loading settings:', error);
-    } finally {
-      setLoaded(true);
     }
   };
 
