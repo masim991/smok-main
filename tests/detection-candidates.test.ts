@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addCandidate, autoAccepts, CANDIDATE_TTL_MS, candidatesKey, eventCandidate, expireCandidates, interimDetectionMode,
+  addCandidate, appendStayEvent, autoAccepts, CANDIDATE_TTL_MS, candidatesKey, eventCandidate, expireCandidates, interimDetectionMode,
   legacyCandidate, parseCandidates, parseEvents, removeEvents, resolveDetectionMode, splitEvents, takeCandidate,
   type DetectionCandidate, type DetectionEvent,
 } from '../lib/detectionCandidates'
@@ -74,5 +74,12 @@ describe('detection candidates', () => {
     expect(parseEvents('not json')).toEqual([])
     expect(parseEvents(JSON.stringify([{ key: 1 }, ev('a1', 'A')]))).toHaveLength(1)
     expect(parseCandidates(JSON.stringify([{ id: 'x' }, cand('s1')]))).toHaveLength(1)
+  })
+
+  it('appends one background event per stay and owner', () => {
+    const once = appendStayEvent([], 'A', 1000, NOW)
+    expect(appendStayEvent(once, 'A', 1000, NOW + 5000)).toBe(once)
+    expect(once[0]).toMatchObject({ owner: 'A', stayKey: 'stay:1000', at: iso(NOW) })
+    expect(appendStayEvent(once, 'B', 1000, NOW)).toHaveLength(2)
   })
 })

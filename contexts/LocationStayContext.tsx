@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import { isInsideRadius, LatLng } from '@/utils/location';
-import { parsePendingCount, STAY_PENDING_COUNT_KEY } from '@/lib/stayPendingCount';
+import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, interimDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
 
 export const LOCATION_STAY_TASK = 'location-stay-monitor-task';
 
@@ -26,7 +26,8 @@ type RuntimeState = {
   elapsedMs: number;
   hasNotifiedForCurrentStay: boolean;
   startTime: number | null;
-  lastCountedIndex?: number; // minutes blocks counted since threshold
+  // Set once the stay has been reported to the detection queue; cleared on leaving the area.
+  eventRecordedForStay?: boolean;
   lastNotifiedIndex?: number; // minutes blocks notified since threshold
 };
 
@@ -47,7 +48,6 @@ const STORAGE_KEYS = {
   settings: 'stay_monitor_settings',
   runtime: 'stay_monitor_runtime',
   enabled: 'stay_monitor_enabled',
-  pendingCount: STAY_PENDING_COUNT_KEY,
 } as const;
 
 export type LocationStayContextValue = {
@@ -90,10 +90,9 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   // Load configurable behavior from SettingsContext storage
   const savedStayMinutes = await AsyncStorage.getItem('stayMinutes');
   const savedNotifMode = await AsyncStorage.getItem('stayNotificationMode');
-  const savedAutoCount = await AsyncStorage.getItem('geofenceAutoCount');
+  const mode = interimDetectionMode(await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
   const stayMinutes = Math.max(1, parseInt(savedStayMinutes || '2', 10));
   const notificationMode: 'once' | 'every_block' = savedNotifMode === 'every_block' ? 'every_block' : 'once';
-  const autoCountEnabled = savedAutoCount === 'true';
 
   for (const loc of locations) {
     const current: LatLng = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
@@ -114,15 +113,15 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
       if (runtime.elapsedMs >= thresholdMs) {
         // Count per threshold block: floor(elapsed / threshold)
         const blocks = Math.floor(runtime.elapsedMs / thresholdMs); // 1..N
-        if (autoCountEnabled) {
-          const lastIdx = runtime.lastCountedIndex ?? 0;
-          const newBlocks = Math.max(0, blocks - lastIdx);
-          if (newBlocks > 0) {
-            const rawPending = await AsyncStorage.getItem(STORAGE_KEYS.pendingCount);
-            const pending = parsePendingCount(rawPending);
-            await AsyncStorage.setItem(STORAGE_KEYS.pendingCount, String(pending + newBlocks));
-            runtime.lastCountedIndex = blocks;
+        // One event per stay for the detection queue. Signed out (no owner) it is discarded, as decided.
+        if (mode !== 'off' && !runtime.eventRecordedForStay) {
+          const owner = await AsyncStorage.getItem(DETECTION_OWNER_KEY);
+          if (owner) {
+            const events = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
+            const at = (loc.timestamp as number) ?? Date.now();
+            await AsyncStorage.setItem(DETECTION_EVENTS_KEY, JSON.stringify(appendStayEvent(events, owner, runtime.startTime ?? at, at)));
           }
+          runtime.eventRecordedForStay = true;
         }
 
         // Notifications
@@ -167,7 +166,7 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
       runtime.startTime = null;
       runtime.elapsedMs = 0;
       runtime.hasNotifiedForCurrentStay = false;
-      runtime.lastCountedIndex = 0;
+      runtime.eventRecordedForStay = false;
       runtime.lastNotifiedIndex = 0;
     }
   }

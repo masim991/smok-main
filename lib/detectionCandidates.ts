@@ -108,3 +108,10 @@ export function eventCandidate(event: DetectionEvent, now: number): DetectionCan
 export function legacyCandidate(count: number, now: number): DetectionCandidate {
   return { id: newCandidateId(now), detectedAt: new Date(now).toISOString(), source: 'legacy', note: STAY_NOTE, count, stayKey: `legacy:${now}` }
 }
+
+// Background side: one event per stay, keyed by owner and stay start, so a repeated run cannot add it twice.
+export function appendStayEvent(events: DetectionEvent[], owner: string, stayStart: number, at: number): DetectionEvent[] {
+  const stayKey = `stay:${stayStart}`
+  const key = `${owner}:${stayKey}`
+  return events.some(e => e.key === key) ? events : [...events, { key, owner, at: new Date(at).toISOString(), stayKey }]
+}
