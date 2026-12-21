@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Palette, Moon, Sun, Map as MapIcon } from 'lucide-react-native';
+import { Palette, Moon, Sun, Check, Map as MapIcon } from 'lucide-react-native';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection, BackgroundToggle } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
@@ -152,12 +152,12 @@ export default function SettingsTab() {
           <View style={styles.settingCard}>
             <View style={{ marginBottom: 12 }}>
               <View style={[styles.languagePromptBox, { borderColor: colors.border, backgroundColor: colors.background }]}>
-                <Text style={[styles.settingDescription, { textAlign: 'center' }]} numberOfLines={2} ellipsizeMode="tail">
+                <Text style={[styles.settingDescription, { textAlign: 'center' }]}>
                   {t('settings.languageDesc')}
                 </Text>
               </View>
             </View>
-            <View>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.language')}>
               <TouchableOpacity
                 style={[
                   styles.languageOptionButton,
@@ -167,11 +167,12 @@ export default function SettingsTab() {
                   },
                 ]}
                 onPress={() => setLanguage('ko')}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: language === 'ko' }}
+                aria-checked={language === 'ko'}
               >
-                <Text style={[styles.languageOptionText, { color: language === 'ko' ? colors.onPrimary : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.korean')}</Text>
-                {language === 'ko' && (
-                  <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>✓</Text>
-                )}
+                <Text style={[styles.languageOptionText, { color: language === 'ko' ? colors.onPrimary : colors.text }]}>{t('settings.korean')}</Text>
+                {language === 'ko' && <Check size={18} color={colors.onPrimary} />}
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
@@ -183,11 +184,12 @@ export default function SettingsTab() {
                   },
                 ]}
                 onPress={() => setLanguage('en')}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: language === 'en' }}
+                aria-checked={language === 'en'}
               >
-                <Text style={[styles.languageOptionText, { color: language === 'en' ? colors.onPrimary : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('settings.english')}</Text>
-                {language === 'en' && (
-                  <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>✓</Text>
-                )}
+                <Text style={[styles.languageOptionText, { color: language === 'en' ? colors.onPrimary : colors.text }]}>{t('settings.english')}</Text>
+                {language === 'en' && <Check size={18} color={colors.onPrimary} />}
               </TouchableOpacity>
               <Text style={[styles.settingDescription, { marginTop: 10, textAlign: 'center', color: colors.textSecondary }]}>
                 {t('settings.languageCurrent')}: {language === 'ko' ? t('settings.korean') : t('settings.english')}

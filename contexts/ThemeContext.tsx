@@ -72,6 +72,8 @@ interface ThemeColors {
   onStatus: string;
   // Focus outline; at least 3:1 against the background.
   focusRing: string;
+  // Extra highlight (extreme difficulty); text contrast >= 4.5:1 on background and surface.
+  accent: string;
 }
 
 const lightTheme: ThemeColors = {
@@ -91,6 +93,7 @@ const lightTheme: ThemeColors = {
   onPrimary: '#FFFFFF',
   onStatus: '#FFFFFF',
   focusRing: '#2563EB',
+  accent: '#7C3AED',
 };
 
 const darkTheme: ThemeColors = {
@@ -110,6 +113,7 @@ const darkTheme: ThemeColors = {
   onPrimary: '#0F172A',
   onStatus: '#0F172A',
   focusRing: '#60A5FA',
+  accent: '#A78BFA',
 };
 
 interface ThemeContextType {

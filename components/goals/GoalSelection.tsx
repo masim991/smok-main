@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { Check, X } from 'lucide-react-native';
+import { Check, Target, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
@@ -136,7 +136,7 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
                       ]}>
                         <Text style={[
                           styles.difficultyText,
-                          { color: getDifficultyColor(template.difficulty) }
+                          { color: colors.text } // colored text on its own tint fell below 4.5:1; border and tint keep the cue
                         ]}>
                           {t(`goals.difficulty.${template.difficulty}`, { defaultValue: template.difficulty })}
                         </Text>
@@ -152,8 +152,9 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
                     </Text>
 
                     <View style={styles.goalCardFooter}>
+                      <Target size={14} color={colors.primary} style={{ marginRight: 4 }} />
                       <Text style={[styles.goalTarget, { color: colors.primary }]}>
-                        🎯 {template.target} {template.type === 'reduction' && template.target > 10 ? t('goals.units.percent') :
+                        {template.target} {template.type === 'reduction' && template.target > 10 ? t('goals.units.percent') :
                           template.type === 'streak' ? t('goals.units.days') :
                             template.type === 'smoke_free_days' ? t('goals.units.daysPerWeek') : t('goals.units.limit')}
                       </Text>

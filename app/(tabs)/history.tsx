@@ -19,7 +19,9 @@ import {
   ChevronDown,
   ChevronUp,
   Activity,
-  Target as TargetIcon
+  Target as TargetIcon,
+  TrendingUp,
+  TrendingDown
 } from "lucide-react-native"
 
 
@@ -182,12 +184,17 @@ export default function HistoryTab() {
                       : t('history.titles.month')}
                   </Text>
                   {activeTab === 'month' && percentageChange !== 0 && (
-                    <Text style={[styles.trendIndicator, {
-                      color: percentageChange < 0 ? colors.success : colors.error
-                    }]}>
-                      {percentageChange > 0 ? '↗️' : '↘️'} {Math.abs(percentageChange)}%
-                      {percentageChange > 0 ? ` ${t('history.change.increase')}` : ` ${t('history.change.decrease')}`}
-                  </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                      {percentageChange > 0
+                        ? <TrendingUp size={16} color={colors.error} />
+                        : <TrendingDown size={16} color={colors.success} />}
+                      <Text style={[styles.trendIndicator, {
+                        color: percentageChange < 0 ? colors.success : colors.error
+                      }]}>
+                        {Math.abs(percentageChange)}%
+                        {percentageChange > 0 ? ` ${t('history.change.increase')}` : ` ${t('history.change.decrease')}`}
+                      </Text>
+                    </View>
                   )}
                 </View>
                 <View style={styles.chartWrapper}>

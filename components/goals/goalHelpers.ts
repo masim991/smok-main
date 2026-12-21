@@ -7,7 +7,7 @@ export function difficultyColor(difficulty: string, colors: ReturnType<typeof us
       easy: colors.success,
       medium: colors.warning,
       hard: colors.error,
-      extreme: '#8B5CF6',
+      extreme: colors.accent,
     };
 
     return baseColors[difficulty as keyof typeof baseColors] || colors.primary;

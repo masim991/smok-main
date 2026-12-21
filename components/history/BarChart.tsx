@@ -50,7 +50,7 @@ export const BarChart = ({ data, width, height, color, isMonthly = false, daysSh
                 marginHorizontal: 5,
               }}
             />
-            <Text style={{ fontSize: 10, color: color, marginTop: 4, fontWeight: '600' }}>
+            <Text style={{ fontSize: 12, color: color, marginTop: 4, fontWeight: '600' }}>
               {getXAxisLabel(item, index)}
             </Text>
           </View>

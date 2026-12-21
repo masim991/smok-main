@@ -260,7 +260,7 @@ export default function LogTab() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>📅 {t('log.title')}</Text>
+        <Text style={styles.title}>{t('log.title')}</Text>
         <Text style={styles.subtitle}>{getMotivationalMessage()}</Text>
       </View>
       

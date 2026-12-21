@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   goalStatus: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   progressBar: {
@@ -253,7 +253,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   difficultyText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   // Enhanced Goal Selection Styles
@@ -292,9 +292,9 @@ export const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -345,7 +345,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   goalTarget: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     flex: 1,
   },

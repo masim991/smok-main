@@ -77,9 +77,9 @@ function GoalsTab() {
     if (goalsToShow.length === 0) {
       return (
         <View style={styles.emptyState}>
-          <Text style={{ fontSize: 48, marginBottom: 16 }}>
-            {activeTab === 'active' ? '🎯' : '🏆'}
-          </Text>
+          <View style={{ marginBottom: 16 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {activeTab === 'active' ? <Target size={48} color={colors.primary} /> : <Trophy size={48} color={colors.primary} />}
+          </View>
           <Text style={[styles.emptyStateTitle, { color: colors.text }]}>
             {activeTab === 'active'
               ? t('goals.empty.noActive')

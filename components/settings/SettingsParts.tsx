@@ -46,7 +46,7 @@ export const SettingsSection = ({ title, icon, children, style }: SettingsSectio
     <View style={[sectionStyles.section, style]}>
       <View style={sectionStyles.sectionHeader}>
         {icon}
-        <Text style={sectionStyles.sectionTitle} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
+        <Text style={sectionStyles.sectionTitle} accessibilityRole="header">{title}</Text>
       </View>
       <View style={sectionStyles.sectionContent}>{children}</View>
     </View>

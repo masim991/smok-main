@@ -66,7 +66,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
               ]}>
                 <Text style={[
                   styles.difficultyText,
-                  { color: getDifficultyColor(goal.difficulty) }
+                  { color: colors.text } // colored text on its own tint fell below 4.5:1; border and tint keep the cue
                 ]}>
                   {t(`goals.difficulty.${goal.difficulty}`, { defaultValue: goal.difficulty })}
                 </Text>
