@@ -409,6 +409,15 @@
     "weekTitle": "This week",
     "week": "This week's total: {{count}}",
     "goalProgress": "{{current}} / {{target}} · {{percent}}%",
-    "chooseGoal": "Choose a goal"
+    "chooseGoal": "Choose a goal",
+    "detect": {
+      "zone": "Looks like you stayed at a smoking area around {{time}}. If you smoked, add it to your log?",
+      "stay": "Looks like you stayed at your saved place around {{time}}. If you smoked, add it to your log?",
+      "legacy": "An earlier version detected a stay (time unknown). If you smoked, add it to your log?",
+      "yesterday": "Yesterday {{time}}",
+      "more": "{{count}} more to review",
+      "log": "Log {{count}}",
+      "skip": "Don't log"
+    }
   }
 }

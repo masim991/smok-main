@@ -10,6 +10,7 @@ import { isManualOnlyGoal } from '@/lib/recordMetrics';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { DetectionReview } from '@/components/home/DetectionReview';
 import { fontSize, space } from '@/components/ui/tokens';
 
 const go = (pathname: string) => router.navigate({ pathname } as any);
@@ -48,6 +49,7 @@ export default function Home() {
         <Text style={body}>{user?.nickname || user?.email || t('dashboard.guest')}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        <DetectionReview />
         <Card title={t('home.todayTitle')} onPress={() => go('/(tabs)/log')} accessibilityLabel={`${todayText}. ${t('tabs.log')}`}>
           <Text style={[styles.value, { color: colors.text }]}>{todayText}</Text>
         </Card>
