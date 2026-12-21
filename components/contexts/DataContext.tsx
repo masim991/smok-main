@@ -78,7 +78,8 @@ export interface Goal {
 interface DataContextType {
   entries: SmokeEntry[]
   goals: Goal[]
-  addEntry: (count: number, notes?: string) => Promise<void>
+  // opts.id makes the write idempotent (a repeat with the same id is a no-op); opts.date backdates it.
+  addEntry: (count: number, notes?: string, opts?: { id?: string; date?: string }) => Promise<void>
   removeEntry: (id: string) => Promise<void>
   addGoal: (goal: Omit<Goal, "id" | "status" | "startDate" | "completedAt">) => Promise<Goal>
   updateGoal: (id: string, updates: Partial<Goal>) => Promise<Goal | undefined>
@@ -368,15 +369,21 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
   }, [user?.id, loadedScope, syncFromSupabase])
 
   // 기록 추가: 로컬 상태/저장소 갱신 후 로그인 시 Supabase upsert
-  const addEntry = async (count: number, notes?: string): Promise<void> => {
+  const addEntry = async (count: number, notes?: string, opts?: { id?: string; date?: string }): Promise<void> => {
     try {
       const newEntry: SmokeEntry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-        date: new Date().toISOString(),
+        id: opts?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        date: opts?.date ?? new Date().toISOString(),
         count,
         notes,
       }
-      await saveLocal(current => [...current, newEntry], current => current, [{ table: 'entries', kind: 'upsert', id: newEntry.id, value: newEntry }])
+      // Checked against the queued snapshot, so two rapid calls with one id still write once.
+      let exists = false
+      await saveLocal(
+        current => (exists = current.some(entry => entry.id === newEntry.id)) ? current : [...current, newEntry],
+        current => current,
+        () => exists ? [] : [{ table: 'entries', kind: 'upsert', id: newEntry.id, value: newEntry }],
+      )
     } catch (error) {
       console.error("Error adding entry:", error)
       throw error

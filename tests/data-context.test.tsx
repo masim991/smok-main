@@ -145,6 +145,15 @@ describe('Phase 0 record regressions', () => {
     expect(model.entries).toEqual([local]);
   });
 
+  it('writes an entry once when the same id is added twice, and keeps the given date', async () => {
+    await mount([], { id: 'account-a' });
+    const date = '2026-10-13T03:00:00.000Z';
+    await act(async () => { await Promise.all([model.addEntry(2, 'n', { id: 'cand-1', date }), model.addEntry(2, 'n', { id: 'cand-1', date })]); });
+    expect(model.entries).toEqual([{ id: 'cand-1', date, count: 2, notes: 'n' }]);
+    expect(mocks.writes.filter(w => w.id === 'cand-1')).toHaveLength(1);
+    expect(model.getEntriesByDate(new Date(date)).length).toBe(1);
+  });
+
   it('never renders the previous account’s numbers right after a switch', async () => {
     const now = new Date().toISOString();
     await mount([{ id: 'a', date: now, count: 3 }], { id: 'account-a' });
