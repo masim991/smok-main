@@ -1,0 +1,39 @@
+import type { Goal } from '@/lib/dataTypes'
+import { goalCurrent, isManualOnlyGoal, type DatedEntry } from '@/lib/recordMetrics'
+
+// Recomputes automatic goals. `next` is `goals` itself when nothing changed, so callers can skip the save.
+// `changed` holds the goals that differ from `goals` at the same index.
+export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now: Date): { next: Goal[]; changed: Goal[]; completed: Goal[] } {
+  const completed: Goal[] = []
+  const mapped = goals.map(goal => {
+    if (goal.status !== 'active' || isManualOnlyGoal(goal)) return goal
+    const currentValue = goalCurrent(goal, entries, now)
+    const shouldComplete = goal.type !== 'reduction' && goal.target > 0 && currentValue >= goal.target
+    if (goal.currentValue === currentValue && !shouldComplete) return goal
+    const updated: Goal = {
+      ...goal,
+      currentValue,
+      ...(shouldComplete ? { status: 'completed' as const, completedAt: now.toISOString() } : {}),
+    }
+    if (shouldComplete) completed.push(updated)
+    return updated
+  })
+  const changed = mapped.filter((goal, index) => goal !== goals[index])
+  return { next: changed.length ? mapped : goals, changed, completed }
+}
+
+// Merges an edit and completes the goal once its value reaches the target.
+export function applyGoalUpdate(goal: Goal, updates: Partial<Goal>, now: Date): Goal {
+  const updated = { ...goal, ...updates }
+  if (updated.currentValue !== undefined && updated.currentValue >= updated.target && updated.status !== 'completed') {
+    updated.status = 'completed'
+    updated.completedAt = now.toISOString()
+  }
+  return updated
+}
+
+// A reduction goal created with target 0 aims for half the weekly daily average, at least 1.
+export function defaultReductionTarget(week: readonly { cigarettes: number }[]): number {
+  const weeklyAvg = week.reduce((sum, day) => sum + day.cigarettes, 0) / 7
+  return Math.max(1, Math.floor(weeklyAvg * 0.5))
+}

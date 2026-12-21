@@ -7,7 +7,8 @@ import { localMemoryStorage } from "@/components/services/storage/LocalMemorySto
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
-import { entriesOnDay, weekSummary, monthTrend, goalCurrent, goalProgress, isManualOnlyGoal } from "@/lib/recordMetrics"
+import { entriesOnDay, weekSummary, monthTrend, goalProgress } from "@/lib/recordMetrics"
+import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
 import { queueMutation, reconcileRemote, type PendingMutation } from "@/lib/syncPolicy"
 import { errorMessage } from "@/lib/errorMessage"
 import { entryToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
@@ -383,8 +384,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       // If target is 0, calculate it based on user's average for reduction goals
       let target = goal.target
       if (goal.type === "reduction" && target === 0) {
-        const weeklyAvg = getWeeklySummary().reduce((sum, day) => sum + day.cigarettes, 0) / 7
-        target = Math.max(1, Math.floor(weeklyAvg * 0.5)) // Default to half of weekly average
+        target = defaultReductionTarget(getWeeklySummary())
       }
 
       const newGoal: Goal = {
@@ -417,16 +417,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       let changed: Goal | undefined
       await saveLocal(current => current, current => current.map((goal) => {
         if (goal.id === id) {
-          const updatedGoal = { ...goal, ...updates }
-          // Check if goal is completed
-          if (
-            updatedGoal.currentValue !== undefined &&
-            updatedGoal.currentValue >= updatedGoal.target &&
-            updatedGoal.status !== "completed"
-          ) {
-            updatedGoal.status = "completed"
-            updatedGoal.completedAt = new Date().toISOString()
-          }
+          const updatedGoal = applyGoalUpdate(goal, updates, new Date())
           changed = updatedGoal
           return updatedGoal
         }
@@ -472,24 +463,15 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     try {
       if (goals.length === 0) return
       const completed: Goal[] = []
+      // One clock reading per pass (previously one per goal).
+      const now = new Date()
+      let changed: Goal[] = []
       await saveLocal(current => current, (currentGoals, currentEntries) => {
-        const next = currentGoals.map(goal => {
-        if (goal.status !== 'active' || isManualOnlyGoal(goal)) return goal
-        const currentValue = goalCurrent(goal, currentEntries, new Date())
-        const shouldComplete = goal.type !== 'reduction' && goal.target > 0 && currentValue >= goal.target
-        if (goal.currentValue === currentValue && !shouldComplete) return goal
-        const updated: Goal = {
-          ...goal,
-          currentValue,
-          ...(shouldComplete ? { status: 'completed' as const, completedAt: new Date().toISOString() } : {}),
-        }
-        if (shouldComplete) completed.push(updated)
-        return updated
-        })
-        return next.every((goal, index) => goal === currentGoals[index]) ? currentGoals : next
-      }, (_entries, updatedGoals) => updatedGoals
-        .filter((goal, index) => goal !== snapshotRef.current.goals[index])
-        .map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal })))
+        const result = progressGoals(currentGoals, currentEntries, now)
+        changed = result.changed
+        completed.push(...result.completed)
+        return result.next
+      }, () => changed.map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal })))
       for (const goal of completed) {
         notificationService.scheduleGoalReminder(
           goal.title || 'Goal',
