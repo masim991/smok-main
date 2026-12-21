@@ -108,7 +108,8 @@ describe('detection queue', () => {
     await mount();
     await until(() => expect(model.candidates).toEqual([]));
     // The background re-writes the handled event (stale read, or a crash before its flag was saved).
-    mocks.store.set(DETECTION_EVENTS_KEY, again);
+    // A restarted task may re-report the stay with a newer time.
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A', new Date().toISOString())]));
     await act(async () => { mocks.resume?.('active'); });
     await until(() => expect(mocks.store.get(DETECTION_EVENTS_KEY)).toBe('[]'));
     await settle();

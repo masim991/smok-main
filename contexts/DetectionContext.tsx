@@ -69,7 +69,7 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
 
   const report = useCallback(async (found: { note: string; stayKey: string; detectedAt: string }) => {
     const owner = live.current.userId;
-    if (owner) await update(owner, list => addCandidate(list, { ...found, id: stableCandidateId(found.detectedAt, found.stayKey), source: 'zone', count: 1 }));
+    if (owner) await update(owner, list => addCandidate(list, { ...found, id: stableCandidateId(found.stayKey), source: 'zone', count: 1 }));
   }, [update]);
 
   const drain = useCallback(async () => {

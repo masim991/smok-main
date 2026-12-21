@@ -58,6 +58,9 @@ describe('detection candidates', () => {
     expect(eventCandidate(ev('a1', 'A'))).toMatchObject({ source: 'stay', count: 1, stayKey: 'a1', detectedAt: iso(NOW) })
     expect(eventCandidate(ev('a1', 'A')).id).toBe(eventCandidate(ev('a1', 'A')).id)
     expect(eventCandidate(ev('a1', 'A')).id).not.toBe(eventCandidate(ev('a2', 'A')).id)
+    const stay = appendStayEvent([], 'A', 1000, NOW)[0]
+    expect(eventCandidate({ ...stay, at: iso(NOW + 60_000) }).id).toBe(eventCandidate(stay).id)
+    expect(eventCandidate(stay).id.startsWith('1000-')).toBe(true)
   })
 
   it('makes legacy candidates unique per migration and never auto-records them', () => {

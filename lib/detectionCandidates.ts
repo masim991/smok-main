@@ -30,11 +30,12 @@ export const candidatesKey = (userId: string) => `@SmokeTracker:detectionCandida
 export const newCandidateId = (now: number) => `${now}-${Math.random().toString(36).slice(2, 10)}`
 
 // Same stay → same id → same entry id, so an event that reappears (cross-process race, crash before the
-// runtime flag is saved) cannot be recorded twice: addEntry ignores a repeated id.
-export function stableCandidateId(at: string, stayKey: string): string {
+// runtime flag is saved, possibly with a newer `at`) cannot be recorded twice: addEntry ignores a repeated id.
+// Built from the key only; its trailing number is the stay start.
+export function stableCandidateId(stayKey: string): string {
   let h = 5381
   for (let i = 0; i < stayKey.length; i += 1) h = ((h * 33) ^ stayKey.charCodeAt(i)) >>> 0
-  return `${Date.parse(at) || 0}-${h.toString(36)}`
+  return `${stayKey.match(/(\d+)$/)?.[1] ?? 0}-${h.toString(36)}`
 }
 
 export function resolveDetectionMode(saved: string | null, legacyAutoCount: string | null): DetectionMode {
@@ -103,7 +104,7 @@ export function parseCandidates(raw: string | null): DetectionCandidate[] {
 }
 
 export function eventCandidate(event: DetectionEvent): DetectionCandidate {
-  return { id: stableCandidateId(event.at, event.key), detectedAt: event.at, source: 'stay', note: STAY_NOTE, count: 1, stayKey: event.stayKey }
+  return { id: stableCandidateId(event.key), detectedAt: event.at, source: 'stay', note: STAY_NOTE, count: 1, stayKey: event.stayKey }
 }
 
 // The old global count has no owner or time. It becomes one confirm-only candidate dated at migration.
