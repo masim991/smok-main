@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert, Switch, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, Switch } from 'react-native';
 import { Bell, Target as TargetIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -7,6 +7,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useData } from '@/components/contexts/DataContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
+import { Stepper } from '@/components/ui/Stepper';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Smart notifications and daily goal. Moved verbatim from the settings screen with their handlers.
@@ -113,48 +114,13 @@ export function SmartGoalSections({ styles }: { styles: SettingsStyles }) {
                   {t('settings.dailyGoal.desc')}
                 </Text>
               </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  if (Platform.OS === 'ios') {
-                    Alert.prompt(
-                      t('settings.dailyGoal.promptTitle'),
-                      t('settings.dailyGoal.promptBody'),
-                      [
-                        { text: t('common.cancel'), style: 'cancel' },
-                        {
-                          text: t('common.save'),
-                          onPress: async (value?: string) => {
-                            const n = value ? parseInt(value, 10) : NaN;
-                            if (!Number.isNaN(n) && n >= 0 && n <= 20) {
-                              await setDailyGoalTarget(n);
-                            } else {
-                              Alert.alert(t('common.error'), t('settings.dailyGoal.invalid'));
-                            }
-                          }
-                        }
-                      ],
-                      'plain-text',
-                      String(dailyGoalTarget || 0)
-                    );
-                  } else {
-                    Alert.alert(
-                      t('settings.dailyGoal.promptTitle'),
-                      t('settings.dailyGoal.promptBody'),
-                      [
-                        { text: '0', onPress: async () => setDailyGoalTarget(0) },
-                        { text: '5', onPress: async () => setDailyGoalTarget(5) },
-                        { text: '10', onPress: async () => setDailyGoalTarget(10) },
-                        { text: '15', onPress: async () => setDailyGoalTarget(15) },
-                        { text: '20', onPress: async () => setDailyGoalTarget(20) },
-                        { text: t('common.cancel'), style: 'cancel' },
-                      ]
-                    );
-                  }
-                }}
-              >
-                <Text style={styles.themeButtonText}>{dailyGoalTarget || 0}</Text>
-              </TouchableOpacity>
+              <Stepper
+                label={t('settings.dailyGoal.label')}
+                value={dailyGoalTarget || 0}
+                min={0}
+                max={20}
+                onChange={(n) => { void setDailyGoalTarget(n); }}
+              />
             </View>
           </View>
         </SettingsSection>

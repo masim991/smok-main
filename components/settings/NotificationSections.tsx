@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert, Switch } from 'react-native';
-import { Bell, BellOff, Plus, Minus } from 'lucide-react-native';
+import { Bell, BellOff, Minus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
+import { Stepper } from '@/components/ui/Stepper';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Local notifications and reminders. Moved verbatim from the settings screen with their handlers.
@@ -283,15 +284,13 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                   {t('settings.reminders.dailyDesc')}
                 </Text>
               </View>
-              <View style={styles.reminderControls}>
-                <TouchableOpacity style={styles.reminderButton} onPress={() => adjustReminders(false)}>
-                  <Minus size={16} color={colors.onPrimary} />
-                </TouchableOpacity>
-                <Text style={styles.reminderCount}>{remindersPerDay}</Text>
-                <TouchableOpacity style={styles.reminderButton} onPress={() => adjustReminders(true)}>
-                  <Plus size={16} color={colors.onPrimary} />
-                </TouchableOpacity>
-              </View>
+              <Stepper
+                label={t('settings.reminders.daily')}
+                value={remindersPerDay}
+                min={0}
+                max={10}
+                onChange={(n) => { void adjustReminders(n > remindersPerDay); }}
+              />
             </View>
 
             <View style={[styles.settingRow, { marginTop: 16 }]}>

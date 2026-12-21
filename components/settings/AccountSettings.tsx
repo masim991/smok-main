@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Alert, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
 import { Bell, Palette } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
 import { SettingsSection } from '@/components/settings/SettingsParts';
+import { Button } from '@/components/ui/Button';
+import { confirmAction, notify } from '@/components/ui/dialogs';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Sync status and profile. Moved verbatim from the settings screen.
@@ -31,13 +33,16 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
               <View style={styles.settingCard}>
                 <Text style={styles.settingDescription}>{t('sync.legacy')}</Text>
                 <TouchableOpacity style={[styles.themeButton, { backgroundColor: colors.primary }]} onPress={() => {
-                  Alert.alert(t('sync.import'), t('sync.importConfirm'), [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('sync.import'), onPress: async () => {
-                      try { await importLegacyData(); Alert.alert(t('sync.imported')); }
-                      catch (error) { Alert.alert(t('common.error'), String(error)); }
-                    } },
-                  ]);
+                  confirmAction({
+                    title: t('sync.import'),
+                    message: t('sync.importConfirm'),
+                    confirmLabel: t('sync.import'),
+                    cancelLabel: t('common.cancel'),
+                    onConfirm: async () => {
+                      try { await importLegacyData(); notify(t('sync.imported')); }
+                      catch (error) { notify(t('common.error'), String(error)); }
+                    },
+                  });
                 }}>
                   <Text style={styles.themeButtonText}>{t('sync.import')}</Text>
                 </TouchableOpacity>
@@ -55,34 +60,8 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
                 <Text style={styles.settingLabel}>{t('settings.nickname')}</Text>
                 <Text style={styles.settingDescription}>{t('settings.nicknameDesc')}</Text>
               </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  Alert.prompt(
-                    t('settings.nicknamePromptTitle'),
-                    '',
-                    [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      {
-                        text: t('common.save'),
-                        onPress: async (value?: string) => {
-                          if (typeof value === 'string') {
-                            const { error } = await updateNickname(value.trim());
-                            if (error) {
-                              Alert.alert(t('common.error'), error);
-                            }
-                          }
-                        },
-                      },
-                    ],
-                    'plain-text',
-                    user?.nickname || ''
-                  );
-                }}
-              >
-                <Text style={styles.themeButtonText}>{user?.nickname || '-'}</Text>
-              </TouchableOpacity>
             </View>
+            <NicknameField styles={styles} current={user?.nickname || ''} save={updateNickname} />
           </View>
         </SettingsSection>
     </>
@@ -151,25 +130,18 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
                   const message = activeCount > 0
                     ? t('settings.deleteWarnBodyActive', { count: activeCount })
                     : t('settings.deleteWarnBody');
-                  Alert.alert(
-                    t('settings.deleteWarnTitle'),
+                  confirmAction({
+                    title: t('settings.deleteWarnTitle'),
                     message,
-                    [
-                      { text: t('settings.deleteConfirmNo'), style: 'cancel' },
-                      {
-                        text: t('settings.deleteConfirmYes'),
-                        style: 'destructive',
-                        onPress: async () => {
-                          const res = await deleteAccount();
-                          if (res.error) {
-                            Alert.alert(t('common.error'), res.error);
-                          } else {
-                            Alert.alert(t('settings.deleted'));
-                          }
-                        },
-                      },
-                    ]
-                  );
+                    confirmLabel: t('settings.deleteConfirmYes'),
+                    cancelLabel: t('settings.deleteConfirmNo'),
+                    destructive: true,
+                    onConfirm: async () => {
+                      const res = await deleteAccount();
+                      if (res.error) notify(t('common.error'), res.error);
+                      else notify(t('settings.deleted'));
+                    },
+                  });
                 }}
               >
                 <Text style={[styles.themeButtonText, { color: colors.onStatus }]}>{t('settings.deleteAccount')}</Text>
@@ -177,5 +149,64 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
             </View>
           </View>
         </SettingsSection>
+  );
+}
+
+// Inline nickname editor; replaces the iOS-only Alert.prompt so Android and web can edit it too.
+function NicknameField({ styles, current, save }: {
+  styles: SettingsStyles
+  current: string
+  save: (nickname: string) => Promise<{ error?: string | null }>
+}) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<'saved' | 'error' | null>(null);
+  const [errorText, setErrorText] = useState('');
+  useEffect(() => { setDraft(current); }, [current]);
+  const value = draft.trim();
+  const submit = async () => {
+    if (!value || value === current || saving) return;
+    setSaving(true);
+    setStatus(null);
+    try {
+      const { error } = await save(value);
+      if (error) { setErrorText(error); setStatus('error'); }
+      else setStatus('saved');
+    } catch (e) {
+      setErrorText(String(e));
+      setStatus('error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 12, gap: 8 }}>
+      <TextInput
+        value={draft}
+        onChangeText={(text) => { setDraft(text); setStatus(null); }}
+        onSubmitEditing={() => { void submit(); }}
+        accessibilityLabel={t('settings.nickname')}
+        placeholder={t('settings.nickname')}
+        placeholderTextColor={colors.textSecondary}
+        maxLength={30}
+        autoCapitalize="none"
+        returnKeyType="done"
+        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+      />
+      <Button
+        label={t('common.save')}
+        onPress={() => { void submit(); }}
+        disabled={!value || value === current}
+        loading={saving}
+      />
+      {status === 'saved' ? (
+        <Text accessibilityLiveRegion="polite" style={styles.settingDescription}>{t('settings.nicknameSaved')}</Text>
+      ) : null}
+      {status === 'error' ? (
+        <Text accessibilityRole="alert" style={[styles.settingDescription, { color: colors.error }]}>{t('common.error')}: {errorText}</Text>
+      ) : null}
+    </View>
   );
 }

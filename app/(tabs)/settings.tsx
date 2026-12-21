@@ -89,6 +89,9 @@ export default function SettingsTab() {
 
       <ScrollView
         style={{ flex: 1 }}
+        // The nickname field lives inside: keep taps on Save working and lift the field above the iOS keyboard.
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           paddingBottom: 100, // Proper padding for tab bar
         }}

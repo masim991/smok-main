@@ -27,7 +27,9 @@
     "loading": "불러오는 중",
     "error": "오류",
     "cancel": "취소",
-    "save": "저장"
+    "save": "저장",
+    "decrease": "{{label}} 줄이기",
+    "increase": "{{label}} 늘리기"
   },
   "sync": {
     "title": "기록 동기화",
@@ -283,7 +285,7 @@
     "profile": "프로필",
     "nickname": "닉네임",
     "nicknameDesc": "계정에 표시될 이름을 설정하세요.",
-    "nicknamePromptTitle": "닉네임 수정",
+    "nicknameSaved": "닉네임을 저장했습니다.",
     "account": "계정",
     "signOutDesc": "이 기기의 기록은 그대로 유지됩니다.",
     "signOutConfirm": "이 계정에서 로그아웃할까요?",
@@ -331,10 +333,7 @@
     "dailyGoal": {
       "title": "일일 목표",
       "label": "일일 제한 설정",
-      "desc": "현실적인 일일 개비 제한을 설정해 목표를 유지하세요.",
-      "promptTitle": "일일 목표",
-      "promptBody": "일일 담배 제한(0-20)을 입력하세요",
-      "invalid": "0에서 20 사이의 올바른 숫자를 입력하세요."
+      "desc": "현실적인 일일 개비 제한을 설정해 목표를 유지하세요."
     },
     "background": {
       "title": "백그라운드 위치",
@@ -362,7 +361,8 @@
         "minutesDesc": "이 시간보다 오래 같은 위치에 머무르면 자동 기록/알림이 동작합니다.",
         "notifModeLabel": "알림 방식",
         "once": "한 번만",
-        "everyBlock": "매 분마다"
+        "everyBlock": "매 분마다",
+        "minutesValue": "{{count}}분"
       }
     },
     "wearable": {

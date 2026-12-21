@@ -10,6 +10,7 @@ import { startWearableDetection, stopWearableDetection } from '@/components/serv
 import { startAudioDetection, stopAudioDetection } from '@/components/services/detection/AudioDetection';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Banner } from '@/components/ui/Banner';
+import { Stepper } from '@/components/ui/Stepper';
 import type { DetectionMode } from '@/lib/detectionCandidates';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
@@ -43,48 +44,14 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
                 <Text style={styles.settingLabel}>{t('settings.geofence.dwell.minutesLabel')}</Text>
                 <Text style={styles.settingDescription}>{t('settings.geofence.dwell.minutesDesc')}</Text>
               </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.primary }]}
-                onPress={() => {
-                  if (Platform.OS === 'ios') {
-                    Alert.prompt(
-                      '체류 시간 설정',
-                      '분 단위로 입력하세요(최소 1분)',
-                      [
-                        { text: t('common.cancel'), style: 'cancel' },
-                        {
-                          text: t('common.save'),
-                          onPress: async (v?: string) => {
-                            const n = v ? parseInt(v, 10) : NaN;
-                            if (!Number.isNaN(n) && n >= 1 && n <= 60) {
-                              await setStayMinutes(n);
-                            } else {
-                              Alert.alert(t('common.error'), '1~60 사이의 값을 입력하세요.');
-                            }
-                          },
-                        },
-                      ],
-                      'plain-text',
-                      String(stayMinutes || 2)
-                    );
-                  } else {
-                    Alert.alert(
-                      '체류 시간 설정',
-                      '원하는 값을 선택하세요',
-                      [
-                        { text: '1', onPress: async () => setStayMinutes(1) },
-                        { text: '2', onPress: async () => setStayMinutes(2) },
-                        { text: '3', onPress: async () => setStayMinutes(3) },
-                        { text: '5', onPress: async () => setStayMinutes(5) },
-                        { text: '10', onPress: async () => setStayMinutes(10) },
-                        { text: t('common.cancel'), style: 'cancel' },
-                      ]
-                    );
-                  }
-                }}
-              >
-                <Text style={styles.themeButtonText}>{stayMinutes || 2}분</Text>
-              </TouchableOpacity>
+              <Stepper
+                label={t('settings.geofence.dwell.minutesLabel')}
+                value={stayMinutes || 2}
+                min={1}
+                max={60}
+                valueText={t('settings.geofence.dwell.minutesValue', { count: stayMinutes || 2 })}
+                onChange={(n) => { void setStayMinutes(n); }}
+              />
             </View>
           </View>
           <View style={styles.settingCard}>

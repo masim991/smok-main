@@ -48,9 +48,6 @@ export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors
     radioDot: { width: 10, height: 10, borderRadius: 5 },
     settingLabel: { fontSize: 16, fontWeight: '500', color: colors.text },
     settingDescription: { fontSize: 14, color: colors.textSecondary, marginTop: 4, lineHeight: 20 },
-    reminderControls: { flexDirection: 'row', alignItems: 'center' },
-    reminderButton: { backgroundColor: colors.primary, borderRadius: 8, padding: 8, marginHorizontal: 8 },
-    reminderCount: { fontSize: 18, fontWeight: '600', color: colors.text, minWidth: 30, textAlign: 'center' },
     themeButton: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', minWidth: 120, justifyContent: 'center' },
     themeButtonText: { color: colors.onPrimary, fontSize: 12, fontWeight: '600', marginLeft: 6, flexShrink: 1, textAlign: 'center' },
     notificationTypeButton: {
@@ -68,6 +65,7 @@ export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors
     languagePromptBox: { borderWidth: 1, borderRadius: 8, padding: 12 },
     languageOptionButton: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center' },
     languageOptionText: { fontSize: 14, fontWeight: '600' },
+    nicknameInput: { minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, fontSize: 16 },
   });
 }
 

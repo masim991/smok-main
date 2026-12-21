@@ -14,7 +14,9 @@
     "loading": "Loading",
     "error": "Error",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}"
   },
   "sync": {
     "title": "Record sync",
@@ -260,7 +262,7 @@
     "profile": "Profile",
     "nickname": "Nickname",
     "nicknameDesc": "Set the name that will be shown on your account.",
-    "nicknamePromptTitle": "Edit nickname",
+    "nicknameSaved": "Nickname saved.",
     "account": "Account",
     "signOutDesc": "Records on this device are kept.",
     "signOutConfirm": "Sign out of this account?",
@@ -308,10 +310,7 @@
     "dailyGoal": {
       "title": "Daily goal",
       "label": "Set your daily limit",
-      "desc": "Set a realistic daily cigarette limit to stay on track.",
-      "promptTitle": "Daily goal",
-      "promptBody": "Enter your daily cigarette limit (0-20)",
-      "invalid": "Please enter a valid number between 0 and 20."
+      "desc": "Set a realistic daily cigarette limit to stay on track."
     },
     "background": {
       "title": "Background location",
@@ -339,7 +338,8 @@
         "minutesDesc": "When you stay in the same spot longer than this, auto-count and notifications will trigger.",
         "notifModeLabel": "Notification mode",
         "once": "Once",
-        "everyBlock": "Every block"
+        "everyBlock": "Every block",
+        "minutesValue": "{{count}} min"
       }
     },
     "wearable": {
