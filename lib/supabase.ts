@@ -35,4 +35,8 @@ export type SmokingZone = {
   longitude: number;
   created_at: string;
   created_by?: string | null;
+  kind: 'booth' | 'open' | 'unknown';
+  address?: string | null;
+  // Date of the information, set by the administrator only.
+  verified_on?: string | null;
 };

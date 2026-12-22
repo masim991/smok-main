@@ -1,16 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform, TextInput, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, TextInput, Modal } from 'react-native';
 import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
-import { fetchZonesInBounds } from '@/lib/zoneQueries';
+import { fetchZonesInBounds, forgetZones } from '@/lib/zoneQueries';
+import { zoneLines } from '@/lib/zoneText';
+import { useAuth } from '@/contexts/AuthContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useData } from '@/components/contexts/DataContext';
 import { useDetection } from '@/contexts/DetectionContext';
+
+// A bitmap pin is drawn once by the map; a view inside every marker is slow and can stay blank on Android.
+const ZONE_PIN = require('@/assets/images/zone-marker.png');
+const PIN_ANCHOR = { x: 0.5, y: 1 };
+const PIN_OFFSET = { x: 0, y: -22 }; // iOS ignores anchor and centres the image
 
 export default function SmokingZonesMap() {
   const { colors } = useTheme();
@@ -18,13 +24,13 @@ export default function SmokingZonesMap() {
   const { detectionMode } = useSettings();
   const { report } = useDetection();
   const { addEntry } = useData();
+  const { user } = useAuth();
   const mapRef = useRef<any>(null);
   const MapView = useMemo(() => require('react-native-maps').default, []);
   const Marker = useMemo(() => require('react-native-maps').Marker, []);
   const [region, setRegion] = useState<Region | null>(null);
   const [myLocation, setMyLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [zones, setZones] = useState<SmokingZone[]>([]);
-  const [loading, setLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
   const [addModalVisible, setAddModalVisible] = useState(false);
@@ -34,43 +40,12 @@ export default function SmokingZonesMap() {
   const [pendingCoord, setPendingCoord] = useState<{ latitude: number; longitude: number } | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [clientId, setClientId] = useState<string | null>(null);
   const [selectingOnMap, setSelectingOnMap] = useState(false);
   const latestRef = useRef<{
     region: Region | null;
     fetchZones: (region: Region) => Promise<void>;
     checkZoneEntry: (position: { latitude: number; longitude: number }) => void;
   } | null>(null);
-
-  const getOrCreateClientId = async (): Promise<string> => {
-    const key = 'clientId';
-    let id = await AsyncStorage.getItem(key);
-    if (!id) {
-      id = generateUuid();
-      await AsyncStorage.setItem(key, id);
-    }
-    return id;
-  };
-
-  const generateUuid = () => {
-    const s: string[] = [];
-    const hex = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx';
-    for (let i = 0; i < hex.length; i++) {
-      const c = hex[i];
-      if (c === 'x' || c === 'y') {
-        const r = Math.floor(Math.random() * 16);
-        const v = c === 'x' ? r : (r & 0x3) | 0x8;
-        s.push(v.toString(16));
-      } else {
-        s.push(c);
-      }
-    }
-    return s.join('');
-  };
-
-  const startAddFlow = () => {
-    setLocationChoiceVisible(true);
-  };
 
   const chooseUseMyLocation = () => {
     if (myLocation) setPendingCoord(myLocation);
@@ -95,6 +70,7 @@ export default function SmokingZonesMap() {
     try {
       const { error } = await supabase.from('smoking_zones').delete().eq('id', z.id);
       if (error) throw error;
+      forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
       Alert.alert(t('common.error'), e?.message || String(e));
@@ -111,6 +87,7 @@ export default function SmokingZonesMap() {
       if (error) throw error;
       setEditTarget(null);
       setAddModalVisible(false);
+      forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
       Alert.alert(t('common.error'), e?.message || String(e));
@@ -181,17 +158,24 @@ export default function SmokingZonesMap() {
     }
   };
 
+  const requestId = useRef(0);
   const fetchZones = async (r: Region) => {
+    const id = ++requestId.current; // a slow answer for an earlier view must not replace a newer one
     try {
-      setZones(await fetchZonesInBounds({
+      const found = await fetchZonesInBounds({
         latMin: r.latitude - r.latitudeDelta * 0.5,
         latMax: r.latitude + r.latitudeDelta * 0.5,
         lonMin: r.longitude - r.longitudeDelta * 0.5,
         lonMax: r.longitude + r.longitudeDelta * 0.5,
-      }));
+      });
+      if (id !== requestId.current) return;
+      setZones(found);
       setMapError(null);
     } catch (error) {
-      setMapError(error instanceof Error ? error.message : String(error));
+      if (id !== requestId.current) return;
+      // Pins already on the map stay; moving the map tries again.
+      console.warn('[zones] load failed', error);
+      setMapError(t('map.loadFailed'));
     }
   };
 
@@ -205,7 +189,6 @@ export default function SmokingZonesMap() {
   useEffect(() => {
     let disposed = false;
     let locationSubscription: Location.LocationSubscription | null = null;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
 
     const start = async () => {
       try {
@@ -213,8 +196,7 @@ export default function SmokingZonesMap() {
         if (disposed) return;
         if (status !== 'granted') {
           Alert.alert(t('map.locationPermissionTitle'), t('map.locationPermissionBody'));
-          setLoading(false);
-          return;
+            return;
         }
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
         if (disposed) return;
@@ -226,22 +208,8 @@ export default function SmokingZonesMap() {
         };
         setRegion(initialRegion);
         setMyLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-        setLoading(false);
         await latestRef.current?.fetchZones(initialRegion);
         if (disposed) return;
-        try {
-          const id = await getOrCreateClientId();
-          if (!disposed) setClientId(id);
-        } catch (error) {
-          if (!disposed) setMapError(error instanceof Error ? error.message : String(error));
-        }
-        if (disposed) return;
-        channel = supabase.channel('zones-changes')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'smoking_zones' }, () => {
-            const currentRegion = latestRef.current?.region;
-            if (currentRegion) void latestRef.current?.fetchZones(currentRegion);
-          })
-          .subscribe();
         try { await notificationService.requestPermissions(); } catch {}
         if (disposed) return;
         const subscription = await Location.watchPositionAsync(
@@ -258,15 +226,13 @@ export default function SmokingZonesMap() {
       } catch (error) {
         if (!disposed) {
           setMapError(error instanceof Error ? error.message : String(error));
-          setLoading(false);
-        }
+          }
       }
     };
     void start();
     return () => {
       disposed = true;
       locationSubscription?.remove();
-      if (channel) void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -293,14 +259,14 @@ export default function SmokingZonesMap() {
     if (!coord && region) {
       coord = { latitude: region.latitude, longitude: region.longitude };
     }
-    if (!coord) return;
+    if (!coord || !user) return; // the server accepts only the signed-in member as the owner
     try {
       const { error } = await supabase.from('smoking_zones').insert({
         title: newTitle || t('map.zoneTitle'),
         description: newDesc || null,
         latitude: coord.latitude,
         longitude: coord.longitude,
-        created_by: clientId,
+        created_by: user.id,
       });
       if (error) {
         Alert.alert(t('common.error'), `${t('map.addFailed')}: ${error.message || 'unknown error'}`);
@@ -308,6 +274,7 @@ export default function SmokingZonesMap() {
       }
       Alert.alert(t('map.added'));
       setPendingCoord(null);
+      forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
       Alert.alert(t('common.error'), `${t('map.addFailed')}: ${e?.message || e}`);
@@ -344,24 +311,25 @@ export default function SmokingZonesMap() {
             {pendingCoord && (
               <Marker
                 coordinate={pendingCoord}
+                pinColor={colors.warning}
+                title={t('map.newZone')}
                 draggable
                 onDragEnd={(e: MapPressEvent) => {
                   const { latitude, longitude } = e.nativeEvent.coordinate;
                   setPendingCoord({ latitude, longitude });
                 }}
-              >
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={{ fontSize: 26 }}>🚬</Text>
-                  <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={1} ellipsizeMode="tail">{t('map.zoneTitle')}</Text>
-                </View>
-              </Marker>
+              />
             )}
             {zones.map((z) => (
-              <Marker key={z.id} coordinate={{ latitude: z.latitude, longitude: z.longitude }} title={z.title} description={z.description || undefined}>
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={{ fontSize: 24 }}>🚬</Text>
-                </View>
-              </Marker>
+              <Marker
+                key={z.id}
+                coordinate={{ latitude: z.latitude, longitude: z.longitude }}
+                image={ZONE_PIN}
+                anchor={PIN_ANCHOR}
+                centerOffset={PIN_OFFSET}
+                title={z.title}
+                description={zoneLines(z, t).join(' · ')}
+              />
             ))}
           </MapView>
         )}
@@ -412,9 +380,9 @@ export default function SmokingZonesMap() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')}</Text>
-            <TextInput value={newTitle} onChangeText={setNewTitle} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
             <Text style={[styles.inputLabel, { color: colors.text, marginTop: 12 }]}>{t('map.zoneDescription')}</Text>
-            <TextInput value={newDesc} onChangeText={setNewDesc} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <TextInput value={newDesc} onChangeText={setNewDesc} maxLength={300} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
               <TouchableOpacity onPress={() => { setAddModalVisible(false); setEditTarget(null); }} style={[styles.modalBtn, { borderColor: colors.border }]}>
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
@@ -450,16 +418,16 @@ export default function SmokingZonesMap() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: '70%' }]}>
             <Text style={[styles.title, { color: colors.text }]}>{t('map.zonesList')}</Text>
-            <View style={{ marginTop: 12 }}>
+            <ScrollView style={{ marginTop: 12 }}>
               {zones.length === 0 ? (
                 <Text style={{ color: colors.textSecondary }}>{t('map.noZones')}</Text>
               ) : (
                 zones.map((z) => {
-                  const isMine = !!clientId && z.created_by === clientId;
+                  const isMine = !!user && z.created_by === user.id;
                   return (
                     <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
                       <Text style={{ color: colors.text, fontWeight: '600' }}>{z.title}</Text>
-                      {!!z.description && <Text style={{ color: colors.textSecondary }}>{z.description}</Text>}
+                      {zoneLines(z, t).map(line => <Text key={line} style={{ color: colors.textSecondary }}>{line}</Text>)}
                       <View style={{ flexDirection: 'row', marginTop: 8 }}>
                         <TouchableOpacity
                           style={[styles.modalBtn, { borderColor: colors.border }]}
@@ -505,7 +473,7 @@ export default function SmokingZonesMap() {
                   );
                 })
               )}
-            </View>
+            </ScrollView>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
               <TouchableOpacity onPress={() => setListVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>

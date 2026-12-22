@@ -9,6 +9,7 @@ import { SettingsSection, SettingsGroupHeader } from '@/components/settings/Sett
 import { useTranslation } from 'react-i18next';
 import { DetectionSettings } from '@/components/settings/DetectionSettings';
 import { AccountSection, SyncProfileSections } from '@/components/settings/AccountSettings';
+import { InfoSection } from '@/components/settings/InfoSection';
 import { SmartSection } from '@/components/settings/NotificationSettings';
 import { NotificationSections } from '@/components/settings/NotificationSections';
 import { createSettingsStyles } from '@/components/settings/settingsStyles';
@@ -84,6 +85,8 @@ export default function SettingsTab() {
 
         <SettingsGroupHeader title={t('settings.groups.manage')} />
         <AccountSection styles={styles} />
+
+        <InfoSection />
       </ScrollView>
     </View>
   );

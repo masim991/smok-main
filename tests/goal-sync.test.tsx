@@ -17,7 +17,7 @@ vi.mock('@/components/services/storage/LocalMemoryStorage', () => ({ localMemory
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleGoalReminder: vi.fn(async () => undefined) } }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from: (table: string) => { m.tables.push(table); return {
   // Dates come back the way Postgres spells them.
-  select: () => ({ eq: async () => ({ error: null, data: [...m.rows[table].values()].map(row => ({ ...row, ...(row.date ? { date: row.date.replace('Z', '+00:00') } : { start_date: row.start_date.replace('Z', '+00:00') }) })) }) }),
+  select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ error: null, data: [...m.rows[table].values()].map(row => ({ ...row, ...(row.date ? { date: row.date.replace('Z', '+00:00') } : { start_date: row.start_date.replace('Z', '+00:00') }) })) }) }) }) }),
   upsert: async (row: any) => {
     if (m.offline) return { error: { message: 'offline' } };
     m.rows[table].set(row.id, row);

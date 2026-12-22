@@ -1,15 +1,25 @@
-﻿import 'leaflet/dist/leaflet.css'
+import 'leaflet/dist/leaflet.css'
 import React, { useRef, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
-import { MapContainer, TileLayer, CircleMarker, Popup, useMapEvents } from 'react-leaflet'
-import type { Map as LeafletMap } from 'leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, Popup, useMapEvents } from 'react-leaflet'
+import { divIcon, type Map as LeafletMap } from 'leaflet'
 import * as Location from 'expo-location'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTranslation } from 'react-i18next'
 import type { SmokingZone } from '@/lib/supabase'
 import { fetchZonesInBounds } from '@/lib/zoneQueries'
+import { zoneLines } from '@/lib/zoneText'
+import { ZONE_MARKER, ZONE_MARKER_SVG } from './zoneMarker'
 import { OSM_ATTRIBUTION, OSM_TILE_URL } from './leafletConfig'
+
+const zoneIcon = divIcon({
+  html: ZONE_MARKER_SVG,
+  className: '', // drops Leaflet's white square
+  iconSize: [ZONE_MARKER.width, ZONE_MARKER.height],
+  iconAnchor: [ZONE_MARKER.width / 2, ZONE_MARKER.height],
+  popupAnchor: [0, -ZONE_MARKER.height],
+})
 
 // Web is read-only: zone writes, auto-recording, alerts and realtime stay in the native app.
 function ZoneLoader({ onBounds }: { onBounds: (map: LeafletMap) => void }) {
@@ -25,7 +35,7 @@ export default function SmokingZonesMapWeb() {
   const mapRef = useRef<LeafletMap | null>(null)
   const requestId = useRef(0)
   const [zones, setZones] = useState<SmokingZone[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
   const [myLocation, setMyLocation] = useState<[number, number] | null>(null)
   const [locationError, setLocationError] = useState(false)
 
@@ -37,11 +47,11 @@ export default function SmokingZonesMapWeb() {
       const data = await fetchZonesInBounds({ latMin: b.getSouth(), latMax: b.getNorth(), lonMin: b.getWest(), lonMax: b.getEast() })
       if (id !== requestId.current) return
       setZones(data)
-      setError(null)
+      setError(false)
     } catch (e) {
       if (id !== requestId.current) return
-      // Supabase errors are plain objects, not Error instances.
-      setError((e as { message?: string })?.message ?? String(e))
+      console.warn('[zones] load failed', e)
+      setError(true)
     }
   }
 
@@ -61,7 +71,7 @@ export default function SmokingZonesMapWeb() {
   }
 
   const status = !user ? t('map.signInToView') : error
-    ? `${t('common.error')}: ${error}`
+    ? t('map.loadFailed')
     : zones === null ? t('map.loading') : zones.length === 0 ? t('map.noZones') : null
 
   return <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -71,11 +81,11 @@ export default function SmokingZonesMapWeb() {
         <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
         {user && <ZoneLoader onBounds={loadZones} />}
         {zones?.map(z => (
-          <CircleMarker key={z.id} center={[z.latitude, z.longitude]} radius={9} pathOptions={{ color: '#DC2626', fillOpacity: 0.8 }}>
-            <Popup><b>{z.title}</b>{z.description ? <><br />{z.description}</> : null}</Popup>
-          </CircleMarker>
+          <Marker key={z.id} position={[z.latitude, z.longitude]} icon={zoneIcon} title={z.title} alt={z.title}>
+            <Popup maxWidth={220}><b>{z.title}</b>{zoneLines(z, t).map(line => <div key={line}>{line}</div>)}</Popup>
+          </Marker>
         ))}
-        {myLocation && <CircleMarker center={myLocation} radius={7} pathOptions={{ color: colors.primary, fillOpacity: 1 }} />}
+        {myLocation && <CircleMarker center={myLocation} radius={9} pane="tooltipPane" interactive={false} pathOptions={{ color: '#FFFFFF', weight: 3, fillColor: '#2563EB', fillOpacity: 1 }} />}
       </MapContainer>
     </View>
     {status && <Text style={{ color: error ? colors.error : colors.textSecondary, marginTop: 8 }}>{status}</Text>}

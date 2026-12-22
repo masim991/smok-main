@@ -3,7 +3,6 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -13,7 +12,6 @@ import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 import { formatTags, type TagKind } from '@/lib/entryNotes';
 import { entryInstant, type PickedTime } from '@/lib/entryTime';
 import { localDayKey } from '@/lib/recordMetrics';
-import { supabase } from '@/lib/supabase';
 
 const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
 const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
@@ -23,7 +21,6 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
   const { colors } = useTheme();
   const { addEntry } = useData();
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
   const [count, setCount] = useState(1);
   const [tags, setTags] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -47,19 +44,6 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
     const date = entryInstant(day, new Date(), picked).toISOString();
     try {
       await addEntry(count, formatTags(tags), { date });
-
-      // The entry is already saved; the triggers row is a best-effort copy.
-      if (user && Object.values(tags).some(Boolean)) {
-        const { error } = await supabase.from('triggers').insert({
-          user_id: user.id,
-          date,
-          emotion: tags.emotion || null,
-          context: tags.context || null,
-          place: tags.place || null,
-        }).then(result => result, (error: Error) => ({ error }));
-        if (error) notify(t('common.error'), `${t('sync.triggerFailed')} ${error.message}`);
-      }
-
       setCount(1);
       setTags(EMPTY);
       onClose();

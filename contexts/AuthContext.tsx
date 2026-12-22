@@ -82,7 +82,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  // 회원가입: user_metadata에 닉네임 저장 + profiles 테이블 upsert
+  // 회원가입: user_metadata에 닉네임 저장
   const signUp = async (
     email: string,
     password: string,
@@ -90,7 +90,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   ): Promise<{ error?: string; emailSent?: boolean }> => {
     setLoading(true);
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -106,21 +106,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return { error: signUpError.message };
       }
 
-      // 회원가입 성공 시 profiles 테이블에 추가 정보 저장
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .upsert({
-            id: data.user.id,
-            email: data.user.email,
-            nickname: nickname ?? null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-
-        if (profileError) return { error: `Account created, but profile save failed: ${profileError.message}` };
-      }
-
+      // The database trigger handle_new_user creates the profile row. Before e-mail confirmation there is no session to write it with.
       return { emailSent: true };
     } catch (e: any) {
       console.error('회원가입 오류:', e);

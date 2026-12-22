@@ -62,64 +62,37 @@ export default function LogTab() {
     return t('log.loggedToday', { count: todayCount });
   };
 
-  // Marked dates for the calendar
+  // A ring for a light day and a solid fill for a heavy one, so the two do not differ by color alone.
+  const dayMarks = useMemo(() => ({
+    light: { backgroundColor: theme === 'dark' ? '#451A03' : '#FEF3C7', borderWidth: 2, borderColor: colors.warning },
+    heavy: { backgroundColor: colors.error, borderWidth: 2, borderColor: colors.error },
+  }), [theme, colors]);
+
   const markedDates = useMemo(() => {
+    const counts = dailyCounts(entries);
     const marks: Record<string, any> = {};
-    
-    // Group entries by date
-    const entriesByDate = dailyCounts(entries);
-    
-    // Create marked dates
-    entriesByDate.forEach((count, date) => {
-      let markedColor;
-      if (count === 0) {
-        markedColor = colors.success;
-      } else if (count <= 3) {
-        markedColor = colors.warning;
-      } else {
-        markedColor = colors.error;
-      }
-      
+    for (const date of new Set([...counts.keys(), selectedDate])) {
+      const count = counts.get(date) ?? 0;
+      const selected = date === selectedDate;
+      const label = t('log.cigarettesCount', { count });
+      const status = count > 3 ? dayMarks.heavy : count > 0 ? dayMarks.light : undefined;
       marks[date] = {
-        selected: true,
-        accessibilityLabel: t('log.cigarettesCount', { count }),
-        selectedColor: markedColor,
+        accessibilityLabel: selected ? `${label}, ${t('log.selectedDay')}` : label,
         customStyles: {
           container: {
-            borderRadius: 12,
+            borderRadius: minTouch / 2,
+            ...status,
+            ...(selected && (status ? { borderWidth: 3, borderColor: colors.primary } : { backgroundColor: colors.primary })),
           },
           text: {
-            color: colors.onStatus, // every count fills the day with a status color
-            fontWeight: 'bold',
-          },
-        },
-      };
-    });
-    
-    // Add selected date
-    if (selectedDate) {
-      marks[selectedDate] = {
-        ...marks[selectedDate],
-        selected: true,
-        accessibilityLabel: [t('log.cigarettesCount', { count: entriesByDate.get(selectedDate) ?? 0 }), t('log.selectedDay')].join(', '),
-        selectedColor: colors.primary,
-        customStyles: {
-          ...marks[selectedDate]?.customStyles,
-          container: {
-            borderRadius: 12,
-            borderWidth: 2,
-            borderColor: colors.background,
-          },
-          text: {
-            color: colors.onPrimary,
+            color: count > 3 ? colors.onStatus : count > 0 ? colors.text : selected ? colors.onPrimary : colors.text,
             fontWeight: 'bold',
           },
         },
       };
     }
-    
     return marks;
-  }, [entries, selectedDate, colors, t]);
+  }, [entries, selectedDate, colors, dayMarks, t]);
 
   // Get entries for selected date
   const selectedDateEntries = useMemo(() => {
@@ -185,6 +158,7 @@ export default function LogTab() {
             key={`calendar-${theme}-${calendarLocale}`}
             monthFormat={calendarLocale === 'ko' ? "yyyy'년' MMMM" : 'MMMM yyyy'}
             onDayPress={(day: DateObject) => { dismiss(); setPickedDate(day.dateString === today ? null : day.dateString); }}
+            markingType="custom"
             markedDates={markedDates}
             theme={{
               backgroundColor: colors.surface,
@@ -207,13 +181,19 @@ export default function LogTab() {
               textDayHeaderFontSize: 12,
               todayBackgroundColor: colors.surface,
               todayButtonTextColor: colors.primary,
+              weekVerticalMargin: 2,
+              // 44 high; the width follows the column, which is narrower than 44 on small phones.
+              'stylesheet.day.basic': {
+                base: { width: '100%', maxWidth: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+                text: { fontSize: 14, fontWeight: '500', color: colors.text },
+              },
             } as any}
           />
           {/* Color is paired with text so day status is not color-only. */}
           <View style={styles.legendRow}>
-            {[{ color: colors.warning, label: t('log.legend.light') }, { color: colors.error, label: t('log.legend.heavy') }].map(item => (
+            {[{ mark: dayMarks.light, label: t('log.legend.light') }, { mark: dayMarks.heavy, label: t('log.legend.heavy') }].map(item => (
               <View key={item.label} style={styles.legendItem}>
-                <View style={[styles.legendSwatch, { backgroundColor: item.color }]} />
+                <View style={[styles.legendSwatch, item.mark]} />
                 <Text style={styles.legendText}>{item.label}</Text>
               </View>
             ))}

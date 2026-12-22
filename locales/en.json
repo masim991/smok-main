@@ -25,7 +25,8 @@
     "save": "Save",
     "close": "Close",
     "decrease": "Decrease {{label}}",
-    "increase": "Increase {{label}}"
+    "increase": "Increase {{label}}",
+    "back": "Back"
   },
   "sync": {
     "title": "Record sync",
@@ -35,7 +36,6 @@
     "import": "Import into this account",
     "importConfirm": "Copy the older records into this account. The originals will remain. Confirm that they belong to this account.",
     "imported": "Older records copied. Check the sync status.",
-    "triggerFailed": "The log was saved, but its mood, situation and place couldn't be uploaded.",
     "uploadFailed": "Couldn't upload: {{message}}",
     "downloadFailed": "Couldn't load from the server: {{message}}",
     "saveFailed": "Couldn't save on this device: {{message}}",
@@ -126,34 +126,37 @@
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
-    "signInToView": "Sign in to see smoking zones.",
-    "webReadOnly": "On the web you can only view smoking zones. Add, edit or delete them in the app.",
+    "signInToView": "Sign in to see smoking areas.",
+    "webReadOnly": "On the web you can only view smoking areas. Add, edit or delete them in the app.",
     "locationUnavailable": "Could not get your location. Check the browser location permission and that the page uses https (or localhost).",
-    "title": "Smoking zone map",
     "useMyLocation": "Use my location",
-    "addZone": "Add smoking zone",
+    "addZone": "Add smoking area",
     "zoneTitle": "Name",
     "zoneDescription": "Description",
-    "save": "Save",
-    "cancel": "Cancel",
     "loading": "Loading map...",
     "noZones": "No smoking areas in our data here. Zoom out or move the map.",
     "locationPermissionTitle": "Location permission",
-    "locationPermissionBody": "We need your location to show smoking zones around you.",
-    "added": "Zone added.",
-    "addFailed": "Failed to add zone.",
-    "realtime": "Realtime updates enabled",
+    "locationPermissionBody": "We need your location to show smoking areas around you.",
+    "added": "Smoking area added.",
+    "addFailed": "Couldn't add the smoking area.",
     "chooseLocation": "Choose location",
     "pickOnMap": "Pick on map",
     "exitSelectMode": "Exit selection",
     "confirmCenter": "Select here",
-    "viewZones": "View zones",
-    "zonesList": "Smoking zone list",
+    "viewZones": "View list",
+    "zonesList": "Smoking area list",
     "centerHere": "Center here",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteTitle": "Delete zone",
-    "deleteConfirm": "Are you sure you want to delete this zone?"
+    "deleteTitle": "Delete smoking area",
+    "deleteConfirm": "Are you sure you want to delete this smoking area?",
+    "kind": {
+      "booth": "Smoking booth",
+      "open": "Open smoking area"
+    },
+    "verifiedOn": "Information date {{date}}",
+    "newZone": "New smoking area",
+    "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little."
   },
   "history": {
     "chart": {
@@ -457,5 +460,124 @@
     "weekSame": "Same as this time last week",
     "moreGoals_one": "{{count}} more goal",
     "moreGoals_other": "{{count}} more goals"
+  },
+  "info": {
+    "title": "About",
+    "version": "App version",
+    "privacy": {
+      "title": "Privacy policy",
+      "sections": [
+        {
+          "title": "What this covers",
+          "body": [
+            "What this app uses, why, where it is kept and when it is deleted.",
+            "In effect from 22 December 2026."
+          ]
+        },
+        {
+          "title": "What we collect and why",
+          "body": [
+            "Account: email, password and an optional nickname. Used to sign you in and keep your logs apart. The password is stored in a form nobody can read back.",
+            "Smoking logs: date and time, number of cigarettes, and any mood, situation or place you write. Used to show your logs and stats.",
+            "Goals: type, limit and progress. Used to show your goals.",
+            "Smoking areas you add: name, description and position. Other members can see them. A random number that tells members apart is sent along, but not your email or nickname. Do not add places you want to keep private, such as your home."
+          ]
+        },
+        {
+          "title": "Location",
+          "body": [
+            "When you open the map, your position is used to show smoking areas nearby. The part of the map you are looking at, and a margin around it, is sent to the server to find the areas in it.",
+            "Your position and movements are not stored on the server. Only the position of a smoking area you add is stored.",
+            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this.",
+            "A log made from a stay may include the name of the place or a mark that it was logged from a stay."
+          ]
+        },
+        {
+          "title": "Where it is kept and for how long",
+          "body": [
+            "Logs and goals are kept both on your phone and on the server.",
+            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals and smoking areas described above.",
+            "It is kept until you delete your account."
+          ]
+        },
+        {
+          "title": "Who else receives data",
+          "body": [
+            "There are no advertising or analytics tools, and we do not sell your data.",
+            "To draw the map, your IP address and the area you are viewing go to the map provider: OpenStreetMap on the web, Apple Maps on iPhone, Google Maps on Android."
+          ]
+        },
+        {
+          "title": "Deleting",
+          "body": [
+            "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab.",
+            "Delete account in Settings removes your account, logs, goals and the smoking areas you added from the server.",
+            "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
+          ]
+        },
+        {
+          "title": "Your choices",
+          "body": [
+            "You can see, correct and delete your data. How to do it in the app is under Deleting.",
+            "You can turn location and notification permissions off in your phone settings at any time. Logging by hand still works."
+          ]
+        },
+        {
+          "title": "How it is protected",
+          "body": [
+            "Data travels over an encrypted connection (HTTPS).",
+            "The server lets members read only their own logs and goals."
+          ]
+        }
+      ]
+    },
+    "guide": {
+      "title": "About the map and stats",
+      "sections": [
+        {
+          "title": "Smoking areas",
+          "body": [
+            "The areas on the map were collected from published information. They may have been removed or moved since.",
+            "The information date tells you how old the information is. It is not the date someone checked the spot.",
+            "A place missing from the map is not a place where you may smoke. Follow the no-smoking signs on site first.",
+            "Areas added by members may not have been checked."
+          ]
+        },
+        {
+          "title": "Stays",
+          "body": [
+            "Being near a smoking area does not mean you smoked. Waiting for a bus or walking by can also be detected.",
+            "By default the app asks first and logs only what you confirm."
+          ]
+        },
+        {
+          "title": "Stats and health",
+          "body": [
+            "Stats use only the logs you make. Cigarettes you do not log are not counted.",
+            "This app does not diagnose or treat. If you are worried about your health or want treatment to quit, talk to a doctor or a public health centre."
+          ]
+        }
+      ]
+    },
+    "licenses": {
+      "title": "Open source and map credits",
+      "sections": [
+        {
+          "title": "Map",
+          "body": [
+            "Web map: © OpenStreetMap contributors (openstreetmap.org/copyright)"
+          ]
+        },
+        {
+          "title": "Open source",
+          "body": [
+            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next: MIT License",
+            "Lucide: ISC License",
+            "Leaflet: BSD 2-Clause License",
+            "React Leaflet: Hippocratic License 2.1"
+          ]
+        }
+      ]
+    }
   }
 }

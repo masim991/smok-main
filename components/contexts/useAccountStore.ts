@@ -4,6 +4,7 @@ import { localMemoryStorage } from "@/components/services/storage/LocalMemorySto
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import { queueMutation, reconcileRemote, type PendingMutation } from "@/lib/syncPolicy"
+import { fetchAll } from "@/lib/fetchAll"
 import { errorMessage } from "@/lib/errorMessage"
 import { onlyProgressDiffers } from "@/lib/goalUpdates"
 import i18n from "i18next"
@@ -97,18 +98,17 @@ export function useAccountStore(storage?: IStorage) {
     if (!user || loadedScope !== user.id) return
     const userId = user.id
     try {
-      const entryResult = await supabase.from('entries').select('id,date,count,notes').eq('user_id', userId)
-      if (entryResult.error) throw entryResult.error
-      const goalResult = await supabase.from('goals')
+      const remoteEntries = await fetchAll<SmokeEntry>((from, to) => supabase.from('entries')
+        .select('id,date,count,notes').eq('user_id', userId).order('id').range(from, to))
+      const remoteGoals = await fetchAll<any>((from, to) => supabase.from('goals')
         .select('id,type,target,start_date,status,current_value,title,description,completed_at,difficulty,icon,red_mean_title,red_mean_description')
-        .eq('user_id', userId)
-      if (goalResult.error) throw goalResult.error
+        .eq('user_id', userId).order('id').range(from, to))
       if (scopeRef.current !== userId) return
       await enqueueLocal(async () => {
         if (scopeRef.current !== userId) return
         const local = snapshotRef.current
-        const mergedEntries = reconcileRemote(local.entries, (entryResult.data ?? []) as SmokeEntry[], local.pending as PendingMutation<SmokeEntry>[], 'entries')
-        const mergedGoals = reconcileRemote(local.goals, (goalResult.data ?? []).map(remoteToGoal), local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers)
+        const mergedEntries = reconcileRemote(local.entries, remoteEntries, local.pending as PendingMutation<SmokeEntry>[], 'entries')
+        const mergedGoals = reconcileRemote(local.goals, remoteGoals.map(remoteToGoal), local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers)
         const acknowledged = new Set([...mergedEntries.acknowledged.map(id => `entries:${id}`), ...mergedGoals.acknowledged.map(id => `goals:${id}`)])
         const next: AccountSnapshot = {
           entries: mergedEntries.records, goals: mergedGoals.records,

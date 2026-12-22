@@ -20,7 +20,7 @@ vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notif
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      select: () => ({ eq: async () => ({ data: table === 'entries' ? [...mocks.remote.values()] : [], error: null }) }),
+      select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ data: table === 'entries' ? [...mocks.remote.values()] : [], error: null }) }) }) }),
       upsert: async (row: { id: string; date: string; count: number; notes: string | null }) => {
         // Logging also saves the goal's progress; only entry writes matter here.
         if (table !== 'entries') return { error: null };

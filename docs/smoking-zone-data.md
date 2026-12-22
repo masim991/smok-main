@@ -43,6 +43,10 @@
 
 ## 운영
 
-- `created_by`가 비어 있어 앱에서는 아무도 수정·삭제할 수 없습니다.
+- 관리자는 Supabase Table Editor에서 schema를 `admin`으로 바꿔 봅니다. `summary`는 전체 숫자, `todo`는 할 일, `zones`는 목록과 로드뷰 링크입니다. `admin` schema를 API 노출 스키마에 넣지 않습니다.
+- 앱에는 `smoking_zones.status = 'open'`인 곳만 보입니다. 없어진 곳은 지우지 말고 `closed`, 감출 곳은 `hidden`으로 바꿉니다.
+- 출처와 확인 결과는 `admin.zone_checks`에 적습니다. 앱에는 보이지 않습니다. 표시 의무가 있는 자료는 넣기 전에 저작권 화면(`info.licenses`)에 먼저 적습니다.
+- `verified_on`은 자료의 기준일입니다. 현장을 확인한 날이 아닙니다.
+- `created_by`가 비어 있으면 회원은 수정·삭제할 수 없습니다.
 - 60m 안에서 3분 머물면 기록 후보가 생깁니다. 역 광장에서 기다리기만 해도 생길 수 있습니다.
-- 갱신·롤백은 SQL 파일의 id 38개로만 합니다. 사용자가 등록한 구역은 `created_by`가 있습니다.
+- DB 구조는 `supabase/migrations`에 있습니다. 정리 전 원본은 `admin.backup_smoking_zones_20261222`입니다.

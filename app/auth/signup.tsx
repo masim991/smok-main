@@ -27,6 +27,7 @@ export default function Signup() {
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
     buttonText: { color: colors.onPrimary, fontWeight: '700' },
     link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
+    legal: { color: colors.textSecondary, fontSize: 14, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 12 },
   });
 
   const handleSignup = async () => {
@@ -96,6 +97,7 @@ export default function Signup() {
       </TouchableOpacity>
 
       <Link href={{ pathname: '/auth/login' } as any} style={styles.link}>{t('auth.signInTitle')}</Link>
+      <Link href={{ pathname: '/info/[doc]', params: { doc: 'privacy' } } as any} style={styles.legal}>{t('info.privacy.title')}</Link>
     </View>
   );
 }

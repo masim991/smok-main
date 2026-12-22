@@ -23,7 +23,7 @@ vi.mock('@/components/services/notifications/LocalNotifications', () => ({
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      select: () => ({ eq: async () => ({ data: table === 'entries' ? mocks.remoteEntries : mocks.remoteGoals, error: mocks.readError ? { message: mocks.readError } : null }) }),
+      select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ data: table === 'entries' ? mocks.remoteEntries : mocks.remoteGoals, error: mocks.readError ? { message: mocks.readError } : null }) }) }) }),
       upsert: async (value: { id: string }) => {
         mocks.writes.push({ table, id: value.id, kind: 'upsert' });
         return { error: mocks.writeError ? { message: mocks.writeError } : null };

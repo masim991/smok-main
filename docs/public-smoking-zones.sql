@@ -1,3 +1,4 @@
+-- 처음 넣은 기록입니다. 다시 실행하지 마세요. 이후 정리는 supabase/migrations에 있습니다.
 -- 공공데이터 흡연구역 38곳. 2026-12-22 운영 DB에 적용됨. 근거: docs/smoking-zone-data.md
 -- 같은 id로 다시 실행해도 중복되지 않습니다.
 insert into public.smoking_zones (id, title, description, latitude, longitude, created_by) values
