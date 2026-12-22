@@ -101,11 +101,13 @@
     "title": "오늘의 기록",
     "noFailures": "오늘은 아직 흡연 기록이 없어요",
     "deleteEntry": "{{count}}개비 기록 삭제",
-    "loggedToday": "오늘 {{count}}개비를 기록했습니다",
+    "loggedToday_one": "오늘 {{count}}개비를 기록했습니다",
+    "loggedToday_other": "오늘 {{count}}개비를 기록했습니다",
     "addError": "기록 추가에 실패했습니다.",
     "removeError": "기록 삭제에 실패했습니다.",
     "noEntries": "이 날짜의 기록이 없습니다. + 버튼을 눌러 흡연량을 기록하세요.",
-    "cigarettesCount": "{{count}}개비",
+    "cigarettesCount_one": "{{count}}개비",
+    "cigarettesCount_other": "{{count}}개비",
     "addButton": "흡연 기록 추가",
     "logEntry": "기록",
     "howMany": "담배 개비 수"
@@ -205,7 +207,8 @@
     },
     "alerts": {
       "successTitle": "목표를 추가했어요",
-      "addedBody": "{{count}}개의 목표가 추가되었습니다.",
+      "addedBody_one": "{{count}}개의 목표가 추가되었습니다.",
+      "addedBody_other": "{{count}}개의 목표가 추가되었습니다.",
       "failedBody": "목표 추가에 실패했습니다. 다시 시도해주세요."
     },
     "status": {
@@ -324,7 +327,8 @@
     "deleteConfirmBody": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
     "deleteWarnTitle": "계정을 삭제하시겠습니까?",
     "deleteWarnBody": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
-    "deleteWarnBodyActive": "진행 중인 목표 {{count}}개가 있습니다. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남습니다.",
+    "deleteWarnBodyActive_one": "진행 중인 목표 {{count}}개가 있습니다. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남습니다.",
+    "deleteWarnBodyActive_other": "진행 중인 목표 {{count}}개가 있습니다. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남습니다.",
     "deleteConfirmYes": "계정 삭제",
     "deleteConfirmNo": "취소",
     "deleting": "삭제 중...",

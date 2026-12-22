@@ -88,11 +88,13 @@
     "title": "Today's log",
     "noFailures": "No smoking logged today yet",
     "deleteEntry": "Delete log of {{count}} cigarettes",
-    "loggedToday": "You logged {{count}} {{count, plural, one {cigarette} other {cigarettes}}} today",
+    "loggedToday_one": "You logged {{count}} cigarette today",
+    "loggedToday_other": "You logged {{count}} cigarettes today",
     "addError": "Failed to add log entry.",
     "removeError": "Failed to delete log entry.",
     "noEntries": "No log entries for this date. Tap the + button to record any cigarettes you smoked.",
-    "cigarettesCount": "{{count}} {{count, plural, one {cigarette} other {cigarettes}}}",
+    "cigarettesCount_one": "{{count}} cigarette",
+    "cigarettesCount_other": "{{count}} cigarettes",
     "addButton": "Add cigarette log",
     "logEntry": "Log",
     "howMany": "Number of cigarettes"
@@ -192,7 +194,8 @@
     },
     "alerts": {
       "successTitle": "Goals added",
-      "addedBody": "{{count}} goal(s) have been added.",
+      "addedBody_one": "{{count}} goal has been added.",
+      "addedBody_other": "{{count}} goals have been added.",
       "failedBody": "Failed to add goals. Please try again."
     },
     "status": {
@@ -300,7 +303,8 @@
     "deleteConfirmBody": "Your server account will be deleted. Records saved on this device will remain.",
     "deleteWarnTitle": "Delete account?",
     "deleteWarnBody": "Your server account will be deleted. Records saved on this device will remain.",
-    "deleteWarnBodyActive": "You have {{count}} active goal(s). Your server account will be deleted; records saved on this device will remain.",
+    "deleteWarnBodyActive_one": "You have {{count}} active goal. Your server account will be deleted; records saved on this device will remain.",
+    "deleteWarnBodyActive_other": "You have {{count}} active goals. Your server account will be deleted; records saved on this device will remain.",
     "deleteConfirmYes": "Delete account",
     "deleteConfirmNo": "Cancel",
     "deleting": "Deleting...",
