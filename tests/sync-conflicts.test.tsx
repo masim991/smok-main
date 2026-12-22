@@ -88,13 +88,41 @@ describe('sync conflicts', () => {
     expect(saved()).toMatchObject({ pending: [], conflicts: [] });
   });
 
-  it('keeps the choice pending when the upload fails and asks again if the account still differs', async () => {
+  it('sends an offline edit after reconnecting instead of calling it a conflict', async () => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.updateGoal('g', { target: 20 }); });
+    await act(async () => { await model.updateGoal('g', { target: 10 }); });
+    mocks.writeError = null;
+    await act(async () => { await model.retrySync(); });
+    expect(model.conflicts).toEqual([]);
+    expect(saved().pending).toEqual([]);
+  });
+
+  it('still asks when another device changed the same goal meanwhile', async () => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.updateGoal('g', { target: 20 }); });
+    mocks.writeError = null;
+    mocks.goals = [goalToRemote({ ...ended, target: 15 }, A.id)];
+    await act(async () => { await model.retrySync(); });
+    expect(model.conflicts.map(c => c.id)).toEqual(['g']);
+  });
+
+  it('keeps the choice pending when the upload fails and asks again only if the account has changed', async () => {
     mocks.entries = [{ ...entry, count: 1 }];
     await start({ entries: [entry] });
     mocks.writeError = 'offline';
     await act(async () => { await model.resolveConflicts(model.conflicts, 'device'); });
     expect(saved().pending).toHaveLength(1);
     expect(model.syncError).toContain('offline');
+    await act(async () => { await model.retrySync(); });
+    expect(model.conflicts).toEqual([]);
+    mocks.entries = [{ ...entry, count: 9 }];
     await act(async () => { await model.retrySync(); });
     expect(model.conflicts).toHaveLength(1);
   });

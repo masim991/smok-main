@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, Platform, View } from 'react-native';
+import { useData } from '@/components/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { authGate } from '@/lib/authGate';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -16,8 +17,10 @@ export default function TabLayout() {
   const { loading, isAuthenticated } = useAuth();
   const gate = authGate({ loading, isAuthenticated });
   useLegacyReminderMigration();
+  const { ready, syncError } = useData();
 
-  if (gate === 'wait') {
+  // Until this device's records are read, Home would claim zero cigarettes and no goal. A failed read shows its error instead.
+  if (gate === 'wait' || (gate !== 'login' && !ready && !syncError)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('common.loading')} />

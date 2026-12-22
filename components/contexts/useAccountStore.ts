@@ -168,7 +168,8 @@ export function useAccountStore(storage?: IStorage) {
       const settle = <T extends { id: string }>(list: T[], item: StoredConflict): T[] => {
         const local = list.find(record => record.id === item.id)
         if (keep === 'device') {
-          if (local) nextPending = queueMutation(nextPending, { table: item.table, kind: 'upsert', id: item.id, value: local as unknown as SmokeEntry | Goal })
+          // The user has seen this account value, so it is the base: a failed upload is not asked about again.
+          if (local) nextPending = [...nextPending.filter(op => conflictKey(op) !== conflictKey(item)), { table: item.table, kind: 'upsert', id: item.id, value: local as unknown as SmokeEntry | Goal, base: item.server ?? undefined }]
           return list
         }
         // Deleted here meanwhile: that newer choice stays queued.
@@ -204,7 +205,10 @@ export function useAccountStore(storage?: IStorage) {
       const operations = typeof mutations === 'function' ? mutations(entriesAfter, goalsAfter) : mutations
       if (entriesAfter === current.entries && goalsAfter === current.goals && operations.length === 0) return false
       let nextPending = current.pending
-      if (user) for (const mutation of operations) nextPending = queueMutation(nextPending, mutation)
+      if (user) for (const mutation of operations) {
+        const before = (mutation.table === 'entries' ? current.entries : current.goals).find(item => item.id === mutation.id)
+        nextPending = queueMutation(nextPending, { ...mutation, base: before })
+      }
       await persist({ ...current, entries: entriesAfter, goals: goalsAfter, pending: nextPending })
       return operations.length > 0
     }).catch(error => {

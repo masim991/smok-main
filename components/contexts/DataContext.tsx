@@ -11,40 +11,6 @@ import { useAccountStore, type SyncConflict } from "@/components/contexts/useAcc
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 export type { Goal, GoalType, SmokeEntry } from "@/lib/dataTypes"
 
-// 추천 목표 템플릿(초기 선택용)
-export const PRESET_GOALS = [
-  {
-    type: "reduction" as const,
-    title: "Reduce Daily Cigarettes",
-    description: "Gradually reduce your daily cigarette intake",
-    target: 5,
-  },
-  {
-    type: "smoke_free_days" as const,
-    title: "Smoke-Free Days",
-    description: "Have more days without smoking",
-    target: 3,
-  },
-  {
-    type: "milestone" as const,
-    title: "7-Day Milestone",
-    description: "Go 7 days without smoking",
-    target: 7,
-  },
-  {
-    type: "reduction" as const,
-    title: "Half Your Intake",
-    description: "Cut your daily cigarettes in half",
-    target: 10, // This should be calculated based on user's average
-  },
-  {
-    type: "smoke_free_days" as const,
-    title: "Weekend Warrior",
-    description: "Keep your weekends smoke-free",
-    target: 2,
-  },
-]
-
 // 전역 데이터 컨텍스트에서 제공하는 기능 정의
 interface DataContextType {
   entries: SmokeEntry[]
@@ -61,7 +27,6 @@ interface DataContextType {
   getGoalProgress: (goal: Goal) => { current: number; target: number; progress: number }
   getActiveGoals: () => Goal[]
   getCompletedGoals: () => Goal[]
-  updateGoalProgress: (id: string, progress: number) => Promise<void>
   completeGoal: (id: string) => Promise<void>
   // True once the signed-in (or guest) scope has finished loading.
   ready: boolean
@@ -93,20 +58,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
   const getCompletedGoals = useCallback(() => {
     return visibleGoals.filter(goal => goal.status === 'completed')
   }, [visibleGoals])
-
-  const updateGoalProgress = useCallback(async (id: string, progress: number) => {
-    try {
-      await saveLocal(current => current, current => current.map(goal =>
-        goal.id === id ? { ...goal, currentValue: progress } : goal
-      ), (_entries, updatedGoals) => {
-        const changed = updatedGoals.find(goal => goal.id === id)
-        return changed ? [{ table: 'goals', kind: 'upsert', id, value: changed }] : []
-      })
-    } catch (error) {
-      console.error('Error updating goal progress:', error)
-      throw error
-    }
-  }, [saveLocal])
 
   const completeGoal = useCallback(async (id: string) => {
     try {
@@ -289,7 +240,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     getGoalProgress,
     getActiveGoals,
     getCompletedGoals,
-    updateGoalProgress,
     completeGoal,
     ready,
     syncError,

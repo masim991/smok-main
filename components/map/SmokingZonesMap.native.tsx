@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, TextInput, Modal } from 'react-native';
 import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
+import { DARK_MAP_STYLE } from './darkMapStyle';
 import { mapAvailable } from './mapAvailable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -303,6 +304,7 @@ export default function SmokingZonesMap() {
         {region && mapAvailable && (
           <MapView
             userInterfaceStyle={theme}
+            customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : []}
             ref={mapRef}
             style={{ flex: 1 }}
             initialRegion={region}

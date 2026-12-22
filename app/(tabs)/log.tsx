@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState, useMemo } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { X } from 'lucide-react-native';
@@ -40,7 +40,6 @@ export default function LogTab() {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const today = localDayKey(new Date());
   const selectedDate = pickedDate ?? today;
-  useFocusEffect(useCallback(() => dismiss, [dismiss]));
   const [showAddModal, setShowAddModal] = useState(false);
   const { add } = useLocalSearchParams<{ add?: string }>();
   // Home opens the form with ?add=<tap time>, new on every tap. Clearing it keeps a web reload from opening the form again.
@@ -204,7 +203,7 @@ export default function LogTab() {
           {deleted ? (
             <Banner
               tone="info"
-              message={t('log.deleted', { count: deleted.count })}
+              message={t('log.deleted', { count: deleted.count, when: new Date(deleted.date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
               actions={[{ label: t('home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
             />
           ) : null}

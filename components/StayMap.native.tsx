@@ -3,6 +3,7 @@ import MapView, { Marker, Circle, type MapPressEvent } from 'react-native-maps'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useTranslation } from 'react-i18next'
 import { Text } from 'react-native'
+import { DARK_MAP_STYLE } from './map/darkMapStyle'
 import { mapAvailable } from './map/mapAvailable'
 import type { StayMapHandle, StayMapProps } from './StayMap.types'
 
@@ -17,6 +18,7 @@ const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, 
   return (
     <MapView
       userInterfaceStyle={theme}
+      customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : []}
       style={{ flex: 1 }}
       ref={mapRef}
       initialRegion={{

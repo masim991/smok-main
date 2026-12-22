@@ -287,7 +287,7 @@ describe('goal and import behaviour (characterization)', () => {
     mocks.remoteGoals = both.map(g => ({ id: g.id, user_id: 'acc', type: g.type, target: g.target, start_date: g.startDate, status: g.status, current_value: g.currentValue, title: g.title, description: g.description, difficulty: g.difficulty, icon: g.icon, completed_at: null }));
     await mountAccount([], both);
     expect(model.syncError).toBeNull();
-    await act(async () => { await model.updateGoalProgress('a', 2); });
+    await act(async () => { await model.updateGoal('a', { currentValue: 2 }); });
     await act(async () => { await model.completeGoal('a'); });
     await act(async () => { await model.removeGoal('b'); });
     expect(mocks.writes).toEqual([

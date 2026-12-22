@@ -6,6 +6,8 @@ export type PendingMutation<T extends { id: string }> = {
   value?: T
   // Recomputed by the app, not edited by the user: it may update the account's copy but never recreate a deleted one.
   derived?: boolean
+  // The record before the first unsent edit. While the account still holds it, sending the edit overwrites nobody.
+  base?: T
 }
 
 export function accountDataKey(userId: string): string {
@@ -20,7 +22,9 @@ export const conflictKey = (item: { table: SyncTable; id: string }) => `${item.t
 export function queueMutation<T extends { id: string }>(pending: PendingMutation<T>[], mutation: PendingMutation<T>) {
   const earlier = pending.find(item => item.table === mutation.table && item.id === mutation.id)
   // An unsent edit (or a new goal) still has to be sent in full.
-  const next = mutation.derived && earlier && !earlier.derived ? { ...mutation, derived: undefined } : mutation
+  const next = earlier
+    ? { ...mutation, base: earlier.base, derived: mutation.derived && earlier.derived }
+    : mutation
   return [...pending.filter(item => item !== earlier), next]
 }
 
@@ -67,7 +71,11 @@ export function reconcileRemote<T extends { id: string }>(
       continue
     }
     records.push(item)
-    if (!sameRecord(item, server)) { if (!mayDiffer(item, server, !!operation?.derived)) conflicts.push(item.id) }
+    if (!sameRecord(item, server)) {
+      const base = unsettled.has(`${table}:${item.id}`) ? undefined : operation?.base
+      const untouched = !!base && (sameRecord(base, server) || mayDiffer(base, server, false))
+      if (!untouched && !mayDiffer(item, server, !!operation?.derived)) conflicts.push(item.id)
+    }
     else if (operation?.kind === 'upsert') acknowledged.push(item.id)
     remoteById.delete(item.id)
   }
