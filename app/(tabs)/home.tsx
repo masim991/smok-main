@@ -41,7 +41,6 @@ export default function Home() {
   const goal = getActiveGoals()[0];
   const progress = goal ? getGoalProgress(goal) : null;
 
-  const todayText = today > 0 ? t('home.today', { count: today }) : t('home.todayZero');
   const weekText = t('home.week', { count: week });
   const manual = !!goal && isManualOnlyGoal(goal);
   const limit = goal ? dailyLimitUsage(goal, entries, new Date()) : null;
@@ -59,9 +58,9 @@ export default function Home() {
       <ScrollView contentContainerStyle={styles.content}>
         <DetectionReview />
         <Card title={t('home.todayTitle')}>
-          <View accessible accessibilityLabel={todayText} style={styles.today}>
+          <View accessible accessibilityLabel={`${today} ${t('home.unit', { count: today })}`} style={styles.today}>
             <Text style={[styles.hero, { color: colors.text }]}>{today}</Text>
-            <Text style={[styles.unit, { color: colors.textSecondary }]}>{t('home.unit')}</Text>
+            <Text style={[styles.unit, { color: colors.textSecondary }]}>{t('home.unit', { count: today })}</Text>
           </View>
           {today === 0 ? <Text style={[body, { color: colors.text }]}>{t('home.todayZero')}</Text> : null}
           <View style={styles.actions}>
@@ -69,7 +68,7 @@ export default function Home() {
               <Button label={t('home.quickLog')} icon={<Plus size={20} color={colors.onPrimary} />} loading={quick.busy} onPress={() => { void quick.log(); }} />
             </View>
             <View style={styles.action}>
-              <Button label={t('home.details')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/log', params: { add: '1' } } as any)} />
+              <Button label={t('home.details')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/log', params: { add: String(Date.now()) } } as any)} />
             </View>
           </View>
         </Card>
@@ -79,7 +78,7 @@ export default function Home() {
         ) : null}
         {goal ? (
           <Card title={goal.title} onPress={() => go('/(tabs)/goals')} accessibilityLabel={`${goal.title}. ${goalText}. ${t('tabs.goals')}`}>
-            {percent === null ? null : <ProgressBar percent={percent} label={goal.title} text={goalText} />}
+            {percent === null ? null : <ProgressBar percent={percent} />}
             <Text style={body}>{goalText}</Text>
           </Card>
         ) : (

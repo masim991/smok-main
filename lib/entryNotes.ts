@@ -1,0 +1,26 @@
+// Entry notes hold trigger tags as "[trg] e=stress;c=after lunch;p=office", detection markers, or older free text.
+export type TagKind = 'emotion' | 'context' | 'place'
+export type EntryTag = { kind: TagKind; value: string }
+const KINDS: Record<string, TagKind> = { e: 'emotion', c: 'context', p: 'place' }
+
+export function formatTags(tags: Record<TagKind, string>): string | undefined {
+  const parts = Object.entries(KINDS).flatMap(([key, kind]) => tags[kind].trim() ? [`${key}=${tags[kind].trim()}`] : [])
+  return parts.length ? `[trg] ${parts.join(';')}` : undefined
+}
+
+// Used by both the entry list and the statistics, so they always agree.
+// Splits only before a known key, so ";" and "=" inside what the user typed stay in the value.
+export function parseTags(notes?: string | null): EntryTag[] {
+  const body = notes?.match(/\[trg\]\s*([^]+)$/)?.[1]
+  if (!body) return []
+  return body.split(/;(?=\s*[ecp]=)/).flatMap(part => {
+    const [, key, value] = part.match(/^\s*([ecp])=([^]*)$/) ?? []
+    return key && value.trim() ? [{ kind: KINDS[key], value: value.trim() }] : []
+  })
+}
+
+export function describeNote(notes?: string | null) {
+  const text = (notes ?? '').replace(/\[trg\][^]*$/, '').trim()
+  const source = /^\[#geo(fence)?\]/.test(text) ? 'location' as const : text.startsWith('[#audio]') ? 'audio' as const : null
+  return { tags: parseTags(notes), source, text: source ? '' : text }
+}

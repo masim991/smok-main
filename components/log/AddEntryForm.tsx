@@ -1,229 +1,109 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert } from 'react-native';
-import { Plus, Minus, X } from 'lucide-react-native';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
+import { Button } from '@/components/ui/Button';
+import { Stepper } from '@/components/ui/Stepper';
+import { notify } from '@/components/ui/dialogs';
+import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
+import { formatTags, type TagKind } from '@/lib/entryNotes';
 import { supabase } from '@/lib/supabase';
+
+const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
+const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
 
 export function AddEntryForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { colors } = useTheme();
   const { addEntry } = useData();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [smokeCount, setSmokeCount] = useState('1');
-  const [emotion, setEmotion] = useState('');
-  const [contextText, setContextText] = useState('');
-  const [place, setPlace] = useState('');
+  const [count, setCount] = useState(1);
+  const [tags, setTags] = useState(EMPTY);
+  const [saving, setSaving] = useState(false);
+  // State lags a render behind; the ref stops a second tap that lands before it.
+  const lock = useRef(false);
 
-  const handleAddSmoke = async () => {
-    const count = parseInt(smokeCount, 10);
-    if (isNaN(count) || count <= 0) {
-      Alert.alert(t('log.invalidCountTitle'), t('log.invalidCountBody'));
-      return;
-    }
-    
+  const submit = async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
     try {
-      const tagParts: string[] = [];
-      if (emotion.trim()) tagParts.push(`e=${emotion.trim()}`);
-      if (contextText.trim()) tagParts.push(`c=${contextText.trim()}`);
-      if (place.trim()) tagParts.push(`p=${place.trim()}`);
-      const noteTag = tagParts.length > 0 ? `[trg] ${tagParts.join(';')}` : undefined;
+      await addEntry(count, formatTags(tags));
 
-      await addEntry(count, noteTag);
-
-      // Try to upsert trigger record to Supabase (safe fallback)
-      if ((emotion || contextText || place) && user) {
-        try {
-          const { error: triggerError } = await supabase.from('triggers').insert({
-            user_id: user.id,
-            date: new Date().toISOString(),
-            emotion: emotion || null,
-            context: contextText || null,
-            place: place || null,
-          });
-          if (triggerError) throw triggerError;
-        } catch (e) {
-          Alert.alert(t('common.error'), `${t('sync.triggerFailed')} ${e instanceof Error ? e.message : String(e)}`);
-        }
+      // The entry is already saved; the triggers row is a best-effort copy.
+      if (user && Object.values(tags).some(Boolean)) {
+        const { error } = await supabase.from('triggers').insert({
+          user_id: user.id,
+          date: new Date().toISOString(),
+          emotion: tags.emotion || null,
+          context: tags.context || null,
+          place: tags.place || null,
+        }).then(result => result, (error: Error) => ({ error }));
+        if (error) notify(t('common.error'), `${t('sync.triggerFailed')} ${error.message}`);
       }
 
-      setSmokeCount('1');
-      setEmotion('');
-      setContextText('');
-      setPlace('');
+      setCount(1);
+      setTags(EMPTY);
       onClose();
-    } catch (error) {
-      Alert.alert(t('common.error'), t('log.addError'));
+    } catch {
+      notify(t('common.error'), t('log.addError'));
+    } finally {
+      lock.current = false;
+      setSaving(false);
     }
   };
 
-  const styles = StyleSheet.create({
-    modalOverlay: {
-      flex: 1,
-      justifyContent: 'center',
-      backgroundColor: 'rgba(0,0,0,0.5)',
-      padding: 20,
-    },
-    modalContent: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: 24,
-    },
-    modalHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 20,
-    },
-    modalTitle: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    inputContainer: {
-      marginBottom: 20,
-    },
-    inputLabel: {
-      color: colors.text,
-      marginBottom: 8,
-      fontSize: 16,
-    },
-    input: {
-      backgroundColor: colors.background,
-      borderRadius: 8,
-      padding: 12,
-      color: colors.text,
-      fontSize: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    button: {
-      backgroundColor: colors.primary,
-      borderRadius: 8,
-      padding: 16,
-      alignItems: 'center',
-      marginTop: 8,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-  });
+  const label = { color: colors.text, fontSize: fontSize.bodyLarge };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {t('log.addButton')}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.text }]}>{t('log.addButton')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.close}>
               <X size={24} color={colors.text} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>
-              {t('log.howMany')}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <TouchableOpacity 
-                style={{ 
-                  padding: 12, 
-                  backgroundColor: colors.background, 
-                  borderTopLeftRadius: 8, 
-                  borderBottomLeftRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-                onPress={() => setSmokeCount(prev => Math.max(1, parseInt(prev) - 1).toString())}
-              >
-                <Minus size={20} color={colors.text} />
-              </TouchableOpacity>
-              <TextInput
-                style={[styles.input, { textAlign: 'center', borderLeftWidth: 0, borderRightWidth: 0, borderRadius: 0 }]}
-                value={smokeCount}
-                onChangeText={setSmokeCount}
-                keyboardType="numeric"
-                selectTextOnFocus
-              />
-              <TouchableOpacity 
-                style={{ 
-                  padding: 12, 
-                  backgroundColor: colors.background, 
-                  borderTopRightRadius: 8, 
-                  borderBottomRightRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-                onPress={() => setSmokeCount(prev => (parseInt(prev) + 1).toString())}
-              >
-                <Plus size={20} color={colors.text} />
-              </TouchableOpacity>
+          {/* Taps on the button must work while the keyboard is open. */}
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+            <View style={styles.countRow}>
+              <Text style={[label, styles.countLabel]}>{t('log.howMany')}</Text>
+              <Stepper label={t('log.howMany')} value={count} min={1} max={99} onChange={setCount} />
             </View>
-          </View>
-          
-          {/* Trigger inputs (optional) inside modal */}
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('triggers.emotion')}</Text>
-            <TextInput
-              style={styles.input}
-              value={emotion}
-              onChangeText={setEmotion}
-              placeholder={t('triggers.emotionPh')}
-              placeholderTextColor={colors.textSecondary}
-            />
-          </View>
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('triggers.context')}</Text>
-            <TextInput
-              style={styles.input}
-              value={contextText}
-              onChangeText={setContextText}
-              placeholder={t('triggers.contextPh')}
-              placeholderTextColor={colors.textSecondary}
-            />
-          </View>
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('triggers.place')}</Text>
-            <TextInput
-              style={styles.input}
-              value={place}
-              onChangeText={setPlace}
-              placeholder={t('triggers.placePh')}
-              placeholderTextColor={colors.textSecondary}
-            />
-          </View>
-
-          <TouchableOpacity 
-            style={[
-              styles.button, 
-              { 
-                backgroundColor: colors.primary,
-                borderWidth: 0,
-                borderColor: 'transparent'
-              }
-            ]}
-            onPress={handleAddSmoke}
-          >
-            <Text style={[
-              styles.buttonText,
-              { color: colors.onPrimary }
-            ]}>
-              {t('log.logEntry')}
-            </Text>
-          </TouchableOpacity>
+            {FIELDS.map(([kind, placeholder]) => (
+              <View key={kind} style={styles.field}>
+                <Text style={label}>{t(`triggers.${kind}`)}</Text>
+                <TextInput
+                  accessibilityLabel={t(`triggers.${kind}`)}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+                  value={tags[kind]}
+                  onChangeText={value => setTags(prev => ({ ...prev, [kind]: value }))}
+                  placeholder={t(placeholder)}
+                  placeholderTextColor={colors.textSecondary}
+                />
+              </View>
+            ))}
+            <Button label={t('log.logEntry')} loading={saving} onPress={() => { void submit(); }} />
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', padding: space.lg },
+  sheet: { borderRadius: radius.lg, maxHeight: '90%' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingTop: space.lg, paddingLeft: space.xl, paddingRight: space.md },
+  title: { flex: 1, fontSize: fontSize.title, fontWeight: '600' },
+  close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  form: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
+  countRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  countLabel: { flexShrink: 1 },
+  field: { gap: space.sm },
+  input: { minHeight: minTouch, borderRadius: radius.sm, borderWidth: 1, padding: space.md, fontSize: fontSize.bodyLarge },
+});

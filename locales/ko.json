@@ -81,6 +81,11 @@
     "statusNotifiedNo": "알림발송: 아니오"
   },
   "log": {
+    "selectedDay": "선택됨",
+    "source": {
+      "location": "위치 감지로 남긴 기록",
+      "audio": "소리 감지로 남긴 기록"
+    },
     "legend": {
       "light": "적음 (1-3개비)",
       "heavy": "많음 (4개비 이상)"
@@ -89,8 +94,6 @@
     "noFailures": "오늘은 아직 흡연 기록이 없어요",
     "deleteEntry": "{{count}}개비 기록 삭제",
     "loggedToday": "오늘 {{count}}개비를 기록했습니다",
-    "invalidCountTitle": "잘못된 입력",
-    "invalidCountBody": "올바른 숫자를 입력해주세요.",
     "addError": "기록 추가에 실패했습니다.",
     "removeError": "기록 삭제에 실패했습니다.",
     "noEntries": "이 날짜의 기록이 없습니다. + 버튼을 눌러 흡연량을 기록하세요.",
@@ -441,9 +444,9 @@
   },
   "home": {
     "todayTitle": "오늘",
-    "today": "오늘 기록 {{count}}개비",
     "todayZero": "오늘은 아직 흡연 기록이 없어요",
-    "unit": "개비",
+    "unit_one": "개비",
+    "unit_other": "개비",
     "quickLog": "1개비 기록",
     "details": "자세히 기록",
     "logged": "1개비를 기록했어요",

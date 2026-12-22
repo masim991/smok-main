@@ -1,3 +1,4 @@
+import { parseTags } from './entryNotes'
 import { dailyCounts, localDayKey, type DatedEntry } from './recordMetrics'
 
 const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -69,13 +70,8 @@ export function historyReports(entries: readonly ReportEntry[]) {
       weekdays[date.getDay()] += entry.count
       hours[date.getHours()] += entry.count
     }
-    const match = entry.notes?.match(/\[trg\]\s*([^]+)$/)
-    if (!match) continue
-    for (const part of match[1].split(';')) {
-      const [kind, rawValue] = part.trim().split('=')
-      const value = rawValue?.trim()
-      const bucket = kind === 'e' ? counters.emotion : kind === 'c' ? counters.context : kind === 'p' ? counters.place : null
-      if (bucket && value) bucket.set(value, (bucket.get(value) ?? 0) + entry.count)
+    for (const { kind, value } of parseTags(entry.notes)) {
+      counters[kind].set(value, (counters[kind].get(value) ?? 0) + entry.count)
     }
   }
   const top = (bucket: Map<string, number>) => [...bucket.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)

@@ -1,23 +1,39 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { X } from 'lucide-react-native';
-import { Calendar as RNCalendar, DateObject } from 'react-native-calendars';
+import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-calendars';
 import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
 import { AddEntryForm } from '@/components/log/AddEntryForm';
+import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { describeNote } from '@/lib/entryNotes';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
+
+// The calendar ships English names only; they are shown and read out for every day.
+const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const KO_MONTHS = Array.from({ length: 12 }, (_, i) => `${i + 1}월`);
+LocaleConfig.locales.ko = {
+  monthNames: KO_MONTHS,
+  monthNamesShort: KO_MONTHS,
+  dayNames: KO_DAYS.map(d => `${d}요일`),
+  dayNamesShort: KO_DAYS,
+  today: '오늘',
+  formatAccessibilityLabel: "yyyy'년' MMMM d'일' dddd",
+};
 
 export default function LogTab() {
   const { colors, theme } = useTheme();
   const { entries, removeEntry } = useData();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const calendarLocale = i18n.language.startsWith('ko') ? 'ko' : '';
+  LocaleConfig.defaultLocale = calendarLocale;
   const [selectedDate, setSelectedDate] = useState<string>(localDayKey(new Date()));
   const [showAddModal, setShowAddModal] = useState(false);
   const { add } = useLocalSearchParams<{ add?: string }>();
-  // Home opens the form with ?add=1. Clear it at once, or every later visit to this tab opens the form again.
+  // Home opens the form with ?add=<tap time>, new on every tap. Clearing it keeps a web reload from opening the form again.
   useEffect(() => {
     if (!add) return;
     setShowAddModal(true);
@@ -55,6 +71,7 @@ export default function LogTab() {
       
       marks[date] = {
         selected: true,
+        accessibilityLabel: t('log.cigarettesCount', { count }),
         selectedColor: markedColor,
         customStyles: {
           container: {
@@ -73,6 +90,7 @@ export default function LogTab() {
       marks[selectedDate] = {
         ...marks[selectedDate],
         selected: true,
+        accessibilityLabel: [t('log.cigarettesCount', { count: entriesByDate.get(selectedDate) ?? 0 }), t('log.selectedDay')].join(', '),
         selectedColor: colors.primary,
         customStyles: {
           ...marks[selectedDate]?.customStyles,
@@ -90,7 +108,7 @@ export default function LogTab() {
     }
     
     return marks;
-  }, [entries, selectedDate, theme, colors]);
+  }, [entries, selectedDate, colors, t]);
 
   // Get entries for selected date
   const selectedDateEntries = useMemo(() => {
@@ -98,11 +116,20 @@ export default function LogTab() {
     return entriesOnDay(entries, new Date(`${selectedDate}T12:00:00`));
   }, [entries, selectedDate]);
 
+  const entryTime = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const noteLines = (notes?: string) => {
+    const { tags, source, text } = describeNote(notes);
+    return [
+      source ? t(`log.source.${source}`) : text,
+      tags.map(tag => `${t(`triggers.${tag.kind}`)}: ${tag.value}`).join(' · '),
+    ].filter(Boolean);
+  };
+
   const handleRemoveEntry = async (id: string) => {
     try {
       await removeEntry(id);
     } catch (error) {
-      Alert.alert(t('common.error'), t('log.removeError'));
+      notify(t('common.error'), t('log.removeError'));
     }
   };
 
@@ -143,10 +170,9 @@ export default function LogTab() {
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    entryText: {
-      color: colors.text,
-      fontSize: 16,
-    },
+    entryBody: { flex: 1, gap: 4, marginRight: 12 },
+    entryText: { color: colors.text, fontSize: 16 },
+    entryDetail: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
     button: {
       backgroundColor: colors.primary,
       borderRadius: 8,
@@ -175,7 +201,8 @@ export default function LogTab() {
       >
         <View style={styles.calendarContainer}>
           <RNCalendar
-            key={`calendar-${theme}`}
+            key={`calendar-${theme}-${calendarLocale}`}
+            monthFormat={calendarLocale === 'ko' ? "yyyy'년' MMMM" : 'MMMM yyyy'}
             onDayPress={(day: DateObject) => setSelectedDate(day.dateString)}
             markedDates={markedDates}
             theme={{
@@ -229,14 +256,16 @@ export default function LogTab() {
           ) : (
             selectedDateEntries.map(entry => (
               <View key={entry.id} style={styles.entryItem}>
-                <Text style={styles.entryText}>
-                  {t('log.cigarettesCount', { count: entry.count })}
-                  {entry.notes && `: ${entry.notes}`}
-                </Text>
+                <View style={styles.entryBody}>
+                  <Text style={styles.entryText}>
+                    {t('log.cigarettesCount', { count: entry.count })} · {entryTime(entry.date)}
+                  </Text>
+                  {noteLines(entry.notes).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
+                </View>
                 <TouchableOpacity 
                   onPress={() => handleRemoveEntry(entry.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={t('log.deleteEntry', { count: entry.count })}
+                  accessibilityLabel={`${entryTime(entry.date)} ${t('log.deleteEntry', { count: entry.count })}`}
                   style={{
                     minWidth: 44,
                     minHeight: 44,
