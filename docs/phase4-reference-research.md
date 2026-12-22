@@ -112,6 +112,17 @@
 
 의료기기(DTx) 수준의 치료 주장, CO 센서 연동, 코치 채팅은 규제·운영 부담이 커서 이번 범위에서 제외할 것을 제안합니다.
 
+## 4-1. D5 화면 개편에 쓴 디자인 레퍼런스 (2026-12)
+
+원칙만 참고했고 다른 앱의 화면은 복제하지 않았습니다. 파란 브랜드 색과 토큰은 그대로입니다.
+
+| 원칙 | 출처 | 적용한 곳 |
+| --- | --- | --- |
+| 그래프의 핵심을 글로 먼저 말하고, 데이터를 가장 눈에 띄게, 색에만 의존하지 않게 합니다. | [Apple HIG Charts](https://developer.apple.com/design/human-interface-guidelines/charts) | 통계: 요약 문장, 막대 위 숫자, 그래프 전체를 읽는 접근성 레이블, 추세의 아이콘+글자 |
+| 한 화면은 한 가지 일을 하고, 불필요한 터치를 없앱니다. | [토스 단순함](https://toss.im/tossfeed/article/importance-simplicity) | 홈: 오늘 숫자와 "1개비 기록" 한 번 누르기 |
+| 빽빽한 대시보드는 부담이 됩니다. | [ScreensDesign Kwit](https://screensdesign.com/showcase/quit-smoking-for-good-kwit) | 홈 카드 3개 유지, 통계의 중복 추세 카드 삭제 |
+| 기록 누락이 많습니다(56% 이상의 날). | Q Sense (아래 출처) | 한 번 누르기 기록과 되돌리기, 기록 없음을 "금연 성공"으로 칭찬하지 않기 |
+
 ## 5. find-skills로 찾은 추천 스킬 (미설치)
 
 `npx skills find` 결과 중 공식 또는 설치가 많은 것만 골랐습니다. 설치는 따로 승인을 받은 뒤 진행합니다.
