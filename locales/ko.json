@@ -28,6 +28,7 @@
     "error": "오류",
     "cancel": "취소",
     "save": "저장",
+    "close": "닫기",
     "decrease": "{{label}} 줄이기",
     "increase": "{{label}} 늘리기"
   },
@@ -130,11 +131,11 @@
     "deleteConfirm": "이 흡연구역을 정말 삭제하시겠습니까?"
   },
   "history": {
-    "title": "📊 통계",
+    "title": "통계",
     "subtitle": "시간에 따른 진행 상황을 확인하세요.",
     "progressOverview": "진행 상황 개요",
-    "weekly": "📊 주간",
-    "monthly": "📈 월간",
+    "weekly": "주간",
+    "monthly": "월간",
     "stats": {
       "total": "총계",
       "avgPerDay": "일평균",
@@ -179,7 +180,7 @@
       "hard": "어려움",
       "extreme": "매우 어려움"
     },
-    "title": "🎯 목표",
+    "title": "목표",
     "manualOnly": "이전 버전 목표: 자동 진행률을 계산할 정보가 없어 직접 완료할 수 있습니다.",
     "motivation": {
       "startJourney": "금연 여정을 시작할 준비가 되셨나요? 첫 목표를 설정하세요!",
@@ -193,7 +194,7 @@
       "failedBody": "목표 추가에 실패했습니다. 다시 시도해주세요."
     },
     "status": {
-      "active": "🔥 진행 중"
+      "active": "진행 중"
     },
     "completed": "완료",
     "empty": {
@@ -220,7 +221,7 @@
       "limit": "제한"
     },
     "select": {
-      "title": "🎯 목표 선택",
+      "title": "목표 선택",
       "subtitle": "금연 여정에 맞는 목표를 선택하세요."
     },
     "templates": {
@@ -266,7 +267,7 @@
       "display": "화면",
       "manage": "계정 관리"
     },
-    "title": "⚙️ 설정",
+    "title": "설정",
     "subtitle": "앱 사용 방식을 조정하세요.",
     "appearance": "모양",
     "theme": "테마",

@@ -38,7 +38,7 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
 }
 
 const styles = StyleSheet.create({
-  segments: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.sm, padding: 2, gap: 2 },
-  segment: { flex: 1, minHeight: minTouch, borderRadius: radius.sm - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
+  segments: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.md, padding: space.xs, gap: space.xs },
+  segment: { flex: 1, minHeight: minTouch, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
   label: { fontSize: fontSize.body, textAlign: 'center' },
 })

@@ -5,23 +5,6 @@ export const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  tabsContainer: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 4,
-    marginTop: 10,
-    marginHorizontal: 16,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   goalCard: {
     borderRadius: 16,
     padding: 20,
@@ -134,7 +117,6 @@ export const styles = StyleSheet.create({
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 4,
   },
   modalContainer: {
     flex: 1,
@@ -243,22 +225,17 @@ export const styles = StyleSheet.create({
   },
   // Enhanced Goal Selection Styles
   goalSelectionContainer: {
-    position: 'absolute',
-    top: '20%',
-    left: 16,
-    right: 16,
+    flex: 1,
+    margin: 16,
     borderRadius: 16,
     padding: 20,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 12,
     elevation: 8,
-    maxHeight: '65%',
-    zIndex: 1000,
   },
   goalGridScrollView: {
-    maxHeight: 300,
+    flex: 1,
     marginVertical: 16,
-    flex: 0,
   },
   goalSelectionHeader: {
     flexDirection: 'row',
@@ -272,9 +249,6 @@ export const styles = StyleSheet.create({
   },
   goalSelectionSubtitle: {
     fontSize: 14,
-    marginBottom: 20,
-    textAlign: 'center',
-    fontStyle: 'italic',
   },
   closeButton: {
     width: 44,

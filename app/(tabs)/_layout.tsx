@@ -28,7 +28,8 @@ export default function TabLayout() {
   if (gate === 'login') return <Redirect href={{ pathname: '/auth/login' } as any} />;
 
   return (
-    <>
+    // One top inset for the banner and every screen header below it.
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.surface }}>
     <SyncBanner />
     <Tabs
       screenOptions={{
@@ -121,6 +122,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
-    </>
+    </View>
   );
 }

@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/ThemeContext'
 import SmokingZonesMap from '@/components/map/SmokingZonesMap'
 import { StaySettingsCard } from '@/components/place/StaySettingsCard'
 import { Banner } from '@/components/ui/Banner'
+import { ScreenHeader } from '@/components/ui/ScreenHeader'
 import { Segmented } from '@/components/ui/Segmented'
-import { fontSize, space } from '@/components/ui/tokens'
+import { space } from '@/components/ui/tokens'
 
 type Segment = 'zones' | 'stay'
 
@@ -20,10 +21,9 @@ export default function Place() {
   ]
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('tabs.map')}</Text>
+      <ScreenHeader title={t('tabs.map')}>
         <Segmented value={segment} options={segments} onChange={setSegment} accessibilityLabel={t('tabs.map')} />
-      </View>
+      </ScreenHeader>
       {/* Only one segment is mounted, so the zones map and the stay map never watch location together. */}
       {segment === 'zones' ? (
         <SmokingZonesMap />
@@ -38,7 +38,5 @@ export default function Place() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingTop: 60, paddingHorizontal: space.xl, paddingBottom: space.md, gap: space.md },
-  title: { fontSize: fontSize.display, fontWeight: '700' },
   stay: { padding: space.lg, paddingBottom: space.xxl },
 })

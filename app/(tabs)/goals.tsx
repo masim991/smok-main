@@ -12,6 +12,7 @@ import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
 import { entriesOnDay } from '@/lib/recordMetrics';
 import { useTranslation } from 'react-i18next';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Segmented } from '@/components/ui/Segmented';
 import { styles } from '@/components/goals/goalStyles';
 import { GoalCard } from '@/components/goals/GoalCard';
 import { GoalSelection } from '@/components/goals/GoalSelection';
@@ -136,6 +137,8 @@ function GoalsTab() {
               }
             ]}
             onPress={openGoalSelection}
+            accessibilityRole="button"
+            accessibilityLabel={t('goals.buttons.chooseGoals')}
           >
             <Plus size={20} color={colors.onPrimary} />
           </TouchableOpacity>
@@ -155,42 +158,13 @@ function GoalsTab() {
         >
         {activeGoals.length > 0 || completedGoals.length > 0 ? (
           <>
-            <View style={[
-              styles.tabsContainer,
-              {
-                backgroundColor: colors.background + '20',
-                borderWidth: 0,
-                borderColor: 'transparent',
-              }
-            ]}>
-              <TouchableOpacity
-                style={[
-                  styles.tab,
-                  activeTab === 'active' && { backgroundColor: colors.primary }
-                ]}
-                onPress={() => setActiveTab('active')}
-              >
-                <Text style={[
-                  styles.tabText,
-                  { color: activeTab === 'active' ? colors.onPrimary : colors.text }
-                ]}>
-                  {t('goals.tabs.active')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.tab,
-                  activeTab === 'completed' && { backgroundColor: colors.primary }
-                ]}
-                onPress={() => setActiveTab('completed')}
-              >
-                <Text style={[
-                  styles.tabText,
-                  { color: activeTab === 'completed' ? colors.onPrimary : colors.text }
-                ]}>
-                  {t('goals.tabs.completed')}
-                </Text>
-              </TouchableOpacity>
+            <View style={{ marginHorizontal: 16, marginTop: 16 }}>
+              <Segmented
+                value={activeTab}
+                options={[{ value: 'active', label: t('goals.tabs.active') }, { value: 'completed', label: t('goals.tabs.completed') }]}
+                onChange={setActiveTab}
+                accessibilityLabel={t('goals.title')}
+              />
             </View>
             {renderGoals()}
           </>

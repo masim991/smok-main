@@ -14,6 +14,7 @@ import { dailyCounts, localDayKey, weekSummary } from '@/lib/recordMetrics'
 import { historyReports, historyStats, monthBuckets } from '@/lib/historyMetrics'
 import { BarChart, type BarData } from '@/components/history/BarChart'
 import { ScreenHeader } from '@/components/ui/ScreenHeader'
+import { Segmented } from '@/components/ui/Segmented'
 import { createHistoryStyles } from '@/components/history/historyStyles'
 import {
   ChevronDown,
@@ -95,49 +96,13 @@ export default function HistoryTab() {
 
           {isStatsExpanded && (
             <View style={styles.sectionContent}>
-              <View style={[styles.tabSelector, { backgroundColor: colors.background }]}>
-                <TouchableOpacity
-                  style={[
-                    styles.tabButton,
-                    {
-                      backgroundColor: activeTab === 'week' ? colors.primary : 'transparent',
-                      borderColor: activeTab === 'week' ? colors.primary : colors.border,
-                    }
-                  ]}
-                  onPress={() => setActiveTab('week')}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[
-                    styles.tabButtonText,
-                    {
-                      color: activeTab === 'week' ? colors.onPrimary : colors.text,
-                      fontWeight: activeTab === 'week' ? '700' : '500',
-                    }
-                  ]}>
-                    {t('history.weekly')}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.tabButton,
-                    {
-                      backgroundColor: activeTab === 'month' ? colors.primary : 'transparent',
-                      borderColor: activeTab === 'month' ? colors.primary : colors.border,
-                    }
-                  ]}
-                  onPress={() => setActiveTab('month')}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[
-                    styles.tabButtonText,
-                    {
-                      color: activeTab === 'month' ? colors.onPrimary : colors.text,
-                      fontWeight: activeTab === 'month' ? '700' : '500',
-                    }
-                  ]}>
-                    {t('history.monthly')}
-                  </Text>
-                </TouchableOpacity>
+              <View style={{ marginBottom: 16 }}>
+                <Segmented
+                  value={activeTab}
+                  options={[{ value: 'week', label: t('history.weekly') }, { value: 'month', label: t('history.monthly') }]}
+                  onChange={setActiveTab}
+                  accessibilityLabel={t('history.progressOverview')}
+                />
               </View>
 
               <View style={styles.statsContainer}>

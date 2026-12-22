@@ -83,6 +83,8 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
             </Text>
             <TouchableOpacity
               onPress={() => setShowGoalSelection(false)}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
               style={[styles.closeButton, { backgroundColor: colors.border }]}
             >
               <X size={20} color={colors.text} />

@@ -5,13 +5,14 @@ import { fontSize, space } from './tokens'
 
 type ScreenHeaderProps = { title: string; subtitle?: string; right?: React.ReactNode; children?: React.ReactNode }
 
+// The tab layout applies the top safe-area inset once, above the sync banner, so the header must not add it again.
 export function ScreenHeader({ title, subtitle, right, children }: ScreenHeaderProps) {
   const { colors } = useTheme()
   return (
     <View style={[styles.header, { backgroundColor: colors.surface }]}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+          <Text accessibilityRole="header" aria-level={1} style={[styles.title, { color: colors.text }]}>{title}</Text>
           {subtitle ? <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text> : null}
         </View>
         {right}
@@ -22,9 +23,9 @@ export function ScreenHeader({ title, subtitle, right, children }: ScreenHeaderP
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 60, paddingHorizontal: space.xl, paddingBottom: space.xl },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  text: { flex: 1 },
-  title: { fontSize: fontSize.display, fontWeight: '700', marginBottom: space.sm },
-  subtitle: { fontSize: fontSize.bodyLarge, lineHeight: 22, fontWeight: '500' },
+  header: { paddingTop: space.lg, paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.md },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+  text: { flex: 1, gap: space.xs },
+  title: { fontSize: fontSize.display, fontWeight: '700' },
+  subtitle: { fontSize: fontSize.body, lineHeight: 20 },
 })

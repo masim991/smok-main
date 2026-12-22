@@ -9,6 +9,7 @@ import { useData } from '@/components/contexts/DataContext';
 import { isManualOnlyGoal } from '@/lib/recordMetrics';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DetectionReview } from '@/components/home/DetectionReview';
 import { fontSize, space } from '@/components/ui/tokens';
@@ -44,10 +45,7 @@ export default function Home() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('tabs.home')}</Text>
-        <Text style={body}>{user?.nickname || user?.email || t('dashboard.guest')}</Text>
-      </View>
+      <ScreenHeader title={t('tabs.home')} subtitle={user?.nickname || user?.email || t('dashboard.guest')} />
       <ScrollView contentContainerStyle={styles.content}>
         <DetectionReview />
         <Card title={t('home.todayTitle')} onPress={() => go('/(tabs)/log')} accessibilityLabel={`${todayText}. ${t('tabs.log')}`}>
@@ -78,8 +76,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingTop: 60, paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.xs },
-  title: { fontSize: fontSize.display, fontWeight: '700' },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   value: { fontSize: fontSize.title, fontWeight: '700' },
 });
