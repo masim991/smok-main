@@ -405,6 +405,8 @@
     "reminderTitle": "🚭 Smoke-free reminder",
     "encouragementTitle": "💪 Don't give up!",
     "goalTitlePrefix": "🎯 Goal update: ",
+  "goalCompleted": "You completed your goal: {{title}}.",
+  "goalReached": "You reached your goal: {{title}}.",
     "progressTitle": "📊 Weekly check-in",
     "progressBody": "Take a look at this week's log.",
     "messagesFirm": [

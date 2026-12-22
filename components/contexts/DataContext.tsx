@@ -2,6 +2,7 @@
 
 import type * as React from "react"
 import { createContext, useContext, useEffect, type ReactNode, useCallback } from "react"
+import i18n from "i18next"
 import { type IStorage } from "@/components/services/storage/Storage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
 import { entriesOnDay, weekSummary, monthTrend, goalProgress } from "@/lib/recordMetrics"
@@ -121,8 +122,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       // Send congratulatory notification
       if (goal) {
         await notificationService.scheduleGoalReminder(
-          goal.title || 'Goal',
-          `🎉 Congratulations! You've completed your goal: ${goal.title}!`
+          goal.title || i18n.t('tabs.goals'),
+          i18n.t('notifications.goalCompleted', { title: goal.title })
         )
       }
     } catch (error) {
@@ -259,8 +260,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       }, () => changed.map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal })))
       for (const goal of completed) {
         notificationService.scheduleGoalReminder(
-          goal.title || 'Goal',
-          `🎉 Amazing! You've reached your goal: ${goal.title}!`
+          goal.title || i18n.t('tabs.goals'),
+          i18n.t('notifications.goalReached', { title: goal.title })
         ).catch(console.error)
       }
     } catch (error) {

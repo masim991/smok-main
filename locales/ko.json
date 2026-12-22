@@ -418,6 +418,8 @@
   "reminderTitle": "🚭 금연 여정 알림",
   "encouragementTitle": "💪 포기하지 마세요!",
   "goalTitlePrefix": "🎯 목표 업데이트: ",
+  "goalCompleted": "'{{title}}' 목표를 완료했어요.",
+  "goalReached": "'{{title}}' 목표에 도달했어요.",
   "progressTitle": "📊 주간 돌아보기",
   "progressBody": "이번 주 기록을 확인해 보세요.",
   "messagesFirm": [
