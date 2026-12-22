@@ -1,46 +1,36 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert, Switch, Platform, Pressable } from 'react-native';
-import { Mic, Watch, Map as MapIcon } from 'lucide-react-native';
+import { View, Text, Platform, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useData } from '@/components/contexts/DataContext';
-import { notificationService } from '@/components/services/notifications/LocalNotifications';
-import { startWearableDetection, stopWearableDetection } from '@/components/services/detection/WearableDetection';
-import { startAudioDetection, stopAudioDetection } from '@/components/services/detection/AudioDetection';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Banner } from '@/components/ui/Banner';
+import { Segmented } from '@/components/ui/Segmented';
 import { Stepper } from '@/components/ui/Stepper';
 import type { DetectionMode } from '@/lib/detectionCandidates';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
-// Stay dwell, detected-stay handling, wearable and audio detection. Moved verbatim from the settings screen.
+// Stay alerts and what happens to a detected stay.
 export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const {
     detectionMode,
     setDetectionMode,
-    wearableDetectionEnabled,
-    setWearableDetectionEnabled,
-    audioDetectionEnabled,
-    setAudioDetectionEnabled,
     stayMinutes,
     setStayMinutes,
     stayNotificationMode,
     setStayNotificationMode,
   } = useSettings();
-  const { addEntry } = useData();
   return (
     <>
         {/* 흡연 구역 체류 설정 */}
         <SettingsSection
           title={t('settings.geofence.dwellTitle')}
-          icon={<MapIcon size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
+              <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>{t('settings.geofence.dwell.minutesLabel')}</Text>
                 <Text style={styles.settingDescription}>{t('settings.geofence.dwell.minutesDesc')}</Text>
               </View>
@@ -55,37 +45,22 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
             </View>
           </View>
           <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.geofence.dwell.notifModeLabel')}</Text>
-                <Text style={styles.settingDescription}>{t('settings.geofence.desc')}</Text>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <TouchableOpacity
-                style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: stayNotificationMode === 'once' ? colors.primary : colors.background, flex: 1 }]}
-                onPress={() => setStayNotificationMode('once')}
-              >
-                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'once' ? colors.onPrimary : colors.text }]}>{t('settings.geofence.dwell.once')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: stayNotificationMode === 'every_block' ? colors.primary : colors.background, flex: 1 }]}
-                onPress={() => setStayNotificationMode('every_block')}
-              >
-                <Text style={[styles.notificationTypeText, { color: stayNotificationMode === 'every_block' ? colors.onPrimary : colors.text }]}>{t('settings.geofence.dwell.everyBlock')}</Text>
-              </TouchableOpacity>
-            </View>
+            <Text style={styles.settingLabel}>{t('settings.geofence.dwell.notifModeLabel')}</Text>
+            <Segmented
+              value={stayNotificationMode}
+              options={[{ value: 'once', label: t('settings.geofence.dwell.once') }, { value: 'every_block', label: t('settings.geofence.dwell.everyBlock', { count: stayMinutes || 2 }) }]}
+              onChange={setStayNotificationMode}
+              accessibilityLabel={t('settings.geofence.dwell.notifModeLabel')}
+            />
           </View>
         </SettingsSection>
 
         {/* 흡연 구역 자동 기록 */}
         <SettingsSection
-          title={t('settings.geofence.title')}
-          icon={<MapIcon size={20} color={colors.primary} />}
+          title={t('settings.detection.title')}
         >
           {Platform.OS === 'web' ? <Banner tone="info" message={t('place.stayWebOnly')} /> : null}
           <View style={styles.settingCard} accessibilityRole="radiogroup" accessibilityLabel={t('settings.detection.title')}>
-            <Text style={styles.settingLabel}>{t('settings.detection.title')}</Text>
             {(['off', 'confirm', 'auto'] as DetectionMode[]).map(mode => {
               const checked = detectionMode === mode;
               const disabled = Platform.OS === 'web';
@@ -112,84 +87,6 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
                 </Pressable>
               );
             })}
-          </View>
-        </SettingsSection>
-
-        {/* 웨어러블 감지 */}
-        <SettingsSection
-          title={t('settings.wearable.title')}
-          icon={<Watch size={20} color={colors.primary} />}
-        >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.wearable.enable')}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.wearable.desc')}
-                </Text>
-              </View>
-              <Switch
-                value={wearableDetectionEnabled}
-                onValueChange={async (v) => {
-                  await setWearableDetectionEnabled(v);
-                  if (v) {
-                    const ok = await startWearableDetection(async () => {
-                      try {
-                        await addEntry(1, '[#wearable] motion+SpO2');
-                        await notificationService.scheduleEncouragementNotification('', 0);
-                      } catch {}
-                    });
-                    if (!ok) {
-                      Alert.alert(t('common.error'), t('settings.wearable.unavailable'));
-                      await setWearableDetectionEnabled(false);
-                    }
-                  } else {
-                    await stopWearableDetection();
-                  }
-                }}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          </View>
-        </SettingsSection>
-
-        {/* 오디오 감지 */}
-        <SettingsSection
-          title={t('settings.audio.title')}
-          icon={<Mic size={20} color={colors.primary} />}
-        >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.audio.enable')}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.audio.desc')}
-                </Text>
-              </View>
-              <Switch
-                value={audioDetectionEnabled}
-                onValueChange={async (v) => {
-                  await setAudioDetectionEnabled(v);
-                  if (v) {
-                    const ok = await startAudioDetection(async () => {
-                      try {
-                        await addEntry(1, '[#audio] lighter/smoke sound');
-                        await notificationService.scheduleEncouragementNotification('', 0);
-                      } catch {}
-                    });
-                    if (!ok) {
-                      Alert.alert(t('common.error'), t('settings.audio.unavailable'));
-                      await setAudioDetectionEnabled(false);
-                    }
-                  } else {
-                    await stopAudioDetection();
-                  }
-                }}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
           </View>
         </SettingsSection>
     </>

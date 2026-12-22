@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
-import { LogOut, RefreshCw, User } from 'lucide-react-native';
+import { View, Text, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -13,26 +12,23 @@ import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Sync status and profile. Moved verbatim from the settings screen.
 export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
-  const { colors } = useTheme();
   const { t } = useTranslation();
   const { user, updateNickname } = useAuth();
   const { syncError, retrySync, legacyDataAvailable, importLegacyData } = useData();
   return (
     <>
         {(syncError || legacyDataAvailable) && (
-          <SettingsSection title={t('sync.title')} icon={<RefreshCw size={20} color={colors.primary} />}>
+          <SettingsSection title={t('sync.title')}>
             {syncError && (
               <View style={styles.settingCard}>
                 <Text accessibilityRole="alert" style={styles.settingDescription}>{t('sync.problem')} {syncError}</Text>
-                <TouchableOpacity style={[styles.themeButton, { backgroundColor: colors.primary }]} onPress={() => { void retrySync(); }}>
-                  <Text style={styles.themeButtonText}>{t('sync.retry')}</Text>
-                </TouchableOpacity>
+                <Button label={t('sync.retry')} variant="secondary" onPress={() => { void retrySync(); }} />
               </View>
             )}
             {legacyDataAvailable && user && (
               <View style={styles.settingCard}>
                 <Text style={styles.settingDescription}>{t('sync.legacy')}</Text>
-                <TouchableOpacity style={[styles.themeButton, { backgroundColor: colors.primary }]} onPress={() => {
+                <Button label={t('sync.import')} variant="secondary" onPress={() => {
                   confirmAction({
                     title: t('sync.import'),
                     message: t('sync.importConfirm'),
@@ -43,20 +39,17 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
                       catch (error) { notify(t('common.error'), String(error)); }
                     },
                   });
-                }}>
-                  <Text style={styles.themeButtonText}>{t('sync.import')}</Text>
-                </TouchableOpacity>
+                }} />
               </View>
             )}
           </SettingsSection>
         )}
         <SettingsSection
           title={t('settings.profile')}
-          icon={<User size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
+              <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>{t('settings.nickname')}</Text>
                 <Text style={styles.settingDescription}>{t('settings.nicknameDesc')}</Text>
               </View>
@@ -70,61 +63,44 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
 
 // Sign-out and account deletion. Moved verbatim from the settings screen with the sign-out handler.
 export function AccountSection({ styles }: { styles: SettingsStyles }) {
-  const { colors } = useTheme();
   const { t } = useTranslation();
   const { deleteAccount, signOut } = useAuth();
   const { getActiveGoals } = useData();
 
-  const handleSignOut = () => {
-    const doSignOut = async () => {
+  const handleSignOut = () => confirmAction({
+    title: t('dashboard.signOut'),
+    message: t('settings.signOutConfirm'),
+    confirmLabel: t('dashboard.signOut'),
+    cancelLabel: t('common.cancel'),
+    onConfirm: async () => {
       try {
         await signOut();
         router.replace({ pathname: '/auth/login' } as any);
       } catch (e: any) {
-        const message = e?.message ?? String(e);
-        if (Platform.OS === 'web') window.alert(`${t('common.error')}: ${message}`);
-        else Alert.alert(t('common.error'), message);
+        notify(t('common.error'), e?.message ?? String(e));
       }
-    };
-    // Alert is a no-op on react-native-web, so web uses the browser dialogs.
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('settings.signOutConfirm'))) doSignOut();
-      return;
-    }
-    Alert.alert(t('dashboard.signOut'), t('settings.signOutConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('dashboard.signOut'), onPress: doSignOut },
-    ]);
-  };
+    },
+  });
   return (
         <SettingsSection
           title={t('settings.account')}
-          icon={<LogOut size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('dashboard.signOut')}</Text>
+              <View style={styles.settingText}>
                 <Text style={styles.settingDescription}>{t('settings.signOutDesc')}</Text>
               </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, minHeight: 44 }]}
-                onPress={handleSignOut}
-                accessibilityRole="button"
-                accessibilityLabel={t('dashboard.signOut')}
-              >
-                <Text style={[styles.themeButtonText, { color: colors.text }]}>{t('dashboard.signOut')}</Text>
-              </TouchableOpacity>
+              <Button label={t('dashboard.signOut')} variant="secondary" onPress={handleSignOut} />
             </View>
           </View>
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.deleteAccount')}</Text>
+              <View style={styles.settingText}>
                 <Text style={styles.settingDescription}>{t('settings.deleteAccountDesc')}</Text>
               </View>
-              <TouchableOpacity
-                style={[styles.themeButton, { backgroundColor: colors.error }]}
+              <Button
+                label={t('settings.deleteAccount')}
+                variant="danger"
                 onPress={() => {
                   const activeCount = getActiveGoals().length;
                   const message = activeCount > 0
@@ -143,9 +119,7 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
                     },
                   });
                 }}
-              >
-                <Text style={[styles.themeButtonText, { color: colors.onStatus }]}>{t('settings.deleteAccount')}</Text>
-              </TouchableOpacity>
+              />
             </View>
           </View>
         </SettingsSection>
@@ -182,7 +156,7 @@ function NicknameField({ styles, current, save }: {
     }
   };
   return (
-    <View style={{ marginTop: 12, gap: 8 }}>
+    <View style={{ gap: 8 }}>
       <TextInput
         value={draft}
         onChangeText={(text) => { setDraft(text); setStatus(null); }}

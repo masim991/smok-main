@@ -1,5 +1,6 @@
 import type { Goal } from '@/lib/dataTypes'
-import { goalCurrent, isManualOnlyGoal, type DatedEntry } from '@/lib/recordMetrics'
+import { goalCurrent, isDerivedProgress, isManualOnlyGoal, type DatedEntry } from '@/lib/recordMetrics'
+import { sameRecord } from '@/lib/syncPolicy'
 
 // Recomputes automatic goals. `next` is `goals` itself when nothing changed, so callers can skip the save.
 // `changed` holds the goals that differ from `goals` at the same index.
@@ -22,6 +23,12 @@ export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now
   return { next: changed.length ? mapped : goals, changed, completed }
 }
 
+// Progress of an active goal is recomputed from entries, so a different stored value is not a conflicting edit.
+export function onlyProgressDiffers(local: Goal, server: Goal): boolean {
+  return local.status === 'active' && server.status === 'active' && isDerivedProgress(local)
+    && sameRecord({ ...local, currentValue: 0 }, { ...server, currentValue: 0 })
+}
+
 // Merges an edit and completes the goal once its value reaches the target.
 export function applyGoalUpdate(goal: Goal, updates: Partial<Goal>, now: Date): Goal {
   const updated = { ...goal, ...updates }
@@ -32,8 +39,8 @@ export function applyGoalUpdate(goal: Goal, updates: Partial<Goal>, now: Date): 
   return updated
 }
 
-// A reduction goal created with target 0 aims for half the weekly daily average, at least 1.
+// A reduction goal created with target 0 aims for half the weekly daily average, from 1 to 10 (a target above 10 means a percentage).
 export function defaultReductionTarget(week: readonly { cigarettes: number }[]): number {
   const weeklyAvg = week.reduce((sum, day) => sum + day.cigarettes, 0) / 7
-  return Math.max(1, Math.floor(weeklyAvg * 0.5))
+  return Math.min(10, Math.max(1, Math.floor(weeklyAvg * 0.5)))
 }

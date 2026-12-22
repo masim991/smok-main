@@ -2,16 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, Target } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
-import { dailyLimitUsage, isManualOnlyGoal } from '@/lib/recordMetrics';
+import { useGoalProgress } from '@/components/goals/useGoalProgress';
+import { goalText as savedGoalText } from '@/lib/goalTemplates';
+import { weekToDateChange } from '@/lib/recordMetrics';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useQuickLog } from '@/components/home/useQuickLog';
 import { DetectionReview } from '@/components/home/DetectionReview';
@@ -23,7 +23,8 @@ export default function Home() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const { t } = useTranslation();
-  const { entries, getEntriesByDate, getWeeklySummary, getActiveGoals, getGoalProgress } = useData();
+  const { entries, getEntriesByDate, getWeeklySummary, getActiveGoals } = useData();
+  const goalProgress = useGoalProgress();
 
   // Re-render on focus and when the app returns, so "today" rolls over after midnight.
   const [, setTick] = useState(0);
@@ -38,17 +39,14 @@ export default function Home() {
 
   const today = getEntriesByDate(new Date()).reduce((sum, e) => sum + e.count, 0);
   const week = getWeeklySummary().reduce((sum, d) => sum + d.cigarettes, 0);
-  const goal = getActiveGoals()[0];
-  const progress = goal ? getGoalProgress(goal) : null;
+  const [goal, ...otherGoals] = getActiveGoals();
+  const progress = goal ? goalProgress(goal) : null;
+  const goalTitle = goal ? savedGoalText(goal, t).title : '';
+  const change = weekToDateChange(entries, new Date());
 
   const weekText = t('home.week', { count: week });
-  const manual = !!goal && isManualOnlyGoal(goal);
-  const limit = goal ? dailyLimitUsage(goal, entries, new Date()) : null;
-  const percent = !goal || manual ? null : limit ? limit.percent : progress!.progress;
-  const goalText = !goal ? ''
-    : manual ? t('goals.manualOnly')
-    : limit ? [t('home.limitUsed', { used: limit.used, limit: limit.limit }), limit.over > 0 ? t('home.limitOver', { count: limit.over }) : ''].filter(Boolean).join(' · ')
-    : t('home.goalProgress', { current: progress!.current, target: progress!.target, percent: Math.round(progress!.progress) });
+  const changeText = change === null ? '' : change === 0 ? t('home.weekSame') : t(change < 0 ? 'home.weekFewer' : 'home.weekMore', { count: Math.abs(change) });
+  const moreGoals = otherGoals.length ? t('home.moreGoals', { count: otherGoals.length }) : '';
 
   const body = { color: colors.textSecondary, fontSize: fontSize.body };
 
@@ -65,7 +63,7 @@ export default function Home() {
           {today === 0 ? <Text style={[body, { color: colors.text }]}>{t('home.todayZero')}</Text> : null}
           <View style={styles.actions}>
             <View style={styles.action}>
-              <Button label={t('home.quickLog')} icon={<Plus size={20} color={colors.onPrimary} />} loading={quick.busy} onPress={() => { void quick.log(); }} />
+              <Button label={t('home.quickLog')} loading={quick.busy} onPress={() => { void quick.log(); }} />
             </View>
             <View style={styles.action}>
               <Button label={t('home.details')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/log', params: { add: String(Date.now()) } } as any)} />
@@ -77,21 +75,20 @@ export default function Home() {
           <Banner tone="info" message={t('home.logged')} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy, onPress: () => { void quick.undo(); } }]} />
         ) : null}
         {goal ? (
-          <Card title={goal.title} onPress={() => go('/(tabs)/goals')} accessibilityLabel={`${goal.title}. ${goalText}. ${t('tabs.goals')}`}>
-            {percent === null ? null : <ProgressBar percent={percent} />}
-            <Text style={body}>{goalText}</Text>
+          <Card title={goalTitle} onPress={() => go('/(tabs)/goals')} accessibilityLabel={[goalTitle, progress!.text, moreGoals, t('tabs.goals')].filter(Boolean).join('. ')}>
+            {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} />}
+            <Text style={body}>{progress!.text}</Text>
+            {moreGoals ? <Text style={body}>{moreGoals}</Text> : null}
           </Card>
         ) : (
           <Card>
-            <EmptyState
-              icon={<Target size={32} color={colors.primary} />}
-              title={t('dashboard.noActive')}
-              action={{ label: t('home.chooseGoal'), variant: 'secondary', onPress: () => go('/(tabs)/goals') }}
-            />
+            <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{t('dashboard.noActive')}</Text>
+            <Button label={t('goals.choose')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/goals', params: { choose: String(Date.now()) } } as any)} />
           </Card>
         )}
-        <Card title={t('home.weekTitle')} onPress={() => go('/(tabs)/history')} accessibilityLabel={`${weekText}. ${t('tabs.history')}`}>
+        <Card title={t('home.weekTitle')} onPress={() => go('/(tabs)/history')} accessibilityLabel={[t('home.weekTitle'), weekText, changeText, t('tabs.history')].filter(Boolean).join('. ')}>
           <Text style={[styles.value, { color: colors.text }]}>{weekText}</Text>
+          {changeText ? <Text style={body}>{changeText}</Text> : null}
         </Card>
       </ScrollView>
     </View>

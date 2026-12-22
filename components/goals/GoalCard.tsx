@@ -1,140 +1,58 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
-import { Check, CheckCircle } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
 import type { Goal } from '@/components/contexts/DataContext';
-import { isManualOnlyGoal } from '@/lib/recordMetrics';
-import { styles } from '@/components/goals/goalStyles';
-import { difficultyColor } from '@/components/goals/goalHelpers';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { confirmAction, notify } from '@/components/ui/dialogs';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { fontSize, space } from '@/components/ui/tokens';
+import { useGoalProgress } from '@/components/goals/useGoalProgress';
+import { goalText } from '@/lib/goalTemplates';
+import { dailyLimitUsage } from '@/lib/recordMetrics';
 
-// One goal card. Body moved verbatim from renderGoalCard in the goals screen; the key moved to the caller.
-export function GoalCard({ goal }: { goal: Goal }) {
+// Active goals can be ended, ended goals can be deleted, a daily limit can also be changed.
+export function GoalCard({ goal, onChangeLimit }: { goal: Goal; onChangeLimit: () => void }) {
   const { colors } = useTheme();
-  const { completeGoal, getGoalProgress } = useData();
-  const { t } = useTranslation();
-  const calculateGoalProgress = (goal: Goal): number => {
-    return getGoalProgress(goal).progress;
-  };
+  const { entries, completeGoal, removeGoal } = useData();
+  const { t, i18n } = useTranslation();
+  const progress = useGoalProgress()(goal);
+  const { title, description } = goalText(goal, t);
+  const ended = goal.status === 'completed';
+  const action = ended ? 'delete' : 'end';
 
-  const getDifficultyColor = (difficulty: string) => difficultyColor(difficulty, colors);
+  const press = () => confirmAction({
+    title: t(`goals.${action}.title`),
+    message: t(`goals.${action}.body`),
+    confirmLabel: t(`goals.${action}.confirm`),
+    cancelLabel: t('common.cancel'),
+    destructive: ended,
+    onConfirm: async () => {
+      try { await (ended ? removeGoal(goal.id) : completeGoal(goal.id)); }
+      catch { notify(t('common.error'), t('goals.saveFailed')); }
+    },
+  });
 
-    const progress = calculateGoalProgress(goal);
-    const manualOnly = isManualOnlyGoal(goal);
-
-    return (
-      <View
-        style={[
-          styles.goalCard,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            borderWidth: 1,
-            // Ensure theme isolation
-            shadowColor: '#000',
-            shadowOpacity: 0.1,
-          },
-          goal.status === 'completed' && styles.completedGoalCard,
-        ]}
-      >
-        <View style={styles.goalHeader}>
-          <View style={[
-            styles.iconContainer,
-            {
-              backgroundColor: colors.primary + '20',
-              borderWidth: 0,
-              borderColor: 'transparent',
-            }
-          ]}>
-            <Text style={{ fontSize: 20 }}>{goal.icon}</Text>
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[styles.goalTitle, { color: colors.text }]}>
-              {goal.title}
-            </Text>
-            <Text style={[styles.goalDescription, { color: colors.textSecondary }]}>
-              {goal.description}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              <View style={[
-                styles.difficultyBadge,
-                {
-                  backgroundColor: getDifficultyColor(goal.difficulty) + '20',
-                  borderColor: getDifficultyColor(goal.difficulty),
-                }
-              ]}>
-                <Text style={[
-                  styles.difficultyText,
-                  { color: colors.text } // colored text on its own tint fell below 4.5:1; border and tint keep the cue
-                ]}>
-                  {t(`goals.difficulty.${goal.difficulty}`, { defaultValue: goal.difficulty })}
-                </Text>
-              </View>
-              {goal.status === 'active' && (
-                <Text style={[styles.goalStatus, { color: colors.primary, marginLeft: 8 }]}>
-                  {t('goals.status.active')}
-                </Text>
-              )}
-            </View>
-          </View>
-          <TouchableOpacity
-            onPress={() => completeGoal(goal.id)}
-            style={[
-              styles.completeButton,
-              {
-                backgroundColor: goal.status === 'completed' ? 'transparent' : colors.primary,
-                borderColor: colors.primary,
-                borderWidth: 2,
-              }
-            ]}
-            disabled={goal.status === 'completed'}
-          >
-            {goal.status === 'completed' ? (
-              <CheckCircle size={20} color={colors.primary} />
-            ) : (
-              <Check size={20} color={colors.onPrimary} />
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ marginTop: 16 }}>
-          {manualOnly && <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{t('goals.manualOnly')}</Text>}
-          {!manualOnly && <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-              {t('goals.progress', { current: goal.currentValue, target: goal.target })}
-            </Text>
-            <Text style={{
-              color: progress >= 100 ? colors.success : colors.primary,
-              fontSize: 12,
-              fontWeight: '600'
-            }}>
-              {Math.round(progress)}%
-            </Text>
-          </View>
-          <View style={[styles.progressBar, { backgroundColor: colors.border }]}>
-            <View
-              style={{
-                width: `${Math.min(100, progress)}%`,
-                height: '100%',
-                backgroundColor: progress >= 100 ? colors.success : colors.primary,
-                borderRadius: 4,
-              }}
-            />
-          </View>
-          </>}
-          {goal.status === 'completed' && goal.completedAt && (
-            <Text style={{
-              color: colors.success,
-              fontSize: 12,
-              marginTop: 8,
-              fontWeight: '600'
-            }}>
-              {t('goals.completed')} {new Date(goal.completedAt).toLocaleDateString()}
-            </Text>
-          )}
-        </View>
+  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 };
+  return (
+    <Card title={title}>
+      {description ? <Text style={body}>{description}</Text> : null}
+      {ended ? (
+        goal.completedAt ? <Text style={body}>{t('goals.endedOn', { date: new Date(goal.completedAt).toLocaleDateString(i18n.language) })}</Text> : null
+      ) : (
+        <>
+          {progress.percent === null ? null : <ProgressBar percent={progress.percent} />}
+          <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{progress.text}</Text>
+        </>
+      )}
+      <View style={styles.action}>
+        {!ended && dailyLimitUsage(goal, entries, new Date()) ? <Button label={t('goals.limit.change')} variant="secondary" onPress={onChangeLimit} /> : null}
+        <Button label={t(`goals.${action}.button`)} variant="secondary" onPress={press} />
       </View>
-    );
+    </Card>
+  );
 }
+
+const styles = StyleSheet.create({ action: { marginTop: space.sm, gap: space.sm } });

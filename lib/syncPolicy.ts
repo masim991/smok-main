@@ -15,24 +15,30 @@ export function queueMutation<T extends { id: string }>(pending: PendingMutation
   return [...pending.filter(item => item.table !== mutation.table || item.id !== mutation.id), mutation]
 }
 
+// The server spells the same instant differently ("+00:00", trimmed fraction), so these are compared as instants.
+const DATE_KEYS = new Set(['date', 'startDate', 'completedAt'])
+const instant = (value: unknown) => (typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? Date.parse(value) : value)
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical)
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value)
       .filter(([, item]) => item !== null && item !== undefined)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => [key, canonical(item)]))
+      .map(([key, item]) => [key, DATE_KEYS.has(key) ? instant(item) : canonical(item)]))
   }
   return value
 }
 
-const sameRecord = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+export const sameRecord = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
 export function reconcileRemote<T extends { id: string }>(
   local: readonly T[],
   remote: readonly T[],
   pending: readonly PendingMutation<T>[],
   table: SyncTable,
+  // True when a difference is not a conflicting edit. The local value is kept and a queued upsert is still sent.
+  mayDiffer: (local: T, server: T) => boolean = () => false,
 ): { records: T[]; conflicts: string[]; acknowledged: string[] } {
   const remoteById = new Map(remote.map(item => [item.id, item]))
   const pendingById = new Map(pending.filter(item => item.table === table).map(item => [item.id, item]))
@@ -50,7 +56,7 @@ export function reconcileRemote<T extends { id: string }>(
       continue
     }
     records.push(item)
-    if (!sameRecord(item, server)) conflicts.push(item.id)
+    if (!sameRecord(item, server)) { if (!mayDiffer(item, server)) conflicts.push(item.id) }
     else if (operation?.kind === 'upsert') acknowledged.push(item.id)
     remoteById.delete(item.id)
   }

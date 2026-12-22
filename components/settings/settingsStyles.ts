@@ -1,51 +1,25 @@
 import { StyleSheet } from 'react-native';
 import type { useTheme } from '@/contexts/ThemeContext';
+import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 
-// Built on every render by the settings screen (as before the split) and passed to its sections.
+// Built on every render by the settings screen and passed to its sections.
 export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
     container: { flex: 1 },
-    warningCard: {
-      marginTop: 16,
-      padding: 12,
-      borderRadius: 8,
-      borderWidth: 1,
-    },
-    content: {
-      flex: 1,
-    },
-    section: { marginBottom: 32 },
-    sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-    sectionTitle: { fontSize: 20, fontWeight: '600', marginLeft: 8 },
-    sectionContent: { paddingTop: 8, paddingHorizontal: 16 },
-    settingCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 20, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-    settingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    radioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 10, borderRadius: 8 },
+    list: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
+    settingCard: { gap: space.md },
+    // The control drops under the text when both no longer fit (narrow screen, large text).
+    settingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+    settingText: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+    radioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: minTouch, paddingVertical: space.sm, borderRadius: radius.sm },
     radioFocus: { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
     radioOuter: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
     radioDot: { width: 10, height: 10, borderRadius: 5 },
-    settingLabel: { fontSize: 16, fontWeight: '500', color: colors.text },
-    settingDescription: { fontSize: 14, color: colors.textSecondary, marginTop: 4, lineHeight: 20 },
-    themeButton: { minHeight: 44, backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', minWidth: 120, justifyContent: 'center' },
-    themeButtonText: { color: colors.onPrimary, fontSize: 12, fontWeight: '600', marginLeft: 6, flexShrink: 1, textAlign: 'center' },
-    notificationTypeButton: {
-      minHeight: 44,
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderRadius: 8,
-      padding: 12,
-      alignItems: 'center',
-    },
-    notificationTypeText: {
-      fontSize: 14,
-      fontWeight: '500',
-      textAlign: 'center',
-    },
-    unlockHint: { fontSize: 12, color: colors.textSecondary, fontStyle: 'italic', marginTop: 8 },
-    languagePromptBox: { borderWidth: 1, borderRadius: 8, padding: 12 },
-    languageOptionButton: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center' },
-    languageOptionText: { fontSize: 14, fontWeight: '600' },
-    nicknameInput: { minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, fontSize: 16 },
+    settingLabel: { fontSize: fontSize.bodyLarge, fontWeight: '500', color: colors.text },
+    settingDescription: { fontSize: fontSize.body, color: colors.textSecondary, marginTop: space.xs, lineHeight: 20 },
+    choice: { minHeight: minTouch, flexGrow: 1, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: radius.sm, padding: space.md },
+    choiceText: { fontSize: fontSize.body, fontWeight: '500', textAlign: 'center' },
+    nicknameInput: { minHeight: minTouch, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: fontSize.bodyLarge },
   });
 }
 

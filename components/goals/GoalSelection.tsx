@@ -1,228 +1,86 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { Check, Target, X } from 'lucide-react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { notify } from '@/components/ui/dialogs';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
-import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
-import { styles } from '@/components/goals/goalStyles';
-import { difficultyColor } from '@/components/goals/goalHelpers';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { notify } from '@/components/ui/dialogs';
+import { Stepper } from '@/components/ui/Stepper';
+import { fontSize, space } from '@/components/ui/tokens';
+import { AVAILABLE_GOAL_TEMPLATES, DAILY_LIMIT_KEY } from '@/lib/goalTemplates';
+import { dailyLimitUsage } from '@/lib/recordMetrics';
 
-// Template picker panel. JSX and handlers moved verbatim from the goals screen; it mounts only while open,
-// so the selection starts empty each time (the screen no longer clears it before opening).
-export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: (show: boolean) => void }) {
+// Mounts only while open, so it always starts from the current goals.
+export function GoalSelection({ onClose }: { onClose: () => void }) {
   const { colors } = useTheme();
-  const { addGoal } = useData();
+  const { addGoal, updateGoal, getActiveGoals } = useData();
   const { t } = useTranslation();
-  const [isLoading, setIsLoading] = useState(false);
-  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
-  const availableTemplates = AVAILABLE_GOAL_TEMPLATES;
+  const active = getActiveGoals();
+  const current = active.find(goal => dailyLimitUsage(goal, [], new Date()));
+  const [limit, setLimit] = useState(current?.target ?? 5);
+  const [saving, setSaving] = useState<string | null>(null);
 
-  const toggleTemplateSelection = (templateId: string) => {
-    setSelectedTemplates(prev =>
-      prev.includes(templateId)
-        ? prev.filter(id => id !== templateId)
-        : [...prev, templateId]
-    );
-  };
-
-  const addSelectedGoals = async () => {
-    setIsLoading(true);
+  const save = async (id: string, task: () => Promise<unknown>) => {
+    if (saving) return;
+    setSaving(id);
     try {
-      for (const templateId of selectedTemplates) {
-        const template = AVAILABLE_GOAL_TEMPLATES.find(tpl => tpl.id === templateId);
-        if (template) {
-          const newGoal = {
-            type: template.type,
-            target: template.target,
-            title: t(`goals.templates.${template.id}.title`),
-            description: t(`goals.templates.${template.id}.description`),
-            currentValue: 0,
-            difficulty: template.difficulty,
-            icon: template.icon,
-            redMeanTitle: template.redMeanTitle,
-            redMeanDescription: template.redMeanDescription,
-          };
-          await addGoal(newGoal);
-        }
-      }
-      setShowGoalSelection(false);
-      notify(
-        t('goals.alerts.successTitle'),
-        t('goals.alerts.addedBody', { count: selectedTemplates.length })
-      );
+      await task();
+      onClose();
     } catch (error) {
       console.error(error);
-      notify(
-        t('common.error'),
-        t('goals.alerts.failedBody')
-      );
-    } finally {
-      setIsLoading(false);
+      notify(t('common.error'), t('goals.saveFailed'));
+      setSaving(null);
     }
   };
 
-  const getDifficultyColor = (difficulty: string) => difficultyColor(difficulty, colors);
+  const saveLimit = () => {
+    // Progress is recomputed right after; 0 keeps a lowered limit from counting as reached.
+    const values = { target: limit, currentValue: 0, title: t('goals.limit.name', { count: limit }), description: '', redMeanTitle: DAILY_LIMIT_KEY, redMeanDescription: undefined };
+    return current ? updateGoal(current.id, values) : addGoal({ ...values, type: 'reduction', difficulty: 'medium', icon: '' });
+  };
 
+  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 };
   return (
-        <View
-          style={[
-            styles.goalSelectionContainer,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderWidth: 1,
-              shadowColor: '#000',
-              shadowOpacity: 0.1,
-            }
-          ]}
-        >
-          <View style={styles.goalSelectionHeader}>
-            <Text style={[styles.goalSelectionTitle, { color: colors.text }]}>
-              {t('goals.select.title')}
-            </Text>
-            <TouchableOpacity
-              onPress={() => setShowGoalSelection(false)}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-              style={[styles.closeButton, { backgroundColor: colors.border }]}
-            >
-              <X size={20} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={[styles.goalSelectionSubtitle, { color: colors.textSecondary }]}>
-            {t('goals.select.subtitle')}
-          </Text>
-
-          <ScrollView
-            style={styles.goalGridScrollView}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 16 }}
-          >
-            <View style={styles.goalGrid}>
-              {availableTemplates.map((template) => {
-                const isSelected = selectedTemplates.includes(template.id);
-                return (
-                  <TouchableOpacity
-                    key={template.id}
-                    style={[
-                      styles.goalOptionCard,
-                      {
-                        borderColor: isSelected ? colors.primary : colors.border,
-                        backgroundColor: isSelected ? `${colors.primary}15` : colors.background,
-                        borderWidth: isSelected ? 2 : 1,
-                        shadowColor: isSelected ? colors.primary : '#000',
-                        shadowOpacity: isSelected ? 0.2 : 0.05,
-                      }
-                    ]}
-                    onPress={() => toggleTemplateSelection(template.id)}
-                  >
-                    <View style={styles.goalCardHeader}>
-                      <View style={[
-                        styles.goalIconContainer,
-                        {
-                          backgroundColor: isSelected ? `${colors.primary}25` : `${colors.primary}10`,
-                          borderColor: isSelected ? colors.primary : 'transparent',
-                          borderWidth: isSelected ? 1 : 0,
-                        }
-                      ]}>
-                        <Text style={styles.goalIcon}>{template.icon}</Text>
-                      </View>
-                      <View style={[
-                        styles.difficultyBadge,
-                        {
-                          backgroundColor: getDifficultyColor(template.difficulty) + '20',
-                          borderColor: getDifficultyColor(template.difficulty),
-                        }
-                      ]}>
-                        <Text style={[
-                          styles.difficultyText,
-                          { color: colors.text } // colored text on its own tint fell below 4.5:1; border and tint keep the cue
-                        ]}>
-                          {t(`goals.difficulty.${template.difficulty}`, { defaultValue: template.difficulty })}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={[styles.goalCardTitle, { color: colors.text }]}> 
-                      {t(`goals.templates.${template.id}.title`)}
-                    </Text>
-
-                    <Text style={[styles.goalCardDescription, { color: colors.textSecondary }]}> 
-                      {t(`goals.templates.${template.id}.description`)}
-                    </Text>
-
-                    <View style={styles.goalCardFooter}>
-                      <Target size={14} color={colors.primary} style={{ marginRight: 4 }} />
-                      <Text style={[styles.goalTarget, { color: colors.primary }]}>
-                        {template.target} {template.type === 'reduction' && template.target > 10 ? t('goals.units.percent') :
-                          template.type === 'streak' ? t('goals.units.days') :
-                            template.type === 'smoke_free_days' ? t('goals.units.daysPerWeek') : t('goals.units.limit')}
-                      </Text>
-
-                      <View style={[
-                        styles.selectionIndicator,
-                        {
-                          borderColor: isSelected ? colors.primary : colors.border,
-                          backgroundColor: isSelected ? colors.primary : 'transparent',
-                        }
-                      ]}>
-                        {isSelected && <Check size={14} color={colors.onPrimary} />}
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          {selectedTemplates.length > 0 && (
-            <View style={styles.actionButtons}>
-              <TouchableOpacity
-                style={[styles.cancelButton, { borderColor: colors.border }]}
-                onPress={() => {
-                  setSelectedTemplates([]);
-                  setShowGoalSelection(false);
-                }}
-              >
-                <Text style={[styles.cancelButtonText, { color: colors.text }]}>
-                  {t('common.cancel')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.activateButton,
-                  {
-                    backgroundColor: colors.primary,
-                    borderWidth: 0,
-                    borderColor: 'transparent',
-                    paddingHorizontal: 14,
-                    paddingVertical: 14,
-                    flex: 2,
-                  }
-                ]}
-                onPress={addSelectedGoals}
-                disabled={isLoading}
-              >
-                <Text
-                  style={[
-                    styles.activateButtonText,
-                    {
-                      color: colors.onPrimary,
-                      fontSize: 14,
-                      textAlign: 'center',
-                    }
-                  ]}
-                >
-                  {isLoading 
-                    ? t('goals.buttons.adding')
-                    : t('goals.buttons.addN', { count: selectedTemplates.length })}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+    <ScrollView contentContainerStyle={styles.list}>
+      <Card title={t('goals.limit.title')}>
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: colors.text }]}>{t('goals.limit.name', { count: limit })}</Text>
+          <Stepper label={t('goals.limit.label')} value={limit} min={1} max={10} onChange={setLimit} />
         </View>
+        <Button
+          label={t(current ? 'goals.limit.change' : 'goals.limit.start')}
+          disabled={current?.target === limit || (!!saving && saving !== 'limit')}
+          loading={saving === 'limit'}
+          onPress={() => { void save('limit', saveLimit); }}
+        />
+      </Card>
+      {AVAILABLE_GOAL_TEMPLATES.map(template => {
+        const added = active.some(goal => goal.redMeanTitle === template.redMeanTitle);
+        const title = t(`goals.templates.${template.id}.title`);
+        const description = t(`goals.templates.${template.id}.description`);
+        const { type, target, difficulty, icon, redMeanTitle, redMeanDescription } = template;
+        return (
+          <Card key={template.id} title={title}>
+            <Text style={body}>{description}</Text>
+            <Button
+              label={t(added ? 'goals.added' : 'goals.add', { title })}
+              variant="secondary"
+              disabled={added || (!!saving && saving !== template.id)}
+              loading={saving === template.id}
+              onPress={() => { void save(template.id, () => addGoal({ type, target, difficulty, icon, redMeanTitle, redMeanDescription, title, description, currentValue: 0 })); }}
+            />
+          </Card>
+        );
+      })}
+      <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+  // Wraps the stepper under the text on narrow screens or with large text.
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  label: { flexGrow: 1, flexShrink: 1, flexBasis: 120, fontSize: fontSize.bodyLarge },
+});

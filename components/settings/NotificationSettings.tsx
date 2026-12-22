@@ -1,13 +1,13 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Alert, Switch } from 'react-native';
-import { Sparkles, Target as TargetIcon } from 'lucide-react-native';
+import { View, Text, Switch } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useData } from '@/components/contexts/DataContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
-import { Stepper } from '@/components/ui/Stepper';
+import { Button } from '@/components/ui/Button';
+import { notify } from '@/components/ui/dialogs';
 import { peakHours } from '@/lib/peakHours';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
@@ -28,12 +28,12 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
         const hasPermission = await notificationService.requestPermissions();
         if (!hasPermission) {
           await setSmartNotificationsEnabled(false);
-          Alert.alert(t('settings.smart.permissionTitle'), t('settings.smart.permissionBody'));
+          notify(t('settings.smart.permissionTitle'), t('settings.smart.permissionBody'));
           return;
         }
         const times = computePeakHours();
         await notificationService.scheduleSmartReminders(times);
-        Alert.alert(t('settings.smart.enabledTitle'), t('settings.smart.enabledBody', { times: times.join(', ') }));
+        notify(t('settings.smart.enabledTitle'), t('settings.smart.enabledBody', { times: times.join(', ') }));
       } else {
         await notificationService.cancelSmartReminders();
       }
@@ -47,17 +47,16 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
         {/* Smart Notifications */}
         <SettingsSection
           title={t('settings.smart.title')}
-          icon={<Sparkles size={20} color={colors.primary} />}
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.smart.enable')}</Text>
+              <View style={styles.settingText}>
                 <Text style={styles.settingDescription}>
                   {t('settings.smart.desc')}
                 </Text>
               </View>
               <Switch
+                accessibilityLabel={t('settings.smart.title')}
                 value={smartNotificationsEnabled}
                 onValueChange={toggleSmartNotifications}
                 trackColor={{ false: colors.border, true: colors.primary }}
@@ -65,51 +64,17 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
               />
             </View>
 
-            <TouchableOpacity
-              style={[styles.notificationTypeButton, { borderColor: colors.border, backgroundColor: colors.background, marginTop: 12 }]}
-              onPress={async () => {
-                const times = computePeakHours();
-                await notificationService.scheduleSmartReminders(times);
-                Alert.alert(t('settings.smart.optimizedTitle'), t('settings.smart.optimizedBody', { times: times.join(', ') }));
-              }}
-            >
-              <Text style={[styles.notificationTypeText, { color: colors.text }]}>
-                {t('settings.smart.optimizeNow')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SettingsSection>
-    </>
-  );
-}
-
-// Daily cigarette limit.
-export function DailyGoalSection({ styles }: { styles: SettingsStyles }) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const { dailyGoalTarget, setDailyGoalTarget } = useSettings();
-  return (
-    <>
-        <SettingsSection
-          title={t('settings.dailyGoal.title')}
-          icon={<TargetIcon size={20} color={colors.primary} />}
-        >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.dailyGoal.label')}</Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.dailyGoal.desc')}
-                </Text>
-              </View>
-              <Stepper
-                label={t('settings.dailyGoal.label')}
-                value={dailyGoalTarget || 0}
-                min={0}
-                max={20}
-                onChange={(n) => { void setDailyGoalTarget(n); }}
+            {smartNotificationsEnabled ? (
+              <Button
+                label={t('settings.smart.optimizeNow')}
+                variant="secondary"
+                onPress={async () => {
+                  const times = computePeakHours();
+                  await notificationService.scheduleSmartReminders(times);
+                  notify(t('settings.smart.optimizedTitle'), t('settings.smart.optimizedBody', { times: times.join(', ') }));
+                }}
               />
-            </View>
+            ) : null}
           </View>
         </SettingsSection>
     </>

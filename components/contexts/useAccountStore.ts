@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import { queueMutation, reconcileRemote, type PendingMutation } from "@/lib/syncPolicy"
 import { errorMessage } from "@/lib/errorMessage"
+import { onlyProgressDiffers } from "@/lib/goalUpdates"
+import i18n from "i18next"
 import { entryToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
 import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
@@ -82,7 +84,7 @@ export function useAccountStore(storage?: IStorage) {
             }
           })
         } catch (error) {
-          setSyncError(`동기화 실패: ${errorMessage(error)}`)
+          setSyncError(i18n.t('sync.uploadFailed', { message: errorMessage(error) }))
         }
       }
     })()
@@ -106,7 +108,7 @@ export function useAccountStore(storage?: IStorage) {
         if (scopeRef.current !== userId) return
         const local = snapshotRef.current
         const mergedEntries = reconcileRemote(local.entries, (entryResult.data ?? []) as SmokeEntry[], local.pending as PendingMutation<SmokeEntry>[], 'entries')
-        const mergedGoals = reconcileRemote(local.goals, (goalResult.data ?? []).map(remoteToGoal), local.pending as PendingMutation<Goal>[], 'goals')
+        const mergedGoals = reconcileRemote(local.goals, (goalResult.data ?? []).map(remoteToGoal), local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers)
         const acknowledged = new Set([...mergedEntries.acknowledged.map(id => `entries:${id}`), ...mergedGoals.acknowledged.map(id => `goals:${id}`)])
         const next: AccountSnapshot = {
           entries: mergedEntries.records, goals: mergedGoals.records,
@@ -116,11 +118,11 @@ export function useAccountStore(storage?: IStorage) {
         const blocked = new Set([...mergedEntries.conflicts.map(id => `entries:${id}`), ...mergedGoals.conflicts.map(id => `goals:${id}`)])
         blockedMutations.current = blocked
         await persist(next)
-        setSyncError(blocked.size ? `동기화 충돌 ${blocked.size}건: 로컬 기록을 보존했습니다.` : null)
+        setSyncError(blocked.size ? i18n.t('sync.conflicts', { count: blocked.size }) : null)
       })
       await flushPending()
     } catch (error) {
-      setSyncError(`동기화 조회 실패: ${errorMessage(error)}`)
+      setSyncError(i18n.t('sync.downloadFailed', { message: errorMessage(error) }))
     }
   }, [user?.id, loadedScope, persist, flushPending, enqueueLocal])
 
@@ -141,7 +143,7 @@ export function useAccountStore(storage?: IStorage) {
       await persist({ ...current, entries: entriesAfter, goals: goalsAfter, pending: nextPending })
       return operations.length > 0
     }).catch(error => {
-      setSyncError(`로컬 저장 실패: ${errorMessage(error)}`)
+      setSyncError(i18n.t('sync.saveFailed', { message: errorMessage(error) }))
       throw error
     })
     if (user && changed) await flushPending()
@@ -203,7 +205,7 @@ export function useAccountStore(storage?: IStorage) {
         setPending(snapshot.pending)
         loaded = true
       } catch (e) {
-        if (!cancelled) setSyncError(`로컬 데이터 로드 실패: ${errorMessage(e)}`)
+        if (!cancelled) setSyncError(i18n.t('sync.loadFailed', { message: errorMessage(e) }))
       } finally {
         if (!cancelled) {
           // A failed load stays unloaded so writes and sync are blocked and the stored data is not overwritten.

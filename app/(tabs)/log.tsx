@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { X } from 'lucide-react-native';
@@ -7,8 +7,13 @@ import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-c
 import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
 import { AddEntryForm } from '@/components/log/AddEntryForm';
+import { useDeleteUndo } from '@/components/log/useDeleteUndo';
+import { Banner } from '@/components/ui/Banner';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { fontSize, minTouch, space } from '@/components/ui/tokens';
 import { describeNote } from '@/lib/entryNotes';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
 
@@ -26,16 +31,22 @@ LocaleConfig.locales.ko = {
 
 export default function LogTab() {
   const { colors, theme } = useTheme();
-  const { entries, removeEntry } = useData();
+  const { entries } = useData();
+  const { deleted, dismiss, remove, undo } = useDeleteUndo();
   const { t, i18n } = useTranslation();
   const calendarLocale = i18n.language.startsWith('ko') ? 'ko' : '';
   LocaleConfig.defaultLocale = calendarLocale;
-  const [selectedDate, setSelectedDate] = useState<string>(localDayKey(new Date()));
+  // null follows today, so a screen left open past midnight does not log to yesterday.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const today = localDayKey(new Date());
+  const selectedDate = pickedDate ?? today;
+  useFocusEffect(useCallback(() => dismiss, [dismiss]));
   const [showAddModal, setShowAddModal] = useState(false);
   const { add } = useLocalSearchParams<{ add?: string }>();
   // Home opens the form with ?add=<tap time>, new on every tap. Clearing it keeps a web reload from opening the form again.
   useEffect(() => {
     if (!add) return;
+    setPickedDate(null);
     setShowAddModal(true);
     router.setParams({ add: undefined } as any);
   }, [add]);
@@ -113,7 +124,8 @@ export default function LogTab() {
   // Get entries for selected date
   const selectedDateEntries = useMemo(() => {
     if (!selectedDate) return [];
-    return entriesOnDay(entries, new Date(`${selectedDate}T12:00:00`));
+    return entriesOnDay(entries, new Date(`${selectedDate}T12:00:00`))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [entries, selectedDate]);
 
   const entryTime = (date: string) => new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
@@ -125,11 +137,11 @@ export default function LogTab() {
     ].filter(Boolean);
   };
 
-  const handleRemoveEntry = async (id: string) => {
+  const attempt = async (action: () => Promise<void>, failure: string) => {
     try {
-      await removeEntry(id);
+      await action();
     } catch {
-      notify(t('common.error'), t('log.removeError'));
+      notify(t('common.error'), t(failure));
     }
   };
 
@@ -138,53 +150,24 @@ export default function LogTab() {
       flex: 1,
       backgroundColor: colors.background,
     },
-    content: {
-      flex: 1,
-    },
-    legendRow: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 12 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    scroll: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+    legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.lg },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     legendSwatch: { width: 14, height: 14, borderRadius: 7 },
-    legendText: { fontSize: 12, color: colors.text },
-    calendarContainer: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      margin: 16,
-      padding: 16,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
-    },
-    entriesContainer: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      margin: 16,
-      padding: 16,
-    },
+    legendText: { fontSize: fontSize.body, color: colors.text },
     entryItem: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: 12,
+      paddingVertical: space.sm,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    entryBody: { flex: 1, gap: 4, marginRight: 12 },
-    entryText: { color: colors.text, fontSize: 16 },
-    entryDetail: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
-    button: {
-      backgroundColor: colors.primary,
-      borderRadius: 8,
-      padding: 16,
-      alignItems: 'center',
-      marginTop: 8,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: 16,
-      fontWeight: '600',
-    },
+    entryBody: { flex: 1, gap: space.xs, marginRight: space.md },
+    entryText: { color: colors.text, fontSize: fontSize.bodyLarge },
+    entryDetail: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 },
+    noEntries: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 },
+    deleteButton: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
   });
 
   return (
@@ -193,17 +176,15 @@ export default function LogTab() {
       
       <ScrollView 
         style={{ flex: 1 }}
-        contentContainerStyle={{ 
-          paddingBottom: 100, // Proper padding for tab bar
-        }}
+        contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="automatic"
       >
-        <View style={styles.calendarContainer}>
+        <Card>
           <RNCalendar
             key={`calendar-${theme}-${calendarLocale}`}
             monthFormat={calendarLocale === 'ko' ? "yyyy'년' MMMM" : 'MMMM yyyy'}
-            onDayPress={(day: DateObject) => setSelectedDate(day.dateString)}
+            onDayPress={(day: DateObject) => { dismiss(); setPickedDate(day.dateString === today ? null : day.dateString); }}
             markedDates={markedDates}
             theme={{
               backgroundColor: colors.surface,
@@ -237,22 +218,25 @@ export default function LogTab() {
               </View>
             ))}
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.entriesContainer}>
-          <Text style={[{ color: colors.text, marginBottom: 16, fontSize: 18, fontWeight: '600' }]}>
-            {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(i18n.language, { 
-              weekday: 'long', 
-              year: 'numeric', 
-              month: 'long', 
-              day: 'numeric' 
-            })}
-          </Text>
-          
+        <Card
+          title={new Date(`${selectedDate}T12:00:00`).toLocaleDateString(i18n.language, {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })}
+        >
+          {deleted ? (
+            <Banner
+              tone="info"
+              message={t('log.deleted', { count: deleted.count })}
+              actions={[{ label: t('home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
+            />
+          ) : null}
           {selectedDateEntries.length === 0 ? (
-            <Text style={{ color: colors.textSecondary, textAlign: 'center', marginVertical: 16 }}>
-              {t('log.noEntries')}
-            </Text>
+            <Text style={styles.noEntries}>{t(selectedDate > today ? 'log.futureDay' : 'log.noEntries')}</Text>
           ) : (
             selectedDateEntries.map(entry => (
               <View key={entry.id} style={styles.entryItem}>
@@ -262,47 +246,22 @@ export default function LogTab() {
                   </Text>
                   {noteLines(entry.notes).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
                 </View>
-                <TouchableOpacity 
-                  onPress={() => handleRemoveEntry(entry.id)}
+                <TouchableOpacity
+                  onPress={() => { void attempt(() => remove(entry), 'log.removeError'); }}
                   accessibilityRole="button"
                   accessibilityLabel={`${entryTime(entry.date)} ${t('log.deleteEntry', { count: entry.count })}`}
-                  style={{
-                    minWidth: 44,
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 22,
-                    backgroundColor: colors.error + '20',
-                  }}
+                  style={styles.deleteButton}
                 >
-                  <X size={16} color={colors.error} />
+                  <X size={20} color={colors.error} />
                 </TouchableOpacity>
               </View>
             ))
           )}
-          
-          <TouchableOpacity 
-            style={[
-              styles.button, 
-              { 
-                backgroundColor: colors.primary,
-                borderWidth: 0,
-                borderColor: 'transparent'
-              }
-            ]}
-            onPress={() => setShowAddModal(true)}
-          >
-            <Text style={[
-              styles.buttonText,
-              { color: colors.onPrimary }
-            ]}>
-              {t('log.addButton')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+          <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setShowAddModal(true); }} />
+        </Card>
       </ScrollView>
 
-      <AddEntryForm visible={showAddModal} onClose={() => setShowAddModal(false)} />
+      <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} />
     </View>
   );
 }

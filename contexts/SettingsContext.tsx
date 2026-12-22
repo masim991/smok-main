@@ -24,8 +24,6 @@ interface SettingsContextType {
   setLanguage: (lng: string) => void;
   smartNotificationsEnabled: boolean;
   setSmartNotificationsEnabled: (enabled: boolean) => void;
-  dailyGoalTarget: number;
-  setDailyGoalTarget: (value: number) => void;
   detectionMode: DetectionMode;
   setDetectionMode: (mode: DetectionMode) => void;
   wearableDetectionEnabled: boolean;
@@ -66,7 +64,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   const [notificationTime, setNotificationTimeState] = useState('09:00');
   const [language, setLanguageState] = useState<string>('en');
   const [smartNotificationsEnabled, setSmartNotificationsEnabledState] = useState<boolean>(false);
-  const [dailyGoalTarget, setDailyGoalTargetState] = useState<number>(0);
   const [detectionMode, setDetectionModeState] = useState<DetectionMode>('confirm');
   const [wearableDetectionEnabled, setWearableDetectionEnabledState] = useState<boolean>(false);
   const [audioDetectionEnabled, setAudioDetectionEnabledState] = useState<boolean>(false);
@@ -83,13 +80,12 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
 
   const loadSettings = async () => {
     try {
-      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedDailyGoal, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode, savedTone, savedWeekendMode, savedProgressAlerts] = await Promise.all([
+      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode, savedTone, savedWeekendMode, savedProgressAlerts] = await Promise.all([
         AsyncStorage.getItem('remindersPerDay'),
         AsyncStorage.getItem('notificationsEnabled'),
         AsyncStorage.getItem('notificationTime'),
         AsyncStorage.getItem('language'),
         AsyncStorage.getItem('smartNotificationsEnabled'),
-        AsyncStorage.getItem('dailyGoalTarget'),
         AsyncStorage.getItem('geofenceAutoCount'),
         AsyncStorage.getItem('wearableDetectionEnabled'),
         AsyncStorage.getItem('audioDetectionEnabled'),
@@ -117,9 +113,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
 
       if (savedSmart != null) {
         setSmartNotificationsEnabledState(savedSmart === 'true');
-      }
-      if (savedDailyGoal != null && !Number.isNaN(Number(savedDailyGoal))) {
-        setDailyGoalTargetState(parseInt(savedDailyGoal, 10));
       }
       setDetectionModeState(resolveDetectionMode(savedDetectionMode, savedLegacyAutoCount));
       if (savedWearableEnabled != null) {
@@ -224,16 +217,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     }
   };
 
-  // Added in Step 3: daily goal target value
-  const setDailyGoalTarget = async (value: number) => {
-    try {
-      setDailyGoalTargetState(value);
-      await AsyncStorage.setItem('dailyGoalTarget', String(value));
-    } catch (error) {
-      console.error('Error saving daily goal target:', error);
-    }
-  };
-
   // The old geofenceAutoCount key is left as is; the saved mode takes precedence over it.
   const setDetectionMode = async (mode: DetectionMode) => {
     try {
@@ -274,8 +257,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setLanguage,
       smartNotificationsEnabled,
       setSmartNotificationsEnabled,
-      dailyGoalTarget,
-      setDailyGoalTarget,
       detectionMode,
       setDetectionMode,
       wearableDetectionEnabled,

@@ -1,6 +1,8 @@
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import i18n from 'i18next';
+import ko from '../locales/ko.json';
 import { DataProvider, useData, type Goal, type SmokeEntry } from '../components/contexts/DataContext';
 import { accountDataKey } from '../lib/syncPolicy';
 
@@ -66,6 +68,8 @@ async function mount(entries: SmokeEntry[], user: null | { id: string } = null) 
 
 beforeEach(() => { mocks.user = null; mocks.remoteEntries = []; mocks.remoteGoals = []; mocks.writeError = null; mocks.readError = null; mocks.writes = []; });
 afterEach(async () => { onRender = undefined; if (tree) await act(async () => { tree?.unmount(); }); tree = undefined; rerender = undefined; vi.useRealTimers(); });
+
+beforeAll(async () => { await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } }); });
 
 describe('Phase 0 record regressions', () => {
   it('uses the local calendar day around midnight in Seoul', async () => {
@@ -174,7 +178,7 @@ describe('Phase 0 record regressions', () => {
     store.data.set(accountDataKey('account-b'), '{corrupted');
     mocks.user = { id: 'account-b' };
     await rerender?.();
-    expect(model.syncError).toContain('로컬 데이터 로드 실패');
+    expect(model.syncError).toContain('기기에 저장된 기록을 읽지 못했어요');
     let failure: unknown;
     await act(async () => { await model.addEntry(1).catch(error => { failure = error; }); });
     expect(failure).toBeInstanceOf(Error);
@@ -188,7 +192,7 @@ describe('Phase 0 record regressions', () => {
     store.data.set(accountDataKey('account-b'), damaged);
     mocks.user = { id: 'account-b' };
     await rerender?.();
-    expect(model.syncError).toContain('로컬 데이터 로드 실패');
+    expect(model.syncError).toContain('기기에 저장된 기록을 읽지 못했어요');
     let failure: unknown;
     await act(async () => { await model.addEntry(1).catch(error => { failure = error; }); });
     expect(failure).toBeInstanceOf(Error);

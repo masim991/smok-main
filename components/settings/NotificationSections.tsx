@@ -1,12 +1,12 @@
 import React, { useRef } from 'react';
-import { View, Text, Pressable, Alert, Switch, Platform } from 'react-native';
-import { Bell, BellOff, Clock } from 'lucide-react-native';
+import { View, Text, Pressable, Switch, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { notificationService, type NotificationSettings } from '@/components/services/notifications/LocalNotifications';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Banner } from '@/components/ui/Banner';
+import { notify } from '@/components/ui/dialogs';
 import { Stepper } from '@/components/ui/Stepper';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 import type { NotificationTone, WeekendReminderMode } from '@/lib/reminderSchedule';
@@ -72,16 +72,14 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
 
         if (hasPermission) {
           await reschedule();
-          Alert.alert(
+          notify(
             t('settings.local.enabledTitle'),
-            t('settings.local.enabledBody', { count: remindersPerDay, time: notificationTime }),
-            [{ text: t('common.save') }]
+            t('settings.local.enabledBody', { count: remindersPerDay, time: notificationTime })
           );
         } else {
-          Alert.alert(
+          notify(
             t('settings.local.permissionTitle'),
-            t('settings.local.permissionBody'),
-            [{ text: t('common.save') }]
+            t('settings.local.permissionBody')
           );
         }
       } else {
@@ -118,12 +116,12 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
             aria-checked={checked}
             onPress={() => pick(o)}
             style={state => [
-              styles.notificationTypeButton,
-              { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.primary : colors.background, flexGrow: 1 },
+              styles.choice,
+              { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.primary : colors.background },
               (state as { focused?: boolean }).focused && styles.radioFocus,
             ]}
           >
-            <Text style={[styles.notificationTypeText, { color: checked ? colors.onPrimary : colors.text }]}>{text(o)}</Text>
+            <Text style={[styles.choiceText, { color: checked ? colors.onPrimary : colors.text }]}>{text(o)}</Text>
           </Pressable>
         );
       })}
@@ -134,22 +132,18 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
     <>
         <SettingsSection
           title={t('settings.notifications')}
-          icon={notificationsEnabled ?
-            <Bell size={20} color={colors.primary} /> :
-            <BellOff size={20} color={colors.textSecondary} />
-          }
         >
           {Platform.OS === 'web' ? <Banner tone="info" message={t('settings.local.webOnly')} /> : null}
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>{t('settings.enableLocal')}</Text>
+              <View style={styles.settingText}>
                 <Text style={styles.settingDescription}>
                   {notificationsEnabled ? t('settings.enableLocalDescOn') : t('settings.enableLocalDescOff')}
                 </Text>
               </View>
               <Switch
                 value={notificationsEnabled}
+                accessibilityLabel={t('settings.enableLocal')}
                 onValueChange={toggleNotifications}
                 trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
@@ -158,7 +152,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
 
             {notificationsEnabled && (
               <>
-                <View style={{ marginTop: 16 }}>
+                <View>
                   <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.dailyReminderTime')}</Text>
                   {choices(t('settings.dailyReminderTime'), REMINDER_TIMES, notificationTime, o => o,
                     o => { void update(setNotificationTimeContext, 'reminderTime', o); })}
@@ -167,14 +161,39 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                   </Text>
                 </View>
 
-                <View style={{ marginTop: 16 }}>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingText}>
+                    <Text style={styles.settingLabel}>
+                      {t('settings.reminders.daily')}
+                    </Text>
+                    <Text style={styles.settingDescription}>
+                      {t('settings.reminders.dailyDesc')}
+                    </Text>
+                  </View>
+                  <Stepper
+                    label={t('settings.reminders.daily')}
+                    value={remindersPerDay}
+                    min={0}
+                    max={10}
+                    onChange={n => { void update(setRemindersPerDay, 'remindersPerDay', n); }}
+                  />
+                </View>
+
+                <View>
+                  <Text style={styles.settingLabel}>{t('settings.reminders.weekend')}</Text>
+                  <Text style={[styles.settingDescription, { marginBottom: 8 }]}>{t('settings.reminders.weekendDesc')}</Text>
+                  {choices(t('settings.reminders.weekend'), WEEKEND_MODES, weekendReminderMode, o => t(`settings.reminders.weekendDialog.${o}`),
+                    o => { void update(setWeekendReminderMode, 'weekendMode', o); })}
+                </View>
+
+                <View>
                   <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.motivation.title')}</Text>
                   {choices(t('settings.motivation.title'), TONES, notificationTone, o => t(`settings.motivation.${o}`),
                     o => { void update(setNotificationTone, 'tone', o); })}
                 </View>
 
-                <View style={[styles.settingRow, { marginTop: 16 }]}>
-                  <View style={{ flex: 1 }}>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingText}>
                     <Text style={styles.settingLabel}>{t('settings.progress.title')}</Text>
                     <Text style={styles.settingDescription}>{t('settings.progress.body')}</Text>
                   </View>
@@ -188,38 +207,6 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 </View>
               </>
             )}
-          </View>
-        </SettingsSection>
-
-        <SettingsSection
-          title={t('settings.reminders.title')}
-          icon={<Clock size={20} color={colors.primary} />}
-        >
-          <View style={styles.settingCard}>
-            <View style={styles.settingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.settingLabel}>
-                  {t('settings.reminders.daily')}
-                </Text>
-                <Text style={styles.settingDescription}>
-                  {t('settings.reminders.dailyDesc')}
-                </Text>
-              </View>
-              <Stepper
-                label={t('settings.reminders.daily')}
-                value={remindersPerDay}
-                min={0}
-                max={10}
-                onChange={n => { void update(setRemindersPerDay, 'remindersPerDay', n); }}
-              />
-            </View>
-
-            <View style={{ marginTop: 16 }}>
-              <Text style={styles.settingLabel}>{t('settings.reminders.weekend')}</Text>
-              <Text style={[styles.settingDescription, { marginBottom: 8 }]}>{t('settings.reminders.weekendDesc')}</Text>
-              {choices(t('settings.reminders.weekend'), WEEKEND_MODES, weekendReminderMode, o => t(`settings.reminders.weekendDialog.${o}`),
-                o => { void update(setWeekendReminderMode, 'weekendMode', o); })}
-            </View>
           </View>
         </SettingsSection>
     </>

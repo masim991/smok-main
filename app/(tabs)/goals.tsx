@@ -1,183 +1,71 @@
-import { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Target } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
-import type { Goal } from '@/components/contexts/DataContext';
-import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
-import { entriesOnDay } from '@/lib/recordMetrics';
-import { useTranslation } from 'react-i18next';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Segmented } from '@/components/ui/Segmented';
-import { styles } from '@/components/goals/goalStyles';
 import { GoalCard } from '@/components/goals/GoalCard';
 import { GoalSelection } from '@/components/goals/GoalSelection';
-import { Trophy, Plus, Target } from 'lucide-react-native';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Segmented } from '@/components/ui/Segmented';
+import { space } from '@/components/ui/tokens';
 
-function GoalsTab() {
+export default function GoalsTab() {
   const { colors } = useTheme();
-  const { goals, entries } = useData();
+  const { goals } = useData();
   const { t } = useTranslation();
-  const [showGoalSelection, setShowGoalSelection] = useState(false);
-  const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
+  const [choosing, setChoosing] = useState(false);
+  const [tab, setTab] = useState<'active' | 'completed'>('active');
+  const { choose } = useLocalSearchParams<{ choose?: string }>();
+  // Home opens the picker with ?choose=<tap time>; clearing it keeps a web reload from opening it again.
+  useEffect(() => {
+    if (!choose) return;
+    setChoosing(true);
+    router.setParams({ choose: undefined } as any);
+  }, [choose]);
 
-  const activeGoals = goals.filter((g: Goal) => g.status === 'active');
-  const completedGoals = goals.filter((g: Goal) => g.status === 'completed');
-
-  const availableTemplates = AVAILABLE_GOAL_TEMPLATES;
-
-  const getMotivationalMessage = () => {
-    const activeCount = activeGoals.length;
-    const completedCount = completedGoals.length;
-    const todayEntries = entriesOnDay(entries, new Date());
-    const todayCount = todayEntries.reduce((sum, e) => sum + e.count, 0);
-
-
-    if (activeCount === 0 && completedCount === 0) {
-      return t('goals.motivation.startJourney');
-    }
-
-    if (activeCount > 0) {
-      if (todayCount === 0) {
-        return t('goals.motivation.activeNoFailures', { count: activeCount });
-      }
-      return t('goals.motivation.activeKeepGoing', { count: activeCount });
-    }
-
-    return t('goals.motivation.completed', { count: completedCount });
-  };
-
-  const openGoalSelection = () => {
-    console.log('Opening goal selection, available templates:', availableTemplates.length);
-    setShowGoalSelection(true);
-  };
-
-  const renderGoals = () => {
-    const goalsToShow = activeTab === 'active' ? activeGoals : completedGoals;
-
-    if (goalsToShow.length === 0) {
-      return (
-        <View style={styles.emptyState}>
-          <View style={{ marginBottom: 16 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {activeTab === 'active' ? <Target size={48} color={colors.primary} /> : <Trophy size={48} color={colors.primary} />}
-          </View>
-          <Text style={[styles.emptyStateTitle, { color: colors.text }]}>
-            {activeTab === 'active'
-              ? t('goals.empty.noActive')
-              : t('goals.empty.noCompleted')}
-          </Text>
-          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-            {activeTab === 'active'
-              ? (availableTemplates.length > 0
-                ? t('goals.empty.chooseGoals')
-                : t('goals.empty.allGoalsTried'))
-              : t('goals.empty.completeToSee')}
-          </Text>
-          {activeTab === 'active' && availableTemplates.length > 0 && (
-            <TouchableOpacity
-              style={[
-                styles.addButton,
-                {
-                  backgroundColor: colors.primary,
-                  marginTop: 20,
-                  borderWidth: 0,
-                  borderColor: 'transparent'
-                }
-              ]}
-              onPress={openGoalSelection}
-            >
-              <Plus size={20} color={colors.onPrimary} />
-              <Text style={[
-                styles.addButtonText,
-                { color: colors.onPrimary }
-              ]}>
-                {t('goals.buttons.chooseGoals')}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      );
-    }
-
-    return (
-      <View style={styles.goalsList}>
-        {goalsToShow.map(goal => <GoalCard key={goal.id} goal={goal} />)}
-        {activeTab === 'active' && availableTemplates.length > 0 && (
-          <TouchableOpacity
-            style={[styles.addGoalButton, { borderColor: colors.primary }]}
-            onPress={openGoalSelection}
-          >
-            <Plus size={24} color={colors.primary} />
-            <Text style={[styles.addGoalButtonText, { color: colors.primary }]}>
-              {t('goals.buttons.addAnotherGoal')}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    );
-  };
+  const shown = goals.filter(goal => goal.status === tab);
+  const hasEnded = goals.some(goal => goal.status === 'completed');
+  const open = () => setChoosing(true);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader
-        title={t('goals.title')}
-        subtitle={getMotivationalMessage()}
-        right={
-          <TouchableOpacity
-            style={[
-              styles.addHeaderButton,
-              {
-                backgroundColor: colors.primary,
-                borderWidth: 0,
-                borderColor: 'transparent',
-              }
-            ]}
-            onPress={openGoalSelection}
-            accessibilityRole="button"
-            accessibilityLabel={t('goals.buttons.chooseGoals')}
-          >
-            <Plus size={20} color={colors.onPrimary} />
-          </TouchableOpacity>
-        }
-      />
-
-      {/* Enhanced Goal Selection */}
-      {showGoalSelection && (
-        <GoalSelection setShowGoalSelection={setShowGoalSelection} />
-      )}
-
-      {!showGoalSelection && (
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: 100 }}
-          showsVerticalScrollIndicator={false}
-        >
-        {activeGoals.length > 0 || completedGoals.length > 0 ? (
-          <>
-            <View style={{ marginHorizontal: 16, marginTop: 16 }}>
-              <Segmented
-                value={activeTab}
-                options={[{ value: 'active', label: t('goals.tabs.active') }, { value: 'completed', label: t('goals.tabs.completed') }]}
-                onChange={setActiveTab}
-                accessibilityLabel={t('goals.title')}
-              />
-            </View>
-            {renderGoals()}
-          </>
-        ) : (
-          <View style={styles.emptyContainer}>
-            {renderGoals()}
-          </View>
-        )}
+      <ScreenHeader title={t(choosing ? 'goals.choose' : 'goals.title')} />
+      {choosing ? (
+        <GoalSelection onClose={() => { setChoosing(false); setTab('active'); }} />
+      ) : (
+        <ScrollView contentContainerStyle={styles.list}>
+          {hasEnded ? (
+            <Segmented
+              value={tab}
+              options={[{ value: 'active', label: t('goals.tabs.active') }, { value: 'completed', label: t('goals.tabs.completed') }]}
+              onChange={setTab}
+              accessibilityLabel={t('goals.title')}
+            />
+          ) : null}
+          {shown.map(goal => <GoalCard key={goal.id} goal={goal} onChangeLimit={open} />)}
+          {shown.length > 0 ? (
+            tab === 'active' ? <Button label={t('goals.choose')} variant="secondary" onPress={open} /> : null
+          ) : tab === 'active' ? (
+            <EmptyState
+              icon={<Target size={32} color={colors.primary} />}
+              title={t('goals.empty.active')}
+              body={t('goals.empty.body')}
+              action={{ label: t('goals.choose'), onPress: open }}
+            />
+          ) : (
+            <EmptyState icon={null} title={t('goals.empty.ended')} />
+          )}
         </ScrollView>
       )}
-
     </View>
   );
 }
 
-export default GoalsTab;
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  list: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+});

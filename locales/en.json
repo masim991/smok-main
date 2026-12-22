@@ -8,7 +8,15 @@
     "home": "Home"
   },
   "labels": {
-    "daysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    "daysShort": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
   },
   "common": {
     "loading": "Loading",
@@ -21,13 +29,19 @@
   },
   "sync": {
     "title": "Record sync",
-    "problem": "Sync needs attention. Records on this device are preserved.",
+    "problem": "Sync needs attention. Records on this device are kept.",
     "retry": "Retry",
     "legacy": "This device has older records that are not assigned to an account.",
     "import": "Import into this account",
     "importConfirm": "Copy the older records into this account. The originals will remain. Confirm that they belong to this account.",
     "imported": "Older records copied. Check the sync status.",
-    "triggerFailed": "The record was saved on this device, but saving its trigger analysis failed."
+    "triggerFailed": "The log was saved, but its mood, situation and place couldn't be uploaded.",
+    "uploadFailed": "Couldn't upload: {{message}}",
+    "downloadFailed": "Couldn't load from the server: {{message}}",
+    "saveFailed": "Couldn't save on this device: {{message}}",
+    "loadFailed": "Couldn't read the records on this device: {{message}}",
+    "conflicts_one": "{{count}} item differs from the server. The copy on this device was kept.",
+    "conflicts_other": "{{count}} items differ from the server. The copies on this device were kept."
   },
   "notFound": {
     "title": "Screen not found",
@@ -38,7 +52,7 @@
     "signInFailed": "Couldn't sign in",
     "signUpFailed": "Couldn't sign up",
     "signInTitle": "Sign in",
-    "signInSubtitle": "Welcome back. Please sign in to continue.",
+    "signInSubtitle": "Log your smoking and cut down bit by bit.",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
@@ -54,25 +68,25 @@
   },
   "dashboard": {
     "activeGoals": "Active goals",
-    "noActive": "No active goals.",
+    "noActive": "No active goal",
     "signOut": "Sign out",
     "guest": "Guest"
   },
   "dashboardStay": {
-    "mapNativeOnly": "On the web you can only set the location. Stay detection and alerts run in the Android and iOS app.",
-    "sectionTitle": "Smoking zone dwell alert",
-    "featureLabel": "Feature",
-    "targetAutoLabel": "Target location is automatically set from your current location and the map.",
-    "radiusPlaceholder": "Radius (m)",
-    "timeHint": "You can change the dwell time in the Settings tab.",
-    "setFromCurrent": "Set based on current location",
+    "mapNativeOnly": "On the web you can only set the place. Stay detection and alerts work only in the phone app.",
+    "sectionTitle": "Stay alerts",
+    "featureLabel": "Get alerts",
+    "targetAutoLabel": "Set a place and how many metres around it count.",
+    "radiusPlaceholder": "Distance (m)",
+    "timeHint": "Change how long to wait in the Settings tab.",
+    "setFromCurrent": "Use where I am now",
     "statusPrefix": "Status",
-    "statusInside": "Inside area",
-    "statusOutside": "Outside area",
-    "statusElapsed": "Elapsed",
+    "statusInside": "Inside",
+    "statusOutside": "Outside",
+    "statusElapsed": "Time there",
     "statusMinutes": "min",
-    "statusNotifiedYes": "Notified",
-    "statusNotifiedNo": "Not notified"
+    "statusNotifiedYes": "Alert sent",
+    "statusNotifiedNo": "No alert yet"
   },
   "log": {
     "selectedDay": "selected",
@@ -82,22 +96,33 @@
       "wearable": "Logged by wearable detection"
     },
     "legend": {
-      "light": "Light (1-3)",
-      "heavy": "Heavy (4+)"
+      "light": "1–3",
+      "heavy": "4 or more"
     },
-    "title": "Today's log",
-    "noFailures": "No smoking logged today yet",
-    "deleteEntry": "Delete log of {{count}} cigarettes",
+    "title": "Log",
+    "noFailures": "Nothing logged today yet",
     "loggedToday_one": "You logged {{count}} cigarette today",
     "loggedToday_other": "You logged {{count}} cigarettes today",
-    "addError": "Failed to add log entry.",
-    "removeError": "Failed to delete log entry.",
-    "noEntries": "No log entries for this date. Tap the + button to record any cigarettes you smoked.",
+    "addError": "Couldn't save the log. Please try again.",
+    "removeError": "Couldn't delete the log. Please try again.",
+    "noEntries": "No logs for this date. Tap 'Add log' below to add one.",
     "cigarettesCount_one": "{{count}} cigarette",
     "cigarettesCount_other": "{{count}} cigarettes",
-    "addButton": "Add cigarette log",
-    "logEntry": "Log",
-    "howMany": "Number of cigarettes"
+    "addButton": "Add log",
+    "logEntry": "Save",
+    "howMany": "How many?",
+    "futureDay": "You can't log a day that hasn't come yet.",
+    "addFor": "Log for {{date}}",
+    "hour": "Hour",
+    "minute": "Minute",
+    "savedAt": "Will be logged at {{time}}",
+    "deleted_one": "Deleted a log of {{count}} cigarette",
+    "deleted_other": "Deleted a log of {{count}} cigarettes",
+    "deleteEntry_one": "Delete log of {{count}} cigarette",
+    "deleteEntry_other": "Delete log of {{count}} cigarettes",
+    "am": "AM",
+    "pm": "PM",
+    "ampm": "AM or PM"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -112,7 +137,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "loading": "Loading map...",
-    "noZones": "There are no registered smoking zones in this area.",
+    "noZones": "No smoking areas in our data here. Zoom out or move the map.",
     "locationPermissionTitle": "Location permission",
     "locationPermissionBody": "We need your location to show smoking zones around you.",
     "added": "Zone added.",
@@ -139,95 +164,50 @@
       "hours": "{{from}}:00–{{to}}:00"
     },
     "title": "Stats",
-    "subtitle": "See your progress over time.",
-    "progressOverview": "Progress overview",
     "weekly": "Weekly",
     "monthly": "Monthly",
     "stats": {
       "total": "Total",
-      "avgPerDay": "Average per day",
-      "trend": "vs previous 2 weeks",
+      "avgPerDay": "Daily average",
+      "trend": "Last 2 weeks vs the 2 before (not today)",
       "noTrend": "Not enough data to compare",
       "sameTrend": "No change",
-      "dayStreak": "Streak"
+      "dayStreak": "Days in a row without a log, up to yesterday"
     },
     "titles": {
-      "week": "This week's progress",
-      "month": "Monthly trend"
+      "week": "This week",
+      "month": "Last 6 months"
     },
     "change": {
-      "increase": "Increase",
-      "decrease": "Decrease"
+      "increase": "more",
+      "decrease": "fewer"
     },
     "summary": {
-      "title": "Progress summary",
-      "days": "Days without logged smoking",
-      "trackedDays": "Completed days since first log",
-      "smokingDays": "Days with smoking logged"
+      "days": "Days without a log (not today)",
+      "smokingDays": "Days logged"
     },
     "reports": {
-      "title": "Pattern analysis",
+      "title": "When you smoke most",
       "weekday": "By weekday",
-      "hourly": "By time of day (3-hour blocks)",
-      "goalVsActual": {
-        "title": "Goal vs actual",
-        "today": "Today",
-        "target": "Target"
-      }
-    }
+      "hourly": "By time of day (3-hour blocks)"
+    },
+    "byPeriod": "Logs by period",
+    "allTime": "All time",
+    "todayLimit": "Today and your limit",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   },
   "goals": {
-    "progress": "Progress: {{current}} / {{target}}",
-    "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard",
-      "extreme": "Extreme"
-    },
     "title": "Goals",
-    "manualOnly": "Legacy goal: the information needed for automatic progress is missing. You can complete it manually.",
-    "motivation": {
-      "startJourney": "Ready to start your smoke-free journey? Set your first goal!",
-      "activeNoFailures": "{{count}} active goals. No smoking logged today yet.",
-      "activeKeepGoing": "{{count}} active goals. Keep going!",
-      "completed": "You have achieved {{count}} goal(s)! Set a new one and keep going."
-    },
-    "alerts": {
-      "successTitle": "Goals added",
-      "addedBody_one": "{{count}} goal has been added.",
-      "addedBody_other": "{{count}} goals have been added.",
-      "failedBody": "Failed to add goals. Please try again."
-    },
-    "status": {
-      "active": "In progress"
-    },
-    "completed": "Completed",
+    "manualOnly": "This goal is from an older version, so its progress can't be calculated.",
     "empty": {
-      "noActive": "No active goals",
-      "noCompleted": "No goals have been completed yet.",
-      "chooseGoals": "Choose from suggested goals to start your quit journey.",
-      "allGoalsTried": "Nice! You've tried all the goals.",
-      "completeToSee": "When you complete goals, they'll show up here!"
-    },
-    "buttons": {
-      "chooseGoals": "Choose goals",
-      "adding": "Adding...",
-      "addN": "Add {{count}} goals",
-      "addAnotherGoal": "Add another goal"
+      "active": "No active goal",
+      "body": "Pick a goal to see its progress here.",
+      "ended": "No ended goals"
     },
     "tabs": {
       "active": "In progress",
-      "completed": "Completed"
-    },
-    "units": {
-      "percent": "%",
-      "days": "days",
-      "daysPerWeek": "days/week",
-      "limit": "Limit"
-    },
-    "select": {
-      "title": "Select goals",
-      "subtitle": "Choose goals that fit your smoke-free journey."
+      "completed": "Ended"
     },
     "templates": {
       "reduce_half": {
@@ -251,63 +231,76 @@
         "description": "Do not smoke during working hours"
       },
       "week_streak": {
-        "title": "7-day streak",
-        "description": "Complete 7 consecutive days without logged smoking"
+        "title": "7 days without smoking",
+        "description": "Go 7 days in a row without a log."
       },
       "month_champion": {
-        "title": "30-day champion",
-        "description": "Complete 30 consecutive days without logged smoking"
+        "title": "30 days without smoking",
+        "description": "Go 30 days in a row without a log."
       },
       "morning_control": {
         "title": "No smoking in the morning",
         "description": "Do not smoke before 12:00 PM"
       }
+    },
+    "choose": "Choose a goal",
+    "saveFailed": "Couldn't save the goal. Please try again.",
+    "endedOn": "Ended {{date}}",
+    "end": {
+      "button": "End goal",
+      "title": "End this goal?",
+      "body": "It moves to Ended goals. Your logs stay.",
+      "confirm": "End"
+    },
+    "delete": {
+      "button": "Delete goal",
+      "title": "Delete this goal?",
+      "body": "Only the goal is removed. Your logs stay.",
+      "confirm": "Delete"
+    },
+    "add": "Add this goal",
+    "added": "Added",
+    "limit": {
+      "title": "Set a daily limit",
+      "label": "Daily limit",
+      "name": "{{count}} or fewer a day",
+      "start": "Start with this limit",
+      "change": "Change limit"
     }
   },
   "settings": {
     "groups": {
       "account": "My account",
-      "records": "Records & detection",
+      "records": "Stay detection",
       "notifications": "Notifications",
       "display": "Display",
       "manage": "Account actions"
     },
     "title": "Settings",
-    "subtitle": "Adjust how the app works for you.",
-    "appearance": "Appearance",
-    "theme": "Theme",
-    "light": "Light mode",
-    "dark": "Dark mode",
-    "themeDesc": {
-      "light": "Light mode: Keep going!",
-      "dark": "Dark mode: Stay strong."
-    },
-    "notifications": "Notifications",
-    "enableLocal": "Enable local notifications",
-    "enableLocalDescOn": "You'll receive motivational messages.",
-    "enableLocalDescOff": "Turn this on to receive helpful reminders.",
-    "dailyReminderTime": "Daily reminder time",
-    "firstReminderAt": "The first reminder will be sent at this time.",
-    "enabled": "Enabled",
-    "languageCurrent": "Current language",
+    "theme": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "notifications": "Encouragement",
+    "enableLocal": "Get notifications",
+    "enableLocalDescOn": "Encouragement is sent at the times you set.",
+    "enableLocalDescOff": "Turn on to choose the time and how many a day.",
+    "dailyReminderTime": "First notification",
+    "firstReminderAt": "The first one of the day comes at this time.",
     "profile": "Profile",
     "nickname": "Nickname",
-    "nicknameDesc": "Set the name that will be shown on your account.",
+    "nicknameDesc": "The name shown on Home.",
     "nicknameSaved": "Nickname saved.",
     "account": "Account",
     "signOutDesc": "Records on this device are kept.",
     "signOutConfirm": "Sign out of this account?",
     "deleteAccount": "Delete account",
-    "deleteAccountDesc": "Delete the server account. Records saved on this device will remain.",
-    "deleteConfirmTitle": "Delete your account?",
-    "deleteConfirmBody": "Your server account will be deleted. Records saved on this device will remain.",
+    "deleteAccountDesc": "Removes your account. Records saved on this device stay.",
     "deleteWarnTitle": "Delete account?",
     "deleteWarnBody": "Your server account will be deleted. Records saved on this device will remain.",
     "deleteWarnBodyActive_one": "You have {{count}} active goal. Your server account will be deleted; records saved on this device will remain.",
     "deleteWarnBodyActive_other": "You have {{count}} active goals. Your server account will be deleted; records saved on this device will remain.",
     "deleteConfirmYes": "Delete account",
     "deleteConfirmNo": "Cancel",
-    "deleting": "Deleting...",
     "deleted": "Your account has been deleted.",
     "motivation": {
       "title": "Reminder tone",
@@ -316,102 +309,65 @@
       "tough": "Tough"
     },
     "progress": {
-      "title": "Weekly progress reminder",
-      "body": "Every Sunday at 8 pm we remind you to look back at this week."
+      "title": "Weekly reminder",
+      "body": "Sundays at 8 pm, a reminder to look at your week."
     },
     "reminders": {
-      "title": "Reminders",
-      "daily": "Daily reminders",
-      "dailyDesc": "Reminders that help you stay smoke free throughout the day.",
+      "daily": "Notifications per day",
+      "dailyDesc": "Set 0 to get no encouragement.",
       "weekend": "Weekend reminders",
-      "weekendDesc": "Choose how many reminders you get on Saturdays and Sundays.",
+      "weekendDesc": "How many you get on Saturdays and Sundays.",
       "weekendDialog": {
         "same": "Same as weekdays",
-        "fewer": "Fewer reminders",
-        "none": "No reminders"
+        "fewer": "Fewer",
+        "none": "None"
       }
     },
     "language": "Language",
-    "languageDesc": "Choose your preferred language.",
-    "korean": "Korean",
-    "english": "English",
     "smart": {
-      "title": "Smart notifications",
-      "enable": "Enable smart notifications",
-      "desc": "Automatically schedule reminders at your peak craving hours based on your recent pattern.",
-      "permissionTitle": "Permission required",
-      "permissionBody": "Please enable notifications in your device settings to use smart reminders.",
-      "enabledTitle": "Smart reminders enabled",
+      "title": "Reminders at your usual times",
+      "desc": "Up to 3 a day, at the hours you smoked most in the last 30 days.",
+      "permissionTitle": "Permission needed",
+      "permissionBody": "Allow notifications for this app in your phone settings.",
+      "enabledTitle": "Reminders are on",
       "enabledBody": "We'll remind you at: {{times}}",
-      "optimizeNow": "Optimize now (recalculate best times)",
-      "optimizedTitle": "Schedule updated",
-      "optimizedBody": "New reminder times: {{times}}"
-    },
-    "dailyGoal": {
-      "title": "Daily goal",
-      "label": "Set your daily limit",
-      "desc": "Set a realistic daily cigarette limit to stay on track."
-    },
-    "background": {
-      "title": "Background location",
-      "enable": "Enable background tracking",
-      "desc": "Keep tracking zones and dwell time even when the app is in the background.",
-      "permissionTitle": "Background permission required",
-      "permissionBody": "Please allow background location in system settings to enable this feature."
+      "optimizeNow": "Update times from recent logs",
+      "optimizedTitle": "Times updated",
+      "optimizedBody": "We'll remind you at: {{times}}"
     },
     "detection": {
-      "title": "Detected stays",
+      "title": "Logging from stays",
       "off": "Off",
-      "offDesc": "Stays are detected but never logged or asked about.",
+      "offDesc": "Never logged or asked about. Stay alerts are turned off separately.",
       "confirm": "Review first (default)",
       "confirmDesc": "Logged only after you confirm on Home. Unreviewed stays clear after 24 hours.",
       "auto": "Log automatically",
-      "autoDesc": "Each stay is logged as 1 cigarette right away."
+      "autoDesc": "Each stay is logged as 1 cigarette without asking, even if you did not smoke."
     },
     "geofence": {
-      "title": "Geofence auto count",
-      "enable": "Auto-count when dwelling in smoking zone",
-      "desc": "You get an alert when you stay at a saved place longer than the time you set. Entries follow your choice under \"Detected stays\" below.",
-      "dwellTitle": "Smoking zone dwell settings",
+      "dwellTitle": "Stay alerts",
       "dwell": {
-        "minutesLabel": "Dwell time (minutes)",
-        "minutesDesc": "When you stay in the same spot longer than this, auto-count and notifications will trigger.",
-        "notifModeLabel": "Notification mode",
+        "minutesLabel": "Alert after how long?",
+        "minutesDesc": "For the place you saved. Smoking areas on the map always use 3 minutes. Turn alerts on or off in the Places tab.",
+        "notifModeLabel": "How often?",
         "once": "Once",
-        "everyBlock": "Every block",
+        "everyBlock": "Every {{count}} min",
         "minutesValue": "{{count}} min"
       }
     },
-    "wearable": {
-      "title": "Wearable detection",
-      "enable": "Detect via wearable (SpO2 + motion)",
-      "desc": "Compare oxygen saturation and motion patterns to infer smoking events.",
-      "unavailable": "Wearable sensors are not available on this device."
-    },
-    "audio": {
-      "title": "Audio detection",
-      "enable": "Detect lighter/smoking sounds",
-      "desc": "When no wearable is connected, listen for characteristic lighter or inhalation sounds to trigger a warning and auto-count.",
-      "unavailable": "Audio detection is not available."
-    },
     "local": {
-      "enabledTitle": "Notifications enabled",
-      "enabledBody": "You will receive {{count}} reminders per day starting at {{time}}.",
-      "permissionTitle": "Permission required",
-      "permissionBody": "Please enable notifications in device settings.",
+      "enabledTitle": "Notifications are on",
+      "enabledBody": "{{count}} a day, starting at {{time}}.",
+      "permissionTitle": "Permission needed",
+      "permissionBody": "Allow notifications for this app in your phone settings.",
       "webOnly": "Notifications only ring in the app. On the web your choices are saved but nothing is sent."
-    },
-    "reminderSet": {
-      "title": "Set reminder time",
-      "body": "Choose your preferred reminder time"
     }
   },
   "notifications": {
     "reminderTitle": "Today's goal",
     "encouragementTitle": "Pause for a moment",
     "goalTitlePrefix": "Goal: ",
-  "goalCompleted": "You completed your goal: {{title}}.",
-  "goalReached": "You reached your goal: {{title}}.",
+    "goalReached": "You reached your goal: {{title}}.",
     "progressTitle": "Weekly check-in",
     "progressBody": "Take a look at this week's log.",
     "messagesFirm": [
@@ -442,24 +398,24 @@
     ]
   },
   "triggers": {
-    "emotion": "Emotion",
-    "emotionPh": "How did you feel? (e.g., stressed)",
+    "emotion": "Mood",
+    "emotionPh": "e.g. stressed",
     "context": "Situation",
-    "contextPh": "What were you doing? (e.g., after meal)",
+    "contextPh": "e.g. after a meal",
     "place": "Place",
-    "placePh": "Where were you? (e.g., office entrance)",
-    "analysisTitle": "Trigger analysis",
-    "topEmotions": "Top emotions",
-    "topContexts": "Top situations",
-    "topPlaces": "Top places",
-    "none": "No trigger data yet. Try adding triggers when logging."
+    "placePh": "e.g. office entrance",
+    "analysisTitle": "Frequent moods, situations and places",
+    "topEmotions": "Mood",
+    "topContexts": "Situation",
+    "topPlaces": "Place",
+    "none": "Add a mood, situation or place when you log to see them here."
   },
   "stayAlert": {
-    "serviceTitle": "Stay detection is on",
-    "serviceBody": "Measuring how long you stay in the area you set.",
-    "onceTitle": "You've been near a smoking area for a while",
+    "serviceTitle": "Measuring your stay",
+    "serviceBody": "Timing how long you stay at your saved place.",
+    "onceTitle": "You've been at your saved place for a while",
     "onceBody": "You've stayed in the same place longer than the time you set. How about moving somewhere else for a bit?",
-    "blockTitle": "Still near a smoking area",
+    "blockTitle": "You're still at your saved place",
     "blockBody": "Stay period {{block}} ({{minutes}} minutes each). How about moving somewhere else for a bit?",
     "permissionTitle": "Permission needed",
     "permissionBody": "Allow location and notifications in the app settings to use this feature."
@@ -468,7 +424,7 @@
     "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
-    "stayWebOnly": "Stay detection and alerts work only in the Android and iOS apps."
+    "stayWebOnly": "Stay detection and alerts work only in the phone app."
   },
   "home": {
     "todayTitle": "Today",
@@ -484,9 +440,7 @@
     "limitUsed": "Today {{used}} of {{limit}} limit",
     "limitOver": "{{count}} over the limit",
     "weekTitle": "This week",
-    "week": "This week's total: {{count}}",
     "goalProgress": "{{current}} / {{target}} · {{percent}}%",
-    "chooseGoal": "Choose a goal",
     "detect": {
       "zone": "Looks like you stayed at a smoking area around {{time}}. If you smoked, add it to your log?",
       "stay": "Looks like you stayed at your saved place around {{time}}. If you smoked, add it to your log?",
@@ -495,6 +449,13 @@
       "more": "{{count}} more to review",
       "log": "Log {{count}}",
       "skip": "Don't log"
-    }
+    },
+    "week_one": "{{count}} cigarette",
+    "week_other": "{{count}} cigarettes",
+    "weekFewer": "{{count}} fewer than this time last week",
+    "weekMore": "{{count}} more than this time last week",
+    "weekSame": "Same as this time last week",
+    "moreGoals_one": "{{count}} more goal",
+    "moreGoals_other": "{{count}} more goals"
   }
 }

@@ -107,7 +107,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
 
   const completeGoal = useCallback(async (id: string) => {
     try {
-      const goal = rawGoals.find(g => g.id === id)
       await saveLocal(current => current, current => current.map(item =>
         item.id === id ? {
           ...item,
@@ -118,19 +117,11 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
         const changed = updatedGoals.find(item => item.id === id)
         return changed ? [{ table: 'goals', kind: 'upsert', id, value: changed }] : []
       })
-      
-      // Send congratulatory notification
-      if (goal) {
-        await notificationService.scheduleGoalReminder(
-          goal.title || i18n.t('tabs.goals'),
-          i18n.t('notifications.goalCompleted', { title: goal.title })
-        )
-      }
     } catch (error) {
       console.error('Error completing goal:', error)
       throw error
     }
-  }, [rawGoals, saveLocal])
+  }, [saveLocal])
 
   // 기록 추가: 로컬 상태/저장소 갱신 후 로그인 시 Supabase upsert
   const addEntry = async (count: number, notes?: string, opts?: { id?: string; date?: string }): Promise<void> => {
