@@ -11,7 +11,6 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { DataProvider } from '@/components/contexts/DataContext';
 import '@/i18n';
-import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 import { stopBackgroundLocation } from '@/components/services/location/BackgroundLocation';
 import { LocationStayProvider } from '@/contexts/LocationStayContext';
@@ -20,13 +19,6 @@ export default function RootLayout() {
   useFrameworkReady();
   useEffect(() => {
     if (Platform.OS !== 'web') void stopBackgroundLocation();
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: false,
-        shouldSetBadge: false,
-      } as any),
-    });
   }, []);
   // Timers stop in the background, so the session is refreshed when the app is in front (Supabase guide for React Native).
   useEffect(() => {

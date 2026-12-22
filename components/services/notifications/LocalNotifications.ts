@@ -16,16 +16,36 @@ const TONE_MESSAGES: Record<NotificationTone, string> = {
   tough: 'notifications.messagesTough',
 };
 
-// Configure notification behavior for local notifications only
+// The only handler; the root layout loads this file through LocationStayContext. Silent while the app is open.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
+    shouldPlaySound: false,
     shouldSetBadge: false,
     shouldShowBanner: true,
     shouldShowList: true,
   }),
 });
+
+// Never change this id or its importance: Android keeps the first values and the user's own choices per id.
+const CHANNEL_ID = 'default';
+
+async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: i18n.t('notifications.channelName'),
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+}
+
+// Every notification goes through here so that Android files it under the named channel.
+export async function scheduleLocal(request: Notifications.NotificationRequestInput): Promise<string> {
+  if (Platform.OS !== 'android') return Notifications.scheduleNotificationAsync(request);
+  await ensureChannel();
+  return Notifications.scheduleNotificationAsync({
+    ...request,
+    trigger: { ...(request.trigger as object | null), channelId: CHANNEL_ID } as Notifications.NotificationTriggerInput,
+  });
+}
 
 export interface NotificationSettings {
   enabled: boolean;
@@ -65,7 +85,7 @@ export class LocalNotificationService {
       await this.cancelByPrefix(SMART_ID_PREFIX);
       for (const t of times) {
         const [hours, minutes] = t.split(':').map(Number);
-        await Notifications.scheduleNotificationAsync({
+        await scheduleLocal({
           identifier: `${SMART_ID_PREFIX}${t}`,
           content: {
             title: i18n.t('notifications.reminderTitle'),
@@ -82,6 +102,7 @@ export class LocalNotificationService {
 
   async requestPermissions(): Promise<boolean> {
     try {
+      await ensureChannel(); // Android 13 can ask for permission only once a channel exists
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       
@@ -117,7 +138,7 @@ export class LocalNotificationService {
       const messages = this.getMotivationalMessages(settings.tone);
       for (const item of buildReminderPlan(settings)) {
         const progress = item.kind === 'progress';
-        await Notifications.scheduleNotificationAsync({
+        await scheduleLocal({
           identifier: item.id,
           content: {
             title: i18n.t(progress ? 'notifications.progressTitle' : 'notifications.reminderTitle'),
@@ -137,7 +158,7 @@ export class LocalNotificationService {
 
   async scheduleGoalReminder(goalTitle: string, message: string): Promise<void> {
     try {
-      await Notifications.scheduleNotificationAsync({
+      await scheduleLocal({
         content: {
           title: `${i18n.t('notifications.goalTitlePrefix')}${goalTitle}`,
           body: message,
@@ -156,13 +177,14 @@ export class LocalNotificationService {
 
   async scheduleEncouragementNotification(message: string, delayMinutes: number = 30): Promise<void> {
     try {
-      await Notifications.scheduleNotificationAsync({
+      await scheduleLocal({
         content: {
           title: i18n.t('notifications.encouragementTitle'),
           body: message,
           sound: 'default',
         },
-        trigger: {
+        // iOS rejects a zero-second interval, so "now" has no trigger.
+        trigger: delayMinutes <= 0 ? null : {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           seconds: delayMinutes * 60,
           repeats: false,

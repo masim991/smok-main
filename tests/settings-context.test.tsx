@@ -20,6 +20,6 @@ it('loads each stored setting into its own field', async () => {
   await act(async () => { create(<SettingsProvider><Probe /></SettingsProvider>); });
   expect(settings).toMatchObject({
     remindersPerDay: 7, notificationsEnabled: true, notificationTime: '18:00', language: 'ko', smartNotificationsEnabled: true,
-    wearableDetectionEnabled: true, audioDetectionEnabled: false, stayMinutes: 9, stayNotificationMode: 'every_block', detectionMode: 'confirm', loaded: true,
+    stayMinutes: 9, stayNotificationMode: 'every_block', detectionMode: 'confirm', loaded: true,
   });
 });

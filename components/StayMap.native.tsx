@@ -1,14 +1,19 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
 import MapView, { Marker, Circle, type MapPressEvent } from 'react-native-maps'
 import { useTheme } from '@/contexts/ThemeContext'
+import { useTranslation } from 'react-i18next'
+import { Text } from 'react-native'
+import { mapAvailable } from './map/mapAvailable'
 import type { StayMapHandle, StayMapProps } from './StayMap.types'
 
 const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, ref) {
-  const { theme } = useTheme()
+  const { colors, theme } = useTheme()
+  const { t } = useTranslation()
   const mapRef = useRef<MapView | null>(null)
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => mapRef.current?.animateToRegion(region, duration),
   }), [])
+  if (!mapAvailable) return <Text style={{ color: colors.text, fontSize: 16, padding: 16 }}>{t('map.unavailable')}</Text>
   return (
     <MapView
       userInterfaceStyle={theme}

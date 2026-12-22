@@ -156,7 +156,8 @@
     },
     "verifiedOn": "Information date {{date}}",
     "newZone": "New smoking area",
-    "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little."
+    "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little.",
+    "unavailable": "The map isn't available in this version of the app."
   },
   "history": {
     "chart": {
@@ -398,7 +399,8 @@
       "Check how many you've had today.",
       "Keep your hands busy with gum or a water bottle.",
       "If you smoked, log it. It shows when you tend to smoke."
-    ]
+    ],
+    "channelName": "Notifications"
   },
   "triggers": {
     "emotion": "Mood",
@@ -427,7 +429,8 @@
     "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
-    "stayWebOnly": "Stay detection and alerts work only in the phone app."
+    "stayWebOnly": "Stay detection and alerts work only in the phone app.",
+    "nearZone": "You're near a smoking area."
   },
   "home": {
     "todayTitle": "Today",

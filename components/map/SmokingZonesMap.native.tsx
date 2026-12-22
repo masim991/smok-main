@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, TextInput, Modal } from 'react-native';
 import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
+import { mapAvailable } from './mapAvailable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
@@ -95,7 +96,7 @@ export default function SmokingZonesMap() {
   };
 
   const notifiedZoneIdsRef = useRef<Set<string>>(new Set());
-  const dwellMapRef = useRef<Map<string, { entryTime: number; notified3min: boolean; counted: boolean }>>(new Map());
+  const dwellMapRef = useRef<Map<string, { entryTime: number; notified3min: boolean; counted: boolean; attempts: number }>>(new Map());
 
   const distanceMeters = (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => {
     const toRad = (x: number) => (x * Math.PI) / 180;
@@ -110,6 +111,23 @@ export default function SmokingZonesMap() {
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   };
 
+  // One cigarette per zone entry: logged now in auto mode, otherwise queued for review on Home.
+  // The id is fixed per visit, so a retry cannot log it twice.
+  const recordVisit = (z: SmokingZone, rec: { entryTime: number; counted: boolean; attempts: number }) => {
+    if (detectionMode === 'off' || rec.counted) return;
+    rec.counted = true;
+    rec.attempts += 1;
+    const note = `[#geo] zone=${z.title || z.id}; dwell>=3m`;
+    const visit = `zone:${z.id}:${rec.entryTime}`;
+    const write = detectionMode === 'auto'
+      ? addEntry(1, note, { id: visit })
+      : report({ note, stayKey: visit, detectedAt: new Date().toISOString() });
+    write.then(() => setAutoRecordError(null)).catch(error => {
+      setAutoRecordError(error instanceof Error ? error.message : String(error));
+      rec.counted = false;
+    });
+  };
+
   const checkZoneEntry = (current: { latitude: number; longitude: number }) => {
     const ENTER_RADIUS_M = 60; // meters
     for (const z of zones) {
@@ -119,32 +137,20 @@ export default function SmokingZonesMap() {
         const others = zones.filter(o => o.id !== z.id);
         if (!notifiedZoneIdsRef.current.has(z.id) && !others.some(o => notifiedZoneIdsRef.current.has(o.id))) {
           notifiedZoneIdsRef.current.add(z.id);
-          notificationService.scheduleEncouragementNotification('', 0);
+          notificationService.scheduleEncouragementNotification(t('place.nearZone'), 0);
         }
         const now = Date.now();
         const rec = dwellMapRef.current.get(z.id);
         if (!rec) {
-          dwellMapRef.current.set(z.id, { entryTime: now, notified3min: false, counted: false });
+          dwellMapRef.current.set(z.id, { entryTime: now, notified3min: false, counted: false, attempts: 0 });
         } else {
           const elapsed = now - rec.entryTime;
           if (!rec.notified3min && elapsed >= 3 * 60 * 1000 && !others.some(o => dwellMapRef.current.get(o.id)?.notified3min)) {
             notificationService.scheduleEncouragementNotification(t('place.dwellCheck'), 0);
-            dwellMapRef.current.set(z.id, { ...rec, notified3min: true });
-            if (detectionMode !== 'off' && !rec.counted) {
-              // One cigarette per zone entry: logged now in auto mode, otherwise queued for review on Home.
-              const note = `[#geo] zone=${z.title || z.id}; dwell>=3m`;
-              const write = detectionMode === 'auto'
-                ? addEntry(1, note)
-                : report({ note, stayKey: `zone:${z.id}:${rec.entryTime}`, detectedAt: new Date(now).toISOString() });
-              write.then(() => {
-                setAutoRecordError(null);
-              }).catch(error => {
-                setAutoRecordError(error instanceof Error ? error.message : String(error));
-                const latest = dwellMapRef.current.get(z.id);
-                if (latest) dwellMapRef.current.set(z.id, { ...latest, counted: false });
-              });
-              dwellMapRef.current.set(z.id, { ...rec, notified3min: true, counted: true });
-            }
+            rec.notified3min = true;
+            recordVisit(z, rec);
+          } else if (rec.attempts > 0 && rec.attempts < 3) {
+            recordVisit(z, rec); // the earlier write failed
           }
         }
       } else {
@@ -291,7 +297,10 @@ export default function SmokingZonesMap() {
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
       </View>}
       <View style={{ flex: 1 }}>
-        {region && (
+        {!mapAvailable && (
+          <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center', padding: 24 }}>{t('map.unavailable')}</Text>
+        )}
+        {region && mapAvailable && (
           <MapView
             userInterfaceStyle={theme}
             ref={mapRef}
@@ -345,9 +354,11 @@ export default function SmokingZonesMap() {
       </View>
 
       <View style={[styles.fabRow, { backgroundColor: 'transparent' }]}>
-        <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
-          <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
-        </TouchableOpacity>
+        {mapAvailable && (
+          <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
+            <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}
           onPress={() => setLocationChoiceVisible(true)}
@@ -357,12 +368,14 @@ export default function SmokingZonesMap() {
         <TouchableOpacity style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]} onPress={() => setListVisible(true)}>
           <Text style={[styles.fabText, { color: colors.text }]}>{t('map.viewZones')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
-          onPress={() => setSelectingOnMap((v) => !v)}
-        >
-          <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
-        </TouchableOpacity>
+        {mapAvailable && (
+          <TouchableOpacity
+            style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
+            onPress={() => setSelectingOnMap((v) => !v)}
+          >
+            <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
+          </TouchableOpacity>
+        )}
         {selectingOnMap && (
           <TouchableOpacity
             style={[styles.fab, { backgroundColor: colors.primary }]}
@@ -404,9 +417,11 @@ export default function SmokingZonesMap() {
               <TouchableOpacity onPress={() => setLocationChoiceVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={choosePickOnMap} style={[styles.modalBtn, { backgroundColor: colors.surface, borderColor: colors.border, marginLeft: 8 }]}> 
-                <Text style={{ color: colors.text }}>{t('map.pickOnMap')}</Text>
-              </TouchableOpacity>
+              {mapAvailable && (
+                <TouchableOpacity onPress={choosePickOnMap} style={[styles.modalBtn, { backgroundColor: colors.surface, borderColor: colors.border, marginLeft: 8 }]}> 
+                  <Text style={{ color: colors.text }}>{t('map.pickOnMap')}</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity onPress={chooseUseMyLocation} style={[styles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8 }]}> 
                 <Text style={{ color: colors.onPrimary }}>{t('map.useMyLocation')}</Text>
               </TouchableOpacity>
@@ -430,18 +445,20 @@ export default function SmokingZonesMap() {
                       <Text style={{ color: colors.text, fontWeight: '600' }}>{z.title}</Text>
                       {zoneLines(z, t).map(line => <Text key={line} style={{ color: colors.textSecondary }}>{line}</Text>)}
                       <View style={{ flexDirection: 'row', marginTop: 8 }}>
-                        <TouchableOpacity
-                          style={[styles.modalBtn, { borderColor: colors.border }]}
-                          onPress={() => {
-                            setListVisible(false);
-                            setRegion((r) => r ? { ...r, latitude: z.latitude, longitude: z.longitude } : r);
-                            setTimeout(() => {
-                              mapRef.current?.animateToRegion({ latitude: z.latitude, longitude: z.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
-                            }, 0);
-                          }}
-                        >
-                          <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
-                        </TouchableOpacity>
+                        {mapAvailable && (
+                          <TouchableOpacity
+                            style={[styles.modalBtn, { borderColor: colors.border }]}
+                            onPress={() => {
+                              setListVisible(false);
+                              setRegion((r) => r ? { ...r, latitude: z.latitude, longitude: z.longitude } : r);
+                              setTimeout(() => {
+                                mapRef.current?.animateToRegion({ latitude: z.latitude, longitude: z.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+                              }, 0);
+                            }}
+                          >
+                            <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
+                          </TouchableOpacity>
+                        )}
                         {isMine && (
                           <>
                             <TouchableOpacity

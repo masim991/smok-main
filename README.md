@@ -52,7 +52,7 @@ npm start
 
 현재 `npm test`는 38개 테스트가 통과합니다. 기기와 실제 서버 검증은 아직 필요합니다.
 
-Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. 위치·알림·오디오 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
+Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. `android/`와 `ios/` 폴더는 `app.json`에서 만들어지므로 git에 넣지 않습니다. Android 지도에는 `.env`(EAS는 환경변수)의 `GOOGLE_MAPS_ANDROID_KEY`가 필요하며, 없으면 지도 대신 안내가 나옵니다. 빌드와 개발 서버에는 같은 키를 설정합니다. 개발 서버에만 있으면 키 없는 앱이 지도를 열다가 종료될 수 있습니다. 위치·알림 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
 
 ## Android/iOS 수동 검증표
 
@@ -64,11 +64,11 @@ Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macO
 | 통계 | 빈 기록, 주·월 경계, 같은 날 여러 건, 선택일과 차트 수치 |
 | 동기화 | 두 기기에서 순차 및 동시 수정, 네트워크 오류 시 로컬 기록 보존 |
 | 위치 | 전경/백그라운드 권한 거부·허용, 체류 알림, 배터리 소비와 오탐 |
-| 알림·감지 | 알림·마이크 권한 거부·허용, 오디오·웨어러블 자동 기록의 오탐과 중복 |
+| 알림·감지 | 알림 권한 거부·허용, 자동 기록의 오탐과 중복 |
 | 지도 | 위치 권한 및 구역 조회·등록·편집·삭제. 서버 RLS 확인 전에는 테스트 계정 사용 |
 
 ## 웹 지원 범위
 
-웹용 지도 화면은 Android/iOS 전용 기능이라는 안내만 표시하며 지도/구역 저장 조작을 제공하지 않습니다. 위치 백그라운드 작업, 네이티브 알림, 오디오 및 웨어러블 감지는 웹 지원으로 확인되지 않았습니다. Phase 2에서 `npm run build:web`은 통과했지만 브라우저 실사용 검증은 아직 필요합니다. 조사와 검증 결과는 [Phase 0 조사](docs/phase0-baseline.md)에 기록합니다.
+웹용 지도 화면은 Android/iOS 전용 기능이라는 안내만 표시하며 지도/구역 저장 조작을 제공하지 않습니다. 위치 백그라운드 작업, 네이티브 알림은 웹 지원으로 확인되지 않았습니다. Phase 2에서 `npm run build:web`은 통과했지만 브라우저 실사용 검증은 아직 필요합니다. 조사와 검증 결과는 [Phase 0 조사](docs/phase0-baseline.md)에 기록합니다.
 
 단계별 결과: [Phase 1 정확성·안전](docs/phase1-safety.md) · [Phase 2 구조·성능](docs/phase2-structure-performance.md) · [Phase 3 UX 제안](docs/phase3-ux-proposal.md). 서버 변경 전 검증 조건은 [서버 계약](docs/server-contract.md), 원격 삭제 충돌 처리안은 [동기화 정책 제안](docs/remote-deletion-policy-proposal.md)을 참고하세요.

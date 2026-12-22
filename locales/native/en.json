@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Your location is used to show smoking areas near you and to notice when you stay in one.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "If you turn on stay alerts, your location is used even when the app is closed, to measure how long you stay at the place you chose."
+  }
+}

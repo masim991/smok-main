@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import i18n from '@/i18n';
+import { notificationService, scheduleLocal } from '@/components/services/notifications/LocalNotifications';
 import { isInsideRadius, LatLng } from '@/utils/location';
 import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
 
@@ -130,7 +130,7 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
         if (notificationMode === 'once') {
           if (!runtime.hasNotifiedForCurrentStay) {
             try {
-              await Notifications.scheduleNotificationAsync({
+              await scheduleLocal({
                 content: {
                   title: t('stayAlert.onceTitle'),
                   body: t('stayAlert.onceBody'),
@@ -148,7 +148,7 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
           const lastN = runtime.lastNotifiedIndex ?? 0;
           if (blocks > lastN) {
             try {
-              await Notifications.scheduleNotificationAsync({
+              await scheduleLocal({
                 content: {
                   title: t('stayAlert.blockTitle'),
                   body: t('stayAlert.blockBody', { minutes: stayMinutes, block: blocks }),
@@ -247,8 +247,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         backgroundLocationGranted = bg.status === Location.PermissionStatus.GRANTED;
       }
 
-      const notif = await Notifications.requestPermissionsAsync();
-      const notificationGranted = !!notif.granted;
+      const notificationGranted = await notificationService.requestPermissions();
 
       setPermissions({ locationGranted, backgroundLocationGranted, notificationGranted });
 

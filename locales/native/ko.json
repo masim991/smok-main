@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "가까운 흡연구역을 지도에 보여주고, 흡연구역에 머무는지 알아보려고 위치를 사용해요.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "머문 시간 알림을 켜면, 앱을 닫아도 정해 둔 장소에 얼마나 머물렀는지 재려고 위치를 사용해요."
+  }
+}

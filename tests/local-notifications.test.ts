@@ -12,6 +12,8 @@ vi.mock('@/i18n', () => ({
 }))
 vi.mock('expo-notifications', () => ({
   setNotificationHandler: () => {},
+  setNotificationChannelAsync: vi.fn(async () => null),
+  AndroidImportance: { HIGH: 6 },
   SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', TIME_INTERVAL: 'timeInterval' },
   scheduleNotificationAsync: vi.fn(async (req: Req & { content: unknown }) => {
     mocks.scheduled.push({ identifier: req.identifier, trigger: req.trigger })
@@ -96,6 +98,22 @@ describe('notification scheduling', () => {
     await expect(notificationService.cancelLegacyReminders()).resolves.toBe(2)
     expect(ids()).toEqual(['goal-uuid', 'stay-now'])
     await expect(notificationService.cancelLegacyReminders()).resolves.toBe(0)
+  })
+
+  it('creates the Android channel and files every notification under it', async () => {
+    mocks.os = 'android'
+    await notificationService.scheduleSmartReminders(['08:00'])
+    await notificationService.scheduleEncouragementNotification('near', 0)
+    expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith('default', expect.objectContaining({ importance: 6 }))
+    expect(mocks.scheduled.map(s => s.trigger)).toEqual([
+      { type: 'daily', hour: 8, minute: 0, channelId: 'default' },
+      { channelId: 'default' },
+    ])
+  })
+
+  it('sends an immediate notification without a zero-second interval', async () => {
+    await notificationService.scheduleEncouragementNotification('near', 0)
+    expect(mocks.scheduled[0].trigger).toBeNull()
   })
 
   it('does nothing on the web', async () => {
