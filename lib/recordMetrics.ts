@@ -112,3 +112,11 @@ export function goalProgress(goal: TrackedGoal, entries: readonly DatedEntry[], 
   }
   return { current, target, progress: Math.round(Math.min(100, Math.max(0, current / target * 100))) }
 }
+
+// How much of a daily cigarette limit is used today; null for goals that are not a daily limit.
+// goalProgress reports 100 while under the limit, which reads as success, so screens show usage instead.
+export function dailyLimitUsage(goal: TrackedGoal, entries: readonly DatedEntry[], now: Date) {
+  if (goal.type !== 'reduction' || goal.target <= 0 || goal.target > 10 || isManualOnlyGoal(goal)) return null
+  const used = dailyCounts(entries).get(localDayKey(now)) ?? 0
+  return { used, limit: goal.target, over: Math.max(0, used - goal.target), percent: Math.min(100, Math.round(used / goal.target * 100)) }
+}

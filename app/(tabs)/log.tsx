@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput, Alert } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Calendar as CalendarIcon, Plus, Minus, X } from 'lucide-react-native';
@@ -17,6 +18,13 @@ export default function LogTab() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<string>(localDayKey(new Date()));
   const [showAddModal, setShowAddModal] = useState(false);
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  // Home opens the form with ?add=1. Clear it at once, or every later visit to this tab opens the form again.
+  useEffect(() => {
+    if (!add) return;
+    setShowAddModal(true);
+    router.setParams({ add: undefined } as any);
+  }, [add]);
   const [smokeCount, setSmokeCount] = useState('1');
   const [emotion, setEmotion] = useState('');
   const [contextText, setContextText] = useState('');

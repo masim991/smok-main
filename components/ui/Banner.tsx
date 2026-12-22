@@ -16,7 +16,7 @@ export function Banner({ tone, message, actions }: BannerProps) {
   const Icon = ICONS[tone]
   return (
     <View
-      accessibilityRole={tone === 'error' ? 'alert' : undefined}
+      role={tone === 'error' ? 'alert' : 'status'}
       accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
       style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: accent }]}
     >

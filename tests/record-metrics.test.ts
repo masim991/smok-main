@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, monthTrend, weekSummary } from '../lib/recordMetrics'
+import { dailyLimitUsage, entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, monthTrend, weekSummary } from '../lib/recordMetrics'
 
 process.env.TZ = 'Asia/Seoul'
 
@@ -36,5 +36,20 @@ describe('local calendar metrics from UTC timestamps', () => {
       expect(isManualOnlyGoal(goal)).toBe(true)
       expect(goalCurrent(goal, [], new Date(2026, 9, 14))).toBe(2)
     }
+  })
+})
+
+describe('dailyLimitUsage', () => {
+  const now = new Date(2026, 11, 22, 12)
+  const limit = { type: 'reduction' as const, target: 3, startDate: '2026-12-01', currentValue: 0 }
+  const smoked = (count: number) => [{ date: new Date(2026, 11, 22, 9).toISOString(), count }]
+  it('reports usage of the limit rather than success', () => {
+    expect(dailyLimitUsage(limit, [], now)).toEqual({ used: 0, limit: 3, over: 0, percent: 0 })
+    expect(dailyLimitUsage(limit, smoked(3), now)).toEqual({ used: 3, limit: 3, over: 0, percent: 100 })
+    expect(dailyLimitUsage(limit, smoked(5), now)).toEqual({ used: 5, limit: 3, over: 2, percent: 100 })
+  })
+  it('ignores goals that are not a daily limit', () => {
+    expect(dailyLimitUsage({ ...limit, type: 'streak' }, [], now)).toBeNull()
+    expect(dailyLimitUsage({ ...limit, target: 50 }, [], now)).toBeNull()
   })
 })

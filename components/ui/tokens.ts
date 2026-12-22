@@ -1,6 +1,6 @@
 // Spacing, type and radius steps agreed in Phase 4 D1/D2. Colors live in ThemeContext.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
-export const fontSize = { caption: 12, body: 14, bodyLarge: 16, title: 20, display: 28 } as const
+export const fontSize = { caption: 12, body: 14, bodyLarge: 16, title: 20, display: 28, hero: 40 } as const
 export const radius = { sm: 8, md: 12, lg: 16 } as const
 export const minTouch = 44
 
