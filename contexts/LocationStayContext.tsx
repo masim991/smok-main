@@ -213,6 +213,9 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         try {
           const rawR = await AsyncStorage.getItem(STORAGE_KEYS.runtime);
           if (rawR) setRuntime(JSON.parse(rawR));
+          // The user may be back from the phone's settings.
+          const [fg, bg] = await Promise.all([Location.getForegroundPermissionsAsync(), Location.getBackgroundPermissionsAsync()]);
+          setPermissions(current => ({ ...current, locationGranted: fg.granted, backgroundLocationGranted: bg.granted }));
         } catch {}
       }
     });
@@ -236,14 +239,15 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     });
   }, []);
 
-  const requestAllPermissions = useCallback(async (): Promise<boolean> => {
+  // `askBackground` only on the user's own tap: on Android 11+ that question opens the phone's settings.
+  const checkPermissions = useCallback(async (askBackground: boolean): Promise<boolean> => {
     try {
       const { status: fg } = await Location.requestForegroundPermissionsAsync();
       const locationGranted = fg === Location.PermissionStatus.GRANTED;
 
       let backgroundLocationGranted = false;
       if (locationGranted) {
-        const bg = await Location.requestBackgroundPermissionsAsync();
+        const bg = await (askBackground ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
         backgroundLocationGranted = bg.status === Location.PermissionStatus.GRANTED;
       }
 
@@ -261,26 +265,27 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
+  const requestAllPermissions = useCallback(() => checkPermissions(true), [checkPermissions]);
+
   const startBackgroundUpdates = useCallback(async () => {
     const targetSet = settings.latitude != null && settings.longitude != null;
     if (!targetSet) return;
-    const has = await Location.hasStartedLocationUpdatesAsync(LOCATION_STAY_TASK);
-    if (has) return;
-
+    // Also when it already runs: the phone keeps the options of the version that started it.
     await Location.startLocationUpdatesAsync(LOCATION_STAY_TASK, {
       accuracy: Location.Accuracy.Balanced,
-      // Reduce battery: either time or distance interval triggers updates
+      // The time spent is measured only when an update arrives, so someone sitting still must get them too:
+      // no distance condition (iOS has no time interval) and no automatic pause.
       timeInterval: 30_000,
-      distanceInterval: 30,
-      pausesUpdatesAutomatically: true,
+      distanceInterval: 0,
+      pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
         notificationTitle: i18n.t('stayAlert.serviceTitle'),
         notificationBody: i18n.t('stayAlert.serviceBody'),
       },
       activityType: Location.ActivityType.Other,
-      deferredUpdatesInterval: 60_000,
-      deferredUpdatesDistance: 50,
+      // No deferredUpdatesDistance: in the background both platforms would then wait for that much movement.
+      deferredUpdatesInterval: 30_000,
       mayShowUserSettingsDialog: true,
     });
   }, [settings.latitude, settings.longitude]);
@@ -299,16 +304,15 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return false;
       }
-      setEnabled(true);
+      setEnabled(true); // the effect below starts the updates
       await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(true));
-      await startBackgroundUpdates();
       return true;
     }
     setEnabled(false);
     await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
     await stopBackgroundUpdates();
     return false;
-  }, [requestAllPermissions, startBackgroundUpdates, stopBackgroundUpdates]);
+  }, [requestAllPermissions, stopBackgroundUpdates]);
 
   const setFromCurrentLocation = useCallback(async () => {
     try {
@@ -331,15 +335,15 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     (async () => {
       if (!enabled) return;
-      const ok = await requestAllPermissions();
+      const ok = await checkPermissions(false);
       if (!ok) {
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return;
       }
       await startBackgroundUpdates();
-    })();
-  }, [enabled, startBackgroundUpdates, requestAllPermissions]);
+    })().catch(error => console.error('Failed to start stay updates', error));
+  }, [enabled, startBackgroundUpdates, checkPermissions]);
 
   const value = useMemo<LocationStayContextValue>(() => ({
     settings,

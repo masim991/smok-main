@@ -26,7 +26,8 @@
     "close": "Close",
     "decrease": "Decrease {{label}}",
     "increase": "Increase {{label}}",
-    "back": "Back"
+    "back": "Back",
+    "openPhoneSettings": "Open phone settings"
   },
   "sync": {
     "title": "Record sync",
@@ -121,7 +122,8 @@
     "statusElapsed": "Time there",
     "statusMinutes": "min",
     "statusNotifiedYes": "Alert sent",
-    "statusNotifiedNo": "No alert yet"
+    "statusNotifiedNo": "No alert yet",
+    "backgroundOff": "Location is allowed only while you use the app. Alerts may not arrive once the app is closed, so change it to always allow."
   },
   "log": {
     "selectedDay": "selected",

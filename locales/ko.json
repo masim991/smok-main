@@ -39,7 +39,8 @@
     "close": "닫기",
     "decrease": "{{label}} 줄이기",
     "increase": "{{label}} 늘리기",
-    "back": "뒤로"
+    "back": "뒤로",
+    "openPhoneSettings": "휴대폰 설정 열기"
   },
   "sync": {
     "title": "기록 동기화",
@@ -134,7 +135,8 @@
     "statusElapsed": "머문 시간",
     "statusMinutes": "분",
     "statusNotifiedYes": "알림 보냄",
-    "statusNotifiedNo": "알림 안 보냄"
+    "statusNotifiedNo": "알림 안 보냄",
+    "backgroundOff": "위치 권한이 '앱 사용 중에만'이에요. 앱을 닫으면 알림이 안 올 수 있으니 '항상 허용'으로 바꿔 주세요."
   },
   "log": {
     "selectedDay": "선택됨",

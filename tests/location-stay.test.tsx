@@ -1,0 +1,71 @@
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  store: new Map<string, string>(),
+  background: true,
+  asked: [] as string[],
+  started: [] as Record<string, unknown>[],
+  sent: [] as string[],
+  task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
+}));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: vi.fn() }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); } } }));
+vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: typeof m.task) => { m.task = task; } }));
+vi.mock('expo-location', () => ({
+  PermissionStatus: { GRANTED: 'granted' }, Accuracy: { Balanced: 3 }, ActivityType: { Other: 1 },
+  requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+  requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
+  getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background }),
+  startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
+}));
+vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
+vi.mock('@/components/services/notifications/LocalNotifications', () => ({
+  notificationService: { requestPermissions: async () => true },
+  scheduleLocal: async (request: { content: { title: string } }) => { m.sent.push(request.content.title); },
+}));
+
+import { LocationStayProvider, useLocationStay } from '../contexts/LocationStayContext';
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let tree: ReactTestRenderer | undefined;
+let stay: ReturnType<typeof useLocationStay>;
+function Probe() { stay = useLocationStay(); return null; }
+const target = { latitude: 37.5, longitude: 127, radius: 50 };
+
+beforeEach(() => {
+  Object.assign(m, { background: true, asked: [], started: [], sent: [] });
+  m.store = new Map([['stay_monitor_settings', JSON.stringify(target)], ['stay_monitor_enabled', 'true']]);
+});
+afterEach(async () => { await act(async () => { tree?.unmount(); }); });
+const launch = () => act(async () => { tree = create(<LocationStayProvider><Probe /></LocationStayProvider>); });
+
+it('restarts at launch without asking again, and keeps running without background permission', async () => {
+  m.background = false;
+  await launch();
+  expect(m.asked).toEqual([]);
+  expect(stay.enabled).toBe(true);
+  expect(stay.permissions).toMatchObject({ locationGranted: true, backgroundLocationGranted: false });
+  await act(async () => { await stay.toggleEnabled(true); });
+  expect(m.asked).toEqual(['background']);
+});
+
+it('asks the phone for updates that also arrive while the user sits still', async () => {
+  await launch();
+  // Each of these being set makes Android or iOS hold updates back until the phone moves.
+  for (const options of m.started) {
+    expect(options.distanceInterval).toBe(0);
+    expect(options.deferredUpdatesDistance ?? 0).toBe(0);
+    expect(options.pausesUpdatesAutomatically).toBe(false);
+  }
+  expect(m.started.length).toBeGreaterThan(0);
+});
+
+it('alerts once after staying at the same point for the chosen time', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await at(0); await at(1);
+  expect(m.sent).toEqual([]);
+  await at(2); await at(3);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+});

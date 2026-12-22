@@ -2,11 +2,11 @@ import { DetectionProvider } from '@/contexts/DetectionContext';
 import 'react-native-url-polyfill/auto';
 import 'intl-pluralrules';
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
-import { ThemeProvider } from '@/contexts/ThemeContext';
+import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { DataProvider } from '@/components/contexts/DataContext';
@@ -14,6 +14,11 @@ import '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { stopBackgroundLocation } from '@/components/services/location/BackgroundLocation';
 import { LocationStayProvider } from '@/contexts/LocationStayContext';
+
+// "auto" follows the phone's theme, not the one chosen in the app.
+function ThemedStatusBar() {
+  return <StatusBar style={useTheme().theme === 'dark' ? 'light' : 'dark'} />;
+}
 
 export default function RootLayout() {
   useFrameworkReady();
@@ -36,12 +41,15 @@ export default function RootLayout() {
           <DataProvider>
             <DetectionProvider>
             <LocationStayProvider>
+              {/* Android draws edge to edge, so the window no longer shrinks for the keyboard. On iOS the scroll views adjust themselves. */}
+              <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" enabled={Platform.OS === 'android'}>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="index" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="+not-found" />
               </Stack>
-              <StatusBar style="auto" />
+              </KeyboardAvoidingView>
+              <ThemedStatusBar />
             </LocationStayProvider>
             </DetectionProvider>
           </DataProvider>

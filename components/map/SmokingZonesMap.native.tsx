@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, TextInput, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, KeyboardAvoidingView, Linking, ScrollView, TextInput, Modal } from 'react-native';
 import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { DARK_MAP_STYLE } from './darkMapStyle';
@@ -19,6 +19,10 @@ import { useDetection } from '@/contexts/DetectionContext';
 const ZONE_PIN = require('@/assets/images/zone-marker.png');
 const PIN_ANCHOR = { x: 0.5, y: 1 };
 const PIN_OFFSET = { x: 0, y: -22 }; // iOS ignores anchor and centres the image
+
+// Shown when the phone does not give a position, so the zones can still be browsed: Seoul City Hall.
+const FALLBACK_REGION: Region = { latitude: 37.5663, longitude: 126.9779, latitudeDelta: 0.03, longitudeDelta: 0.03 };
+const MAX_FIX_ERROR_M = 30; // half the radius that counts as being at a zone
 
 export default function SmokingZonesMap() {
   const { colors, theme } = useTheme();
@@ -191,19 +195,46 @@ export default function SmokingZonesMap() {
     fetchZones(r);
   };
 
+  const askForLocation = () => Alert.alert(t('map.locationPermissionTitle'), t('map.locationPermissionBody'), [
+    { text: t('common.close'), style: 'cancel' },
+    { text: t('common.openPhoneSettings'), onPress: () => { void Linking.openSettings(); } },
+  ]);
+
   latestRef.current = { region, fetchZones, checkZoneEntry };
 
   useEffect(() => {
     let disposed = false;
     let locationSubscription: Location.LocationSubscription | null = null;
+    let lastFix: { latitude: number; longitude: number } | null = null;
+    // The phone reports a position only after 10 m of movement, so the time spent standing still is checked here.
+    const dwellTimer = setInterval(() => { if (lastFix) latestRef.current?.checkZoneEntry(lastFix); }, 15000);
+    const handleFix = (loc: Location.LocationObject) => {
+      if (disposed) return;
+      if (typeof loc.coords.accuracy === 'number' && loc.coords.accuracy > MAX_FIX_ERROR_M) { lastFix = null; return; }
+      const current = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+      lastFix = current;
+      setMyLocation(current);
+      latestRef.current?.checkZoneEntry(current);
+    };
+    // The user may have moved while the app was away, so the old position must not count as staying.
+    const appState = AppState.addEventListener('change', state => {
+      lastFix = null;
+      if (state === 'active' && locationSubscription) Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }).then(handleFix).catch(() => {});
+    });
+    const showFallback = async () => {
+      if (disposed || latestRef.current?.region) return;
+      setRegion(FALLBACK_REGION);
+      await latestRef.current?.fetchZones(FALLBACK_REGION);
+    };
 
     const start = async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (disposed) return;
         if (status !== 'granted') {
-          Alert.alert(t('map.locationPermissionTitle'), t('map.locationPermissionBody'));
-            return;
+          askForLocation();
+          await showFallback();
+          return;
         }
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
         if (disposed) return;
@@ -221,30 +252,29 @@ export default function SmokingZonesMap() {
         if (disposed) return;
         const subscription = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.Highest, distanceInterval: 10, timeInterval: 5000 },
-          (loc) => {
-            if (disposed || (typeof loc.coords.accuracy === 'number' && loc.coords.accuracy > 10)) return;
-            const current = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-            setMyLocation(current);
-            latestRef.current?.checkZoneEntry(current);
-          }
+          handleFix
         );
         if (disposed) subscription.remove();
         else locationSubscription = subscription;
       } catch (error) {
         if (!disposed) {
+          await showFallback();
           setMapError(error instanceof Error ? error.message : String(error));
-          }
+        }
       }
     };
     void start();
     return () => {
       disposed = true;
+      clearInterval(dwellTimer);
+      appState.remove();
       locationSubscription?.remove();
     };
   }, []);
 
   const centerOnMe = async () => {
-    if (!myLocation || !mapRef.current) return;
+    if (!myLocation) return askForLocation();
+    if (!mapRef.current) return;
     mapRef.current.animateToRegion({
       latitude: myLocation.latitude,
       longitude: myLocation.longitude,
@@ -393,7 +423,7 @@ export default function SmokingZonesMap() {
       </View>
 
       <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={() => setAddModalVisible(false)}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')}</Text>
             <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
@@ -408,7 +438,7 @@ export default function SmokingZonesMap() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal visible={locationChoiceVisible} transparent animationType="fade" onRequestClose={() => setLocationChoiceVisible(false)}>

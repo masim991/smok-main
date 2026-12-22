@@ -1,15 +1,16 @@
 import React, { useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch, TextInput } from 'react-native';
+import { Linking, View, Text, StyleSheet, TouchableOpacity, Switch, TextInput } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import StayMap from '@/components/StayMap';
 import type { StayMapHandle } from '@/components/StayMap.types';
+import { Banner } from '@/components/ui/Banner';
 import { useLocationStay } from '@/contexts/LocationStayContext';
 
 export function StaySettingsCard() {
   const { colors, theme } = useTheme();
   const { t } = useTranslation();
-  const { settings: staySettings, setSettings: setStaySettings, enabled: stayEnabled, toggleEnabled, setFromCurrentLocation, runtime } = useLocationStay();
+  const { settings: staySettings, setSettings: setStaySettings, enabled: stayEnabled, toggleEnabled, setFromCurrentLocation, runtime, permissions } = useLocationStay();
   const mapRef = useRef<StayMapHandle | null>(null);
 
   // Permission is asked only from the button or the enable switch, never on mount.
@@ -41,6 +42,11 @@ export function StaySettingsCard() {
         <Text style={{ color: colors.textSecondary }}>{t('dashboardStay.featureLabel')}</Text>
         <Switch value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
       </View>
+      {stayEnabled && permissions.locationGranted && !permissions.backgroundLocationGranted ? (
+        <View style={{ marginTop: 8 }}>
+          <Banner tone="warning" message={t('dashboardStay.backgroundOff')} actions={[{ label: t('common.openPhoneSettings'), variant: 'secondary', onPress: () => { void Linking.openSettings(); } }]} />
+        </View>
+      ) : null}
       <Text style={styles.label}>{t('dashboardStay.targetAutoLabel')}</Text>
       <View style={styles.inputRow}>
         <TextInput

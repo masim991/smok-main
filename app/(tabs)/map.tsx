@@ -28,7 +28,7 @@ export default function Place() {
       {segment === 'zones' ? (
         <SmokingZonesMap />
       ) : (
-        <ScrollView contentContainerStyle={styles.stay}>
+        <ScrollView contentContainerStyle={styles.stay} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           {Platform.OS === 'web' ? <Banner tone="info" message={t('place.stayWebOnly')} /> : <StaySettingsCard />}
         </ScrollView>
       )}

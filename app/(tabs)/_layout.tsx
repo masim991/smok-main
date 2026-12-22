@@ -1,5 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Platform, useWindowDimensions, View } from 'react-native';
 import { useData } from '@/components/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { authGate } from '@/lib/authGate';
@@ -18,6 +18,8 @@ export default function TabLayout() {
   const gate = authGate({ loading, isAuthenticated });
   useLegacyReminderMigration();
   const { ready, syncError } = useData();
+  // Six labels share the width, so they grow with the phone's text size only up to 1.15.
+  const labelScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.15);
 
   // Until this device's records are read, Home would claim zero cigarettes and no goal. A failed read shows its error instead.
   if (gate === 'wait' || (gate !== 'login' && !ready && !syncError)) {
@@ -42,7 +44,7 @@ export default function TabLayout() {
           borderTopWidth: 1,
           borderTopColor: colors.border,
           // Icon (28) and label (16) need 44 inside the item; less than that hides the label.
-          height: 64 + insets.bottom,
+          height: 48 + 16 * labelScale + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 4,
           elevation: 10,
@@ -62,8 +64,11 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 12 * labelScale,
+          marginHorizontal: -5, // with maxWidth: use the tab button's padding too, or "Settings" is cut
+          maxWidth: 60,
           fontWeight: '600',
         },
       }}
