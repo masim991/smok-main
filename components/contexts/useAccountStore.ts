@@ -12,6 +12,8 @@ import { entryToRemote, goalProgressToRemote, goalToRemote, remoteToGoal } from 
 import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 
+const isGoalEdit = (item: AccountMutation) => item.table === 'goals' && item.kind === 'upsert' && !item.derived
+
 type StoredConflict = RemoteConflict<SmokeEntry | Goal>
 export type SyncConflict =
   | { table: 'entries'; id: string; local: SmokeEntry; server: SmokeEntry | null }
@@ -48,6 +50,12 @@ export function useAccountStore(storage?: IStorage) {
   const localQueue = useRef(Promise.resolve())
   const flushInFlight = useRef<Promise<void> | null>(null)
   const blockedMutations = useRef(new Set<string>())
+  // Goal edits left from a failed upload or an earlier run. Another device may have edited the goal since,
+  // so they are sent only after a sync has compared them with the account.
+  const uncheckedEdits = useRef(new Set<string>())
+  // When each record last reached the account, as a running number. Tells a sync which rows it read too early.
+  const sent = useRef({ count: 0, at: new Map<string, number>() })
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   const showConflicts = useCallback((next: StoredConflict[]) => {
     conflictsRef.current = next
@@ -83,7 +91,8 @@ export function useAccountStore(storage?: IStorage) {
         const operation = snapshotRef.current.pending.find(item => !attempted.has(item))
         if (!operation || scopeRef.current !== userId) break
         attempted.add(operation)
-        if (blockedMutations.current.has(`${operation.table}:${operation.id}`)) continue
+        const key = conflictKey(operation)
+        if (blockedMutations.current.has(key) || uncheckedEdits.current.has(key)) continue
         try {
           const query = supabase.from(operation.table)
           let result: { error: { message: string } | null }
@@ -92,18 +101,26 @@ export function useAccountStore(storage?: IStorage) {
           } else if (operation.table === 'entries') {
             result = await query.upsert(entryToRemote(operation.value as SmokeEntry, userId))
           } else if (operation.derived) {
-            result = await query.update(goalProgressToRemote(operation.value as Goal)).eq('user_id', userId).eq('id', operation.id)
+            // Only while it is still the same running goal there. Otherwise nothing changes and the next sync compares them.
+            const goal = operation.value as Goal
+            result = await query.update(goalProgressToRemote(goal)).eq('user_id', userId).eq('id', operation.id)
+              .eq('status', 'active').eq('target', goal.target)
           } else {
             result = await query.upsert(goalToRemote(operation.value as Goal, userId))
           }
           if (result.error) throw result.error
+          sent.current.at.set(key, ++sent.current.count)
           await enqueueLocal(async () => {
             const current = snapshotRef.current
             if (current.pending.includes(operation)) {
               await persist({ ...current, pending: current.pending.filter(item => item !== operation) })
+            } else if (current.pending.some(item => conflictKey(item) === key)) {
+              // Edited again during the upload: the account now holds what was just sent.
+              await persist({ ...current, pending: current.pending.map(item => (conflictKey(item) === key ? { ...item, base: operation.value } : item)) })
             }
           })
         } catch (error) {
+          if (isGoalEdit(operation) && scopeRef.current === userId) uncheckedEdits.current.add(key)
           setSyncError(i18n.t('sync.uploadFailed', { message: errorMessage(error) }))
         }
       }
@@ -116,8 +133,10 @@ export function useAccountStore(storage?: IStorage) {
   const syncFromSupabase = useCallback(async () => {
     if (!user || loadedScope !== user.id) return
     const userId = user.id
+    const startedAt = sent.current.count
+    const readTooEarly = (table: 'entries' | 'goals', id: string) => (sent.current.at.get(conflictKey({ table, id })) ?? 0) > startedAt
     try {
-      const remoteEntries = await fetchAll<SmokeEntry>((from, to) => supabase.from('entries')
+      const allEntries = await fetchAll<SmokeEntry>((from, to) => supabase.from('entries')
         .select('id,date,count,notes').eq('user_id', userId).order('id').range(from, to))
       const remoteGoals = await fetchAll<any>((from, to) => supabase.from('goals')
         .select('id,type,target,start_date,status,current_value,title,description,completed_at,difficulty,icon,red_mean_title,red_mean_description')
@@ -127,7 +146,9 @@ export function useAccountStore(storage?: IStorage) {
         if (scopeRef.current !== userId) return
         const local = snapshotRef.current
         const unsettled = new Set(local.conflicts)
-        const serverGoals = remoteGoals.map(remoteToGoal)
+        // This device's copy of a record sent after the read started is newer than what was read.
+        const remoteEntries = allEntries.filter(item => !readTooEarly('entries', item.id))
+        const serverGoals = remoteGoals.map(remoteToGoal).filter(item => !readTooEarly('goals', item.id))
         const mergedEntries = reconcileRemote(local.entries, remoteEntries, local.pending as PendingMutation<SmokeEntry>[], 'entries', undefined, unsettled)
         const mergedGoals = reconcileRemote(local.goals, serverGoals, local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers, unsettled)
         const acknowledged = new Set([...mergedEntries.acknowledged.map(id => `entries:${id}`), ...mergedGoals.acknowledged.map(id => `goals:${id}`)])
@@ -136,7 +157,7 @@ export function useAccountStore(storage?: IStorage) {
         const found: StoredConflict[] = [
           ...mergedEntries.conflicts.map(id => ({ table: 'entries' as const, id, server: entriesById.get(id) ?? null })),
           ...mergedGoals.conflicts.map(id => ({ table: 'goals' as const, id, server: goalsById.get(id) ?? null })),
-        ]
+        ].filter(item => !readTooEarly(item.table, item.id))
         const blocked = found.map(conflictKey)
         const next: AccountSnapshot = {
           entries: mergedEntries.records, goals: mergedGoals.records,
@@ -145,11 +166,14 @@ export function useAccountStore(storage?: IStorage) {
           conflicts: blocked,
         }
         blockedMutations.current = new Set(blocked)
+        // Records read too early were not compared, so their edits wait for the next sync.
+        uncheckedEdits.current = new Set([...uncheckedEdits.current].filter(key => (sent.current.at.get(key) ?? 0) > startedAt))
         await persist(next)
         if (scopeRef.current !== userId) return
         showConflicts(found)
         setSyncError(null)
       })
+      await flushInFlight.current?.catch(() => undefined) // that run may already have passed over edits this sync has just checked
       await flushPending()
     } catch (error) {
       setSyncError(i18n.t('sync.downloadFailed', { message: errorMessage(error) }))
@@ -187,6 +211,7 @@ export function useAccountStore(storage?: IStorage) {
       if (scopeRef.current !== user.id) return
       // Only after the save, so a failed one leaves the items blocked and on screen.
       blockedMutations.current = new Set(remaining.map(conflictKey))
+      for (const key of keys) uncheckedEdits.current.delete(key)
       showConflicts(remaining)
     })
     await flushPending()
@@ -215,8 +240,8 @@ export function useAccountStore(storage?: IStorage) {
       setSyncError(i18n.t('sync.saveFailed', { message: errorMessage(error) }))
       throw error
     })
-    if (user && changed) await flushPending()
-  }, [loadedScope, scope, user?.id, persist, flushPending, enqueueLocal])
+    if (user && changed) await (uncheckedEdits.current.size ? syncFromSupabase() : flushPending())
+  }, [loadedScope, scope, user?.id, persist, flushPending, syncFromSupabase, enqueueLocal])
 
   const importLegacyData = useCallback(async () => {
     if (!user || loadedScope !== user.id) throw new Error('Sign in before importing local records')
@@ -251,6 +276,7 @@ export function useAccountStore(storage?: IStorage) {
       setGoals([])
       setPending([])
       blockedMutations.current = new Set()
+      uncheckedEdits.current = new Set()
       showConflicts([])
       try {
         let snapshot: AccountSnapshot
@@ -271,6 +297,7 @@ export function useAccountStore(storage?: IStorage) {
         snapshot.pending ??= []
         snapshotRef.current = snapshot
         blockedMutations.current = new Set(snapshot.conflicts)
+        uncheckedEdits.current = new Set(snapshot.pending.filter(isGoalEdit).map(conflictKey))
         setEntries(snapshot.entries)
         setGoals(snapshot.goals)
         setPending(snapshot.pending)
@@ -287,7 +314,13 @@ export function useAccountStore(storage?: IStorage) {
     }
     loadData()
     return () => { cancelled = true }
-  }, [store, scope, showConflicts])
+  }, [store, scope, showConflicts, loadAttempt])
+
+  // After a failed read there is nothing to sync yet; read the device again.
+  const retrySync = useCallback(async () => {
+    if (loadedScope === scope) await syncFromSupabase()
+    else if (!isLoading) setLoadAttempt(n => n + 1)
+  }, [loadedScope, scope, isLoading, syncFromSupabase])
 
   // 로그인 상태가 생기면 원격 동기화 시도
   useEffect(() => {
@@ -320,7 +353,7 @@ export function useAccountStore(storage?: IStorage) {
     resolveConflicts,
     legacyDataAvailable,
     saveLocal,
-    retrySync: syncFromSupabase,
+    retrySync,
     importLegacyData,
   }
 }

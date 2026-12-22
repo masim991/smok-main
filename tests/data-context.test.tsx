@@ -29,10 +29,17 @@ vi.mock('@/lib/supabase', () => ({
         mocks.writes.push({ table, id: value.id, kind: 'upsert' });
         return { error: mocks.writeError ? { message: mocks.writeError } : null };
       },
-      update: () => ({ eq: () => ({ eq: async (_field: string, id: string) => {
-        mocks.writes.push({ table, id, kind: 'update' });
-        return { error: mocks.writeError ? { message: mocks.writeError } : null };
-      } }) }),
+      update: () => {
+        const where: Record<string, unknown> = {};
+        const query = {
+          eq: (column: string, wanted: unknown) => { where[column] = wanted; return query; },
+          then: (done: (result: { error: null | { message: string } }) => void) => {
+            mocks.writes.push({ table, id: String(where.id), kind: 'update' });
+            done({ error: mocks.writeError ? { message: mocks.writeError } : null });
+          },
+        };
+        return query;
+      },
       delete: () => ({ eq: () => ({ eq: async (_field: string, id: string) => {
         mocks.writes.push({ table, id, kind: 'delete' });
         return { error: mocks.writeError ? { message: mocks.writeError } : null };

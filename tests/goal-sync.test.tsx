@@ -23,11 +23,19 @@ vi.mock('@/lib/supabase', () => ({ supabase: { from: (table: string) => { m.tabl
     m.rows[table].set(row.id, row);
     return { error: null };
   },
-  update: (row: any) => ({ eq: () => ({ eq: async (_: string, id: string) => {
-    if (m.offline) return { error: { message: 'offline' } };
-    if (m.rows[table].has(id)) m.rows[table].set(id, { ...m.rows[table].get(id), ...row });
-    return { error: null };
-  } }) }),
+  update: (row: any) => {
+    const where: Record<string, any> = {};
+    const query: any = {
+      eq: (column: string, wanted: any) => { where[column] = wanted; return query; },
+      then: (done: (result: any) => void) => {
+        if (m.offline) return done({ error: { message: 'offline' } });
+        const saved = m.rows[table].get(where.id);
+        if (saved && Object.entries(where).every(([k, v]) => saved[k] === v)) m.rows[table].set(where.id, { ...saved, ...row });
+        done({ error: null });
+      },
+    };
+    return query;
+  },
   delete: () => ({ eq: () => ({ eq: async (_: string, id: string) => {
     if (m.hold) await m.hold;
     if (m.offline) return { error: { message: 'offline' } };
@@ -72,10 +80,14 @@ describe('goal progress is recomputed, not a conflicting edit', () => {
     expect(run(goal, { ...goal, currentValue: 1 })).toEqual({ records: [goal], conflicts: [], acknowledged: [] });
     expect(run(goal, { ...goal, currentValue: 1 }, [])).toEqual({ records: [goal], conflicts: [], acknowledged: [] });
   });
+  it('does not ask when both devices completed a computed goal with different counts', () => {
+    expect(run({ ...goal, status: 'completed' }, { ...goal, status: 'completed', currentValue: 1 }, []).conflicts).toEqual([]);
+  });
   it.each<[string, Partial<Goal>, Partial<Goal>]>([
     ['another field differs', {}, { currentValue: 1, target: 5 }],
     ['one side ended', { status: 'completed' }, { currentValue: 1 }],
-    ['both ended', { status: 'completed' }, { status: 'completed', currentValue: 1 }],
+    ['both ended with another target', { status: 'completed' }, { status: 'completed', target: 5 }],
+    ['both ended with a manual value', { status: 'completed', target: 50 }, { status: 'completed', target: 50, currentValue: 1 }],
     ['a percentage target', { target: 50 }, { target: 50, currentValue: 1 }],
     ['a manual legacy goal', { redMeanTitle: 'WEEKEND STRENGTH' }, { redMeanTitle: 'WEEKEND STRENGTH', currentValue: 1 }],
   ])('still conflicts when %s', (_, local, server) => {

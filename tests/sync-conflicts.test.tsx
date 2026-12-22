@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   entries: [] as unknown[],
   goals: [] as unknown[],
   writeError: null as null | string,
+  hold: null as null | Promise<void>,
+  holdRead: null as null | Promise<void>,
   writes: [] as { table: string; id: string; kind: string; count?: number }[],
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -20,12 +22,25 @@ vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notif
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: 'entries' | 'goals') => ({
-      select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ data: mocks[table], error: null }) }) }) }),
+      select: () => ({ eq: () => ({ order: () => ({ range: async () => { const data = mocks[table]; await mocks.holdRead; return { data, error: null }; } }) }) }),
       upsert: async (value: { id: string; count?: number }) => {
         mocks.writes.push({ table, id: value.id, kind: 'upsert', count: value.count });
-        return { error: mocks.writeError ? { message: mocks.writeError } : null };
+        const error = mocks.writeError ? { message: mocks.writeError } : null;
+        await mocks.hold;
+        return { error };
       },
-      update: () => ({ eq: () => ({ eq: async (_: string, id: string) => { mocks.writes.push({ table, id, kind: 'update' }); return { error: null }; } }) }),
+      update: (value: object) => {
+        const where: Record<string, unknown> = {};
+        const query = {
+          eq: (column: string, wanted: unknown) => { where[column] = wanted; return query; },
+          then: (done: (result: { error: null }) => void) => {
+            mocks.writes.push({ table, id: String(where.id), kind: 'update' });
+            mocks[table] = (mocks[table] as Record<string, unknown>[]).map(row => (Object.entries(where).every(([k, v]) => row[k] === v) ? { ...row, ...value } : row));
+            done({ error: null });
+          },
+        };
+        return query;
+      },
       delete: () => ({ eq: () => ({ eq: async (_: string, id: string) => { mocks.writes.push({ table, id, kind: 'delete' }); return { error: null }; } }) }),
     }),
   },
@@ -42,6 +57,7 @@ let tree: ReactTestRenderer | undefined;
 let model: ReturnType<typeof useData>;
 let data: Map<string, string>;
 let failWrites = false;
+let failReads = false;
 let store: any;
 function Probe() { model = useData(); return null; }
 const element = () => <DataProvider storage={store}><Probe /></DataProvider>;
@@ -55,10 +71,11 @@ async function start(local: { entries?: SmokeEntry[]; goals?: Goal[]; pending?: 
 }
 
 beforeEach(() => {
-  Object.assign(mocks, { user: null, entries: [], goals: [], writeError: null, writes: [] });
+  Object.assign(mocks, { user: null, entries: [], goals: [], writeError: null, hold: null, holdRead: null, writes: [] });
+  failReads = false;
   failWrites = false;
   store = {
-    getItem: async (key: string) => data.get(key) ?? null,
+    getItem: async (key: string) => { if (failReads) throw new Error('unreadable'); return data.get(key) ?? null; },
     setItem: async (key: string, value: string) => { if (failWrites) throw new Error('disk full'); data.set(key, value); },
     multiGet: async (keys: string[]) => keys.map(key => [key, data.get(key) ?? null]),
   };
@@ -111,6 +128,89 @@ describe('sync conflicts', () => {
     mocks.goals = [goalToRemote({ ...ended, target: 15 }, A.id)];
     await act(async () => { await model.retrySync(); });
     expect(model.conflicts.map(c => c.id)).toEqual(['g']);
+  });
+
+  it.each([false, true])('does not push an old offline edit over another device when something else is logged (restart: %s)', async restart => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.updateGoal('g', { target: 20 }); });
+    mocks.writeError = null;
+    mocks.goals = [goalToRemote({ ...ended, target: 15 }, A.id)];
+    mocks.writes = [];
+    if (restart) { await unload(); await load(); }
+    await act(async () => { await model.addEntry(1); });
+    expect(mocks.writes.map(w => w.table)).toEqual(['entries']);
+    expect(model.conflicts.map(c => c.id)).toEqual(['g']);
+  });
+
+  it('does not call two of the user\'s own edits a conflict when only the second upload fails', async () => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    let release!: () => void;
+    mocks.hold = new Promise<void>(r => { release = r; });
+    let first!: Promise<unknown>; let second!: Promise<unknown>;
+    await act(async () => { first = model.updateGoal('g', { target: 20 }); });
+    mocks.writeError = 'offline';
+    await act(async () => { second = model.updateGoal('g', { target: 10 }); });
+    await act(async () => { release(); await first; await second; });
+    mocks.goals = [goalToRemote({ ...ended, target: 20 }, A.id)];
+    await act(async () => { await model.retrySync(); });
+    expect(model.conflicts).toEqual([]);
+    expect(saved().pending).toHaveLength(1);
+  });
+
+  it('ignores an account copy read before a log was added or deleted during the sync', async () => {
+    mocks.entries = [entry];
+    await start({ entries: [entry] });
+    let release!: () => void;
+    mocks.holdRead = new Promise<void>(r => { release = r; });
+    let syncing!: Promise<void>;
+    await act(async () => { syncing = model.retrySync(); });
+    await act(async () => { await model.addEntry(3); await model.removeEntry('e'); });
+    await act(async () => { release(); await syncing; });
+    expect(model.entries.map(e => e.count)).toEqual([3]);
+    expect(model.conflicts).toEqual([]);
+  });
+
+  const nearlyDone: Goal = { ...goal, target: 2, startDate: new Date(Date.now() - 5 * 86400000).toISOString() };
+
+  it('completes a goal on the account when it is still the same goal there', async () => {
+    mocks.goals = [goalToRemote(nearlyDone, A.id)];
+    await start({ goals: [nearlyDone] });
+    expect(model.goals[0].status).toBe('completed');
+    expect(mocks.goals).toMatchObject([{ status: 'completed' }]);
+    expect(model.conflicts).toEqual([]);
+  });
+
+  it('does not complete a goal on the account after another device changed its target', async () => {
+    mocks.goals = [goalToRemote({ ...nearlyDone, target: 30 }, A.id)];
+    await start({ goals: [nearlyDone] });
+    await act(async () => { await model.retrySync(); });
+    expect(mocks.goals).toMatchObject([{ target: 30, status: 'active' }]);
+    expect(model.conflicts.map(c => c.id)).toEqual(['g']);
+  });
+
+  it('does not ask when both devices completed the same goal by themselves', async () => {
+    mocks.goals = [goalToRemote({ ...nearlyDone, status: 'completed', currentValue: 2, completedAt: '2026-12-01T00:00:00.000Z' }, A.id)];
+    await start({ goals: [nearlyDone] });
+    await act(async () => { await model.retrySync(); });
+    expect(model.conflicts).toEqual([]);
+    expect(mocks.goals).toMatchObject([{ completed_at: '2026-12-01T00:00:00.000Z' }]);
+  });
+
+  it('reads the device again on retry after a failed load', async () => {
+    failReads = true;
+    await start({ entries: [entry] });
+    expect(model.ready).toBe(false);
+    failReads = false;
+    mocks.entries = [entry];
+    await act(async () => { await model.retrySync(); });
+    expect(model.ready).toBe(true);
+    expect(model.entries).toEqual([entry]);
+    expect(model.syncError).toBeNull();
   });
 
   it('keeps the choice pending when the upload fails and asks again only if the account has changed', async () => {

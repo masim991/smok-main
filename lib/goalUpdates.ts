@@ -28,6 +28,8 @@ export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now
 export function onlyProgressDiffers(local: Goal, server: Goal, derived = false): boolean {
   const plain = (goal: Goal) => ({ ...goal, currentValue: 0, status: 'active', completedAt: undefined })
   if (derived && server.status === 'active' && sameRecord(plain(local), plain(server))) return true
+  // Two devices complete a computed goal on their own, each with its own day and count. There is nothing to choose.
+  if (local.status === 'completed' && server.status === 'completed') return isDerivedProgress(local) && sameRecord(plain(local), plain(server))
   return local.status === 'active' && server.status === 'active' && isDerivedProgress(local)
     && sameRecord({ ...local, currentValue: 0 }, { ...server, currentValue: 0 })
 }
