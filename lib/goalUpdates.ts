@@ -24,7 +24,10 @@ export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now
 }
 
 // Progress of an active goal is recomputed from entries, so a different stored value is not a conflicting edit.
-export function onlyProgressDiffers(local: Goal, server: Goal): boolean {
+// `derived`: the app's own recompute is waiting to be sent, so completing the goal automatically is not an edit either.
+export function onlyProgressDiffers(local: Goal, server: Goal, derived = false): boolean {
+  const plain = (goal: Goal) => ({ ...goal, currentValue: 0, status: 'active', completedAt: undefined })
+  if (derived && server.status === 'active' && sameRecord(plain(local), plain(server))) return true
   return local.status === 'active' && server.status === 'active' && isDerivedProgress(local)
     && sameRecord({ ...local, currentValue: 0 }, { ...server, currentValue: 0 })
 }

@@ -19,6 +19,14 @@ export function parseTags(notes?: string | null): EntryTag[] {
   })
 }
 
+export function noteLines(notes: string | null | undefined, t: (key: string) => string): string[] {
+  const { tags, source, text } = describeNote(notes)
+  return [
+    source ? t(`log.source.${source}`) : text,
+    tags.map(tag => `${t(`triggers.${tag.kind}`)}: ${tag.value}`).join(' · '),
+  ].filter(Boolean)
+}
+
 export function describeNote(notes?: string | null) {
   const text = (notes ?? '').replace(/\[trg\][^]*$/, '').trim()
   const source = /^\[#geo(fence)?\]/.test(text) ? 'location' as const : text.startsWith('[#audio]') ? 'audio' as const

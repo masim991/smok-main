@@ -7,7 +7,7 @@ import { type IStorage } from "@/components/services/storage/Storage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
 import { entriesOnDay, weekSummary, monthTrend, goalProgress } from "@/lib/recordMetrics"
 import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
-import { useAccountStore } from "@/components/contexts/useAccountStore"
+import { useAccountStore, type SyncConflict } from "@/components/contexts/useAccountStore"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 export type { Goal, GoalType, SmokeEntry } from "@/lib/dataTypes"
 
@@ -67,6 +67,9 @@ interface DataContextType {
   ready: boolean
   syncError: string | null
   retrySync: () => Promise<void>
+  // Records that differ from the account copy or are missing there. The user picks which side to keep.
+  conflicts: SyncConflict[]
+  resolveConflicts: (chosen: readonly SyncConflict[], keep: 'device' | 'account') => Promise<void>
   legacyDataAvailable: boolean
   importLegacyData: () => Promise<void>
 }
@@ -79,7 +82,7 @@ interface DataProviderProps {
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ children, storage }) => {
-  const { visibleEntries, visibleGoals, rawEntries, rawGoals, ready, isLoading, syncError, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
+  const { visibleEntries, visibleGoals, rawEntries, rawGoals, ready, isLoading, syncError, conflicts, resolveConflicts, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
   // Helper functions for goals
   // 활성 목표 목록 반환
   const getActiveGoals = useCallback(() => {
@@ -248,7 +251,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
         changed = result.changed
         completed.push(...result.completed)
         return result.next
-      }, () => changed.map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal })))
+      }, () => changed.map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal, derived: true })))
       for (const goal of completed) {
         notificationService.scheduleGoalReminder(
           goal.title || i18n.t('tabs.goals'),
@@ -291,6 +294,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     ready,
     syncError,
     retrySync,
+    conflicts,
+    resolveConflicts,
     legacyDataAvailable,
     importLegacyData,
   }

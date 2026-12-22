@@ -10,6 +10,8 @@ export const goalToRemote = (goal: Goal, userId: string) => ({
   red_mean_title: goal.redMeanTitle ?? null, red_mean_description: goal.redMeanDescription ?? null,
 })
 
+export const goalProgressToRemote = (goal: Goal) => ({ status: goal.status, current_value: goal.currentValue, completed_at: goal.completedAt ?? null })
+
 export const remoteToGoal = (g: any): Goal => ({
   id: g.id, type: g.type, target: g.target, startDate: g.start_date, status: g.status,
   currentValue: g.current_value, title: g.title, description: g.description,

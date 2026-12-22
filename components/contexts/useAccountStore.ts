@@ -3,14 +3,19 @@ import { type IStorage } from "@/components/services/storage/Storage"
 import { localMemoryStorage } from "@/components/services/storage/LocalMemoryStorage"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
-import { queueMutation, reconcileRemote, type PendingMutation } from "@/lib/syncPolicy"
+import { conflictKey, queueMutation, reconcileRemote, sameRecord, type PendingMutation, type RemoteConflict } from "@/lib/syncPolicy"
 import { fetchAll } from "@/lib/fetchAll"
 import { errorMessage } from "@/lib/errorMessage"
 import { onlyProgressDiffers } from "@/lib/goalUpdates"
 import i18n from "i18next"
-import { entryToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
+import { entryToRemote, goalProgressToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
 import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
+
+type StoredConflict = RemoteConflict<SmokeEntry | Goal>
+export type SyncConflict =
+  | { table: 'entries'; id: string; local: SmokeEntry; server: SmokeEntry | null }
+  | { table: 'goals'; id: string; local: Goal; server: Goal | null }
 
 // The signed-in account's local snapshot, its write queues and Supabase sync. Moved verbatim from DataProvider.
 // visible* are scope-checked and are what screens may read; raw* are the unchecked state, used only where
@@ -21,6 +26,8 @@ export function useAccountStore(storage?: IStorage) {
   const [goals, setGoals] = useState<Goal[]>([])
   const [pending, setPending] = useState<AccountMutation[]>([])
   const [syncError, setSyncError] = useState<string | null>(null)
+  const [storedConflicts, setStoredConflicts] = useState<StoredConflict[]>([])
+  const conflictsRef = useRef<StoredConflict[]>([])
   const [legacyDataAvailable, setLegacyDataAvailable] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const { user } = useAuth()
@@ -31,11 +38,21 @@ export function useAccountStore(storage?: IStorage) {
   // Until the new account finishes loading, state still holds the previous account; read nothing.
   const visibleEntries = useMemo(() => (loadedScope === scope ? entries : []), [loadedScope, scope, entries])
   const visibleGoals = useMemo(() => (loadedScope === scope ? goals : []), [loadedScope, scope, goals])
+  // A record deleted here since the last sync has nothing left to choose.
+  const conflicts = useMemo(() => storedConflicts.flatMap(item => {
+    const local = (item.table === 'entries' ? visibleEntries : visibleGoals).find(record => record.id === item.id)
+    return local ? [{ ...item, local } as SyncConflict] : []
+  }), [storedConflicts, visibleEntries, visibleGoals])
   const snapshotRef = useRef<AccountSnapshot>({ entries: [], goals: [], pending: [] })
   const writeQueue = useRef(Promise.resolve())
   const localQueue = useRef(Promise.resolve())
   const flushInFlight = useRef<Promise<void> | null>(null)
   const blockedMutations = useRef(new Set<string>())
+
+  const showConflicts = useCallback((next: StoredConflict[]) => {
+    conflictsRef.current = next
+    setStoredConflicts(next)
+  }, [])
 
   const persist = useCallback(async (snapshot: AccountSnapshot) => {
     writeQueue.current = writeQueue.current.catch(() => undefined).then(async () => {
@@ -74,6 +91,8 @@ export function useAccountStore(storage?: IStorage) {
             result = await query.delete().eq('user_id', userId).eq('id', operation.id)
           } else if (operation.table === 'entries') {
             result = await query.upsert(entryToRemote(operation.value as SmokeEntry, userId))
+          } else if (operation.derived) {
+            result = await query.update(goalProgressToRemote(operation.value as Goal)).eq('user_id', userId).eq('id', operation.id)
           } else {
             result = await query.upsert(goalToRemote(operation.value as Goal, userId))
           }
@@ -107,24 +126,70 @@ export function useAccountStore(storage?: IStorage) {
       await enqueueLocal(async () => {
         if (scopeRef.current !== userId) return
         const local = snapshotRef.current
-        const mergedEntries = reconcileRemote(local.entries, remoteEntries, local.pending as PendingMutation<SmokeEntry>[], 'entries')
-        const mergedGoals = reconcileRemote(local.goals, remoteGoals.map(remoteToGoal), local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers)
+        const unsettled = new Set(local.conflicts)
+        const serverGoals = remoteGoals.map(remoteToGoal)
+        const mergedEntries = reconcileRemote(local.entries, remoteEntries, local.pending as PendingMutation<SmokeEntry>[], 'entries', undefined, unsettled)
+        const mergedGoals = reconcileRemote(local.goals, serverGoals, local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers, unsettled)
         const acknowledged = new Set([...mergedEntries.acknowledged.map(id => `entries:${id}`), ...mergedGoals.acknowledged.map(id => `goals:${id}`)])
+        const entriesById = new Map(remoteEntries.map(item => [item.id, item]))
+        const goalsById = new Map(serverGoals.map(item => [item.id, item]))
+        const found: StoredConflict[] = [
+          ...mergedEntries.conflicts.map(id => ({ table: 'entries' as const, id, server: entriesById.get(id) ?? null })),
+          ...mergedGoals.conflicts.map(id => ({ table: 'goals' as const, id, server: goalsById.get(id) ?? null })),
+        ]
+        const blocked = found.map(conflictKey)
         const next: AccountSnapshot = {
           entries: mergedEntries.records, goals: mergedGoals.records,
           pending: local.pending.filter(item => !acknowledged.has(`${item.table}:${item.id}`)),
           legacyImported: local.legacyImported,
+          conflicts: blocked,
         }
-        const blocked = new Set([...mergedEntries.conflicts.map(id => `entries:${id}`), ...mergedGoals.conflicts.map(id => `goals:${id}`)])
-        blockedMutations.current = blocked
+        blockedMutations.current = new Set(blocked)
         await persist(next)
-        setSyncError(blocked.size ? i18n.t('sync.conflicts', { count: blocked.size }) : null)
+        if (scopeRef.current !== userId) return
+        showConflicts(found)
+        setSyncError(null)
       })
       await flushPending()
     } catch (error) {
       setSyncError(i18n.t('sync.downloadFailed', { message: errorMessage(error) }))
     }
-  }, [user?.id, loadedScope, persist, flushPending, enqueueLocal])
+  }, [user?.id, loadedScope, persist, flushPending, enqueueLocal, showConflicts])
+
+  // Applies the user's choice. `chosen` is what the screen showed: an item settled or changed on the account since is skipped.
+  const resolveConflicts = useCallback(async (chosen: readonly StoredConflict[], keep: 'device' | 'account') => {
+    await enqueueLocal(async () => {
+      if (!user || loadedScope !== user.id || scopeRef.current !== user.id) throw new Error('Data is still loading')
+      const shown = new Map(chosen.map(item => [conflictKey(item), item]))
+      const settled = conflictsRef.current.filter(item => shown.has(conflictKey(item)) && sameRecord(shown.get(conflictKey(item))?.server, item.server))
+      if (!settled.length) return
+      const current = snapshotRef.current
+      let { entries: nextEntries, goals: nextGoals, pending: nextPending } = current
+      const settle = <T extends { id: string }>(list: T[], item: StoredConflict): T[] => {
+        const local = list.find(record => record.id === item.id)
+        if (keep === 'device') {
+          if (local) nextPending = queueMutation(nextPending, { table: item.table, kind: 'upsert', id: item.id, value: local as unknown as SmokeEntry | Goal })
+          return list
+        }
+        // Deleted here meanwhile: that newer choice stays queued.
+        if (!local) return list
+        nextPending = nextPending.filter(op => conflictKey(op) !== conflictKey(item))
+        return item.server ? list.map(record => (record.id === item.id ? item.server as unknown as T : record)) : list.filter(record => record.id !== item.id)
+      }
+      for (const item of settled) {
+        if (item.table === 'entries') nextEntries = settle(nextEntries, item)
+        else nextGoals = settle(nextGoals, item)
+      }
+      const keys = new Set(settled.map(conflictKey))
+      const remaining = conflictsRef.current.filter(item => !keys.has(conflictKey(item)))
+      await persist({ ...current, entries: nextEntries, goals: nextGoals, pending: nextPending, conflicts: remaining.map(conflictKey) })
+      if (scopeRef.current !== user.id) return
+      // Only after the save, so a failed one leaves the items blocked and on screen.
+      blockedMutations.current = new Set(remaining.map(conflictKey))
+      showConflicts(remaining)
+    })
+    await flushPending()
+  }, [user?.id, loadedScope, persist, flushPending, enqueueLocal, showConflicts])
 
   const saveLocal = useCallback(async (
     nextEntries: SmokeEntry[] | ((current: SmokeEntry[]) => SmokeEntry[]),
@@ -182,6 +247,7 @@ export function useAccountStore(storage?: IStorage) {
       setGoals([])
       setPending([])
       blockedMutations.current = new Set()
+      showConflicts([])
       try {
         let snapshot: AccountSnapshot
         if (user) {
@@ -200,6 +266,7 @@ export function useAccountStore(storage?: IStorage) {
         if (cancelled) return
         snapshot.pending ??= []
         snapshotRef.current = snapshot
+        blockedMutations.current = new Set(snapshot.conflicts)
         setEntries(snapshot.entries)
         setGoals(snapshot.goals)
         setPending(snapshot.pending)
@@ -216,7 +283,7 @@ export function useAccountStore(storage?: IStorage) {
     }
     loadData()
     return () => { cancelled = true }
-  }, [store, scope])
+  }, [store, scope, showConflicts])
 
   // 로그인 상태가 생기면 원격 동기화 시도
   useEffect(() => {
@@ -245,6 +312,8 @@ export function useAccountStore(storage?: IStorage) {
     ready: loadedScope === scope,
     isLoading,
     syncError,
+    conflicts,
+    resolveConflicts,
     legacyDataAvailable,
     saveLocal,
     retrySync: syncFromSupabase,

@@ -5,6 +5,7 @@ import i18n from 'i18next';
 import ko from '../locales/ko.json';
 import { DataProvider, useData, type Goal, type SmokeEntry } from '../components/contexts/DataContext';
 import { accountDataKey } from '../lib/syncPolicy';
+import { goalToRemote } from '../lib/remoteRecords';
 
 const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
@@ -28,6 +29,10 @@ vi.mock('@/lib/supabase', () => ({
         mocks.writes.push({ table, id: value.id, kind: 'upsert' });
         return { error: mocks.writeError ? { message: mocks.writeError } : null };
       },
+      update: () => ({ eq: () => ({ eq: async (_field: string, id: string) => {
+        mocks.writes.push({ table, id, kind: 'update' });
+        return { error: mocks.writeError ? { message: mocks.writeError } : null };
+      } }) }),
       delete: () => ({ eq: () => ({ eq: async (_field: string, id: string) => {
         mocks.writes.push({ table, id, kind: 'delete' });
         return { error: mocks.writeError ? { message: mocks.writeError } : null };
@@ -108,7 +113,7 @@ describe('Phase 0 record regressions', () => {
     mocks.remoteEntries = [{ ...local, count: 1 }];
     await mount([local], { id: 'account-a' });
     expect(model.entries.find(entry => entry.id === 'same')?.count).toBe(2);
-    expect(model.syncError).toContain('1');
+    expect(model.conflicts.map(item => item.id)).toEqual(['same']);
   });
 
   it('keeps local records and displays a remote read failure', async () => {
@@ -253,12 +258,15 @@ describe('goal and import behaviour (characterization)', () => {
   });
 
   it('recomputes only changed automatic goals, skips manual ones, and never auto-completes reduction', async () => {
-    const store = await mountAccount([], [
+    const goals = [
       goal({ id: 'streak', type: 'streak', target: 2, title: 'Streak' }),
       goal({ id: 'manual', type: 'milestone', target: 3, title: 'Cut in half', currentValue: 1 }),
       goal({ id: 'reduce', type: 'reduction', target: 5, title: 'Reduce' }),
       goal({ id: 'same', type: 'smoke_free_days', target: 7, title: 'Same', startDate: NOW.toISOString() }),
-    ]);
+    ];
+    mocks.remoteGoals = goals.map(g => goalToRemote(g, 'account-a'));
+    const store = await mountAccount([], goals);
+    expect(model.conflicts).toEqual([]);
     const byId = Object.fromEntries(model.goals.map(g => [g.id, g]));
     expect(byId.streak).toMatchObject({ currentValue: 3, status: 'completed', completedAt: NOW.toISOString() });
     expect(byId.manual).toMatchObject({ currentValue: 1, status: 'active' });

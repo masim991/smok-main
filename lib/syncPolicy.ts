@@ -4,15 +4,24 @@ export type PendingMutation<T extends { id: string }> = {
   kind: 'upsert' | 'delete'
   id: string
   value?: T
+  // Recomputed by the app, not edited by the user: it may update the account's copy but never recreate a deleted one.
+  derived?: boolean
 }
 
 export function accountDataKey(userId: string): string {
   return `@SmokeTracker:account:${encodeURIComponent(userId)}:data:v1`
 }
 
+// A record that differs from the account copy, or is missing there (server null), until the user picks a side.
+export type RemoteConflict<T extends { id: string }> = { table: SyncTable; id: string; server: T | null }
+export const conflictKey = (item: { table: SyncTable; id: string }) => `${item.table}:${item.id}`
+
 // Keep the latest local intent for an ID. Retrying an upsert uses the same stable ID.
 export function queueMutation<T extends { id: string }>(pending: PendingMutation<T>[], mutation: PendingMutation<T>) {
-  return [...pending.filter(item => item.table !== mutation.table || item.id !== mutation.id), mutation]
+  const earlier = pending.find(item => item.table === mutation.table && item.id === mutation.id)
+  // An unsent edit (or a new goal) still has to be sent in full.
+  const next = mutation.derived && earlier && !earlier.derived ? { ...mutation, derived: undefined } : mutation
+  return [...pending.filter(item => item !== earlier), next]
 }
 
 // The server spells the same instant differently ("+00:00", trimmed fraction), so these are compared as instants.
@@ -38,7 +47,9 @@ export function reconcileRemote<T extends { id: string }>(
   pending: readonly PendingMutation<T>[],
   table: SyncTable,
   // True when a difference is not a conflicting edit. The local value is kept and a queued upsert is still sent.
-  mayDiffer: (local: T, server: T) => boolean = () => false,
+  mayDiffer: (local: T, server: T, derived: boolean) => boolean = () => false,
+  // Conflicts the user has not settled yet. A later queued upsert must not settle them silently.
+  unsettled: ReadonlySet<string> = new Set(),
 ): { records: T[]; conflicts: string[]; acknowledged: string[] } {
   const remoteById = new Map(remote.map(item => [item.id, item]))
   const pendingById = new Map(pending.filter(item => item.table === table).map(item => [item.id, item]))
@@ -52,11 +63,11 @@ export function reconcileRemote<T extends { id: string }>(
     const server = remoteById.get(item.id)
     if (!server) {
       records.push(item)
-      if (!operation) conflicts.push(item.id) // A remote deletion cannot be distinguished from an unsynced legacy record.
+      if (!operation || operation.derived || unsettled.has(`${table}:${item.id}`)) conflicts.push(item.id) // A remote deletion cannot be distinguished from an unsynced legacy record.
       continue
     }
     records.push(item)
-    if (!sameRecord(item, server)) { if (!mayDiffer(item, server)) conflicts.push(item.id) }
+    if (!sameRecord(item, server)) { if (!mayDiffer(item, server, !!operation?.derived)) conflicts.push(item.id) }
     else if (operation?.kind === 'upsert') acknowledged.push(item.id)
     remoteById.delete(item.id)
   }

@@ -11,6 +11,7 @@ export type AccountSnapshot = {
   goals: Goal[]
   pending: AccountMutation[]
   legacyImported?: boolean
+  conflicts?: string[] // "table:id" of conflicts the user has not settled; absent in older snapshots
 }
 
 function parseRecords<T>(raw: string | null, label: string): T[] {
@@ -45,7 +46,8 @@ export async function readAccountData(store: IStorage, userId: string): Promise<
     typeof item.id === 'string' &&
     (item.kind === 'delete' || (item.value && item.value.id === item.id))
   )) throw new Error('Pending changes have an invalid format')
-  return { entries, goals, pending: pending as AccountMutation[], legacyImported: snapshot.legacyImported === true }
+  const conflicts = Array.isArray(snapshot.conflicts) ? snapshot.conflicts.filter(key => typeof key === 'string') : []
+  return { entries, goals, pending: pending as AccountMutation[], legacyImported: snapshot.legacyImported === true, conflicts }
 }
 
 export async function writeAccountData(store: IStorage, userId: string | null, snapshot: AccountSnapshot): Promise<void> {

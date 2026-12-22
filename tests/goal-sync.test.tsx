@@ -23,6 +23,11 @@ vi.mock('@/lib/supabase', () => ({ supabase: { from: (table: string) => { m.tabl
     m.rows[table].set(row.id, row);
     return { error: null };
   },
+  update: (row: any) => ({ eq: () => ({ eq: async (_: string, id: string) => {
+    if (m.offline) return { error: { message: 'offline' } };
+    if (m.rows[table].has(id)) m.rows[table].set(id, { ...m.rows[table].get(id), ...row });
+    return { error: null };
+  } }) }),
   delete: () => ({ eq: () => ({ eq: async (_: string, id: string) => {
     if (m.hold) await m.hold;
     if (m.offline) return { error: { message: 'offline' } };

@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/Card';
 import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { fontSize, minTouch, space } from '@/components/ui/tokens';
-import { describeNote } from '@/lib/entryNotes';
+import { noteLines } from '@/lib/entryNotes';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
 
 // The calendar ships English names only; they are shown and read out for every day.
@@ -102,13 +102,6 @@ export default function LogTab() {
   }, [entries, selectedDate]);
 
   const entryTime = (date: string) => new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
-  const noteLines = (notes?: string) => {
-    const { tags, source, text } = describeNote(notes);
-    return [
-      source ? t(`log.source.${source}`) : text,
-      tags.map(tag => `${t(`triggers.${tag.kind}`)}: ${tag.value}`).join(' · '),
-    ].filter(Boolean);
-  };
 
   const attempt = async (action: () => Promise<void>, failure: string) => {
     try {
@@ -224,7 +217,7 @@ export default function LogTab() {
                   <Text style={styles.entryText}>
                     {t('log.cigarettesCount', { count: entry.count })} · {entryTime(entry.date)}
                   </Text>
-                  {noteLines(entry.notes).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
+                  {noteLines(entry.notes, t).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
                 </View>
                 <TouchableOpacity
                   onPress={() => { void attempt(() => remove(entry), 'log.removeError'); }}
