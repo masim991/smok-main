@@ -121,6 +121,13 @@
     "deleteConfirm": "Are you sure you want to delete this zone?"
   },
   "history": {
+    "chart": {
+      "week": "{{total}} logged this week.",
+      "month": "{{total}} logged in the last 6 months.",
+      "all": "{{total}} logged so far.",
+      "peak": "Highest: {{names}}, {{max}}.",
+      "hours": "{{from}}:00–{{to}}:00"
+    },
     "title": "Stats",
     "subtitle": "See your progress over time.",
     "progressOverview": "Progress overview",
@@ -129,7 +136,9 @@
     "stats": {
       "total": "Total",
       "avgPerDay": "Average per day",
-      "trend": "Trend",
+      "trend": "vs previous 2 weeks",
+      "noTrend": "Not enough data to compare",
+      "sameTrend": "No change",
       "dayStreak": "Streak"
     },
     "titles": {
@@ -149,16 +158,11 @@
     "reports": {
       "title": "Pattern analysis",
       "weekday": "By weekday",
-      "hourly": "By hour",
+      "hourly": "By time of day (3-hour blocks)",
       "goalVsActual": {
         "title": "Goal vs actual",
         "today": "Today",
         "target": "Target"
-      },
-      "trend": {
-        "title": "Trend (last 2 weeks vs previous 2 weeks)",
-        "increase": "+{{percent}}% compared to previous",
-        "decrease": "-{{percent}}% compared to previous"
       }
     }
   },

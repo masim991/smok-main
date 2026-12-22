@@ -6,7 +6,7 @@ const shifted = (date: Date, offset: number) => new Date(date.getFullYear(), dat
 
 export function historyStats(entries: readonly DatedEntry[], now: Date) {
   const counts = dailyCounts(entries)
-  if (counts.size === 0) return { total: 0, average: 0, trend: 0, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 }
+  if (counts.size === 0) return { total: 0, average: 0, trend: null, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 }
   const today = day(now)
   const firstKey = [...counts.keys()].sort()[0]
   const first = new Date(`${firstKey}T12:00:00`)
@@ -39,7 +39,8 @@ export function historyStats(entries: readonly DatedEntry[], now: Date) {
   return {
     total,
     average: Math.round(total / calendarDays * 10) / 10,
-    trend: previous > 0 ? Math.round((recent - previous) / previous * 1000) / 10 : 0,
+    // null: nothing logged in the previous two weeks, so there is nothing to compare with.
+    trend: previous > 0 ? Math.round((recent - previous) / previous * 1000) / 10 : null,
     streak, smokeFreeDays, trackedDays, smokingDays,
   }
 }
@@ -51,6 +52,20 @@ export function monthBuckets(entries: readonly DatedEntry[]) {
     buckets.set(month, (buckets.get(month) ?? 0) + count)
   }
   return [...buckets].sort(([a], [b]) => a.localeCompare(b)).map(([date, cigarettes]) => ({ date, cigarettes }))
+}
+
+// The last months up to now, including months without a log, starting no earlier than the first log.
+export function recentMonths(entries: readonly DatedEntry[], now: Date, length = 6) {
+  const totals = new Map(monthBuckets(entries).map(item => [item.date, item.cigarettes]))
+  const first = [...totals.keys()][0]
+  return Array.from({ length }, (_, i) => localDayKey(new Date(now.getFullYear(), now.getMonth() - (length - 1 - i), 1)).slice(0, 7))
+    .filter(month => first !== undefined && month >= first)
+    .map(date => ({ date, cigarettes: totals.get(date) ?? 0 }))
+}
+
+// Eight three-hour blocks: 24 bars are too thin to read on a phone.
+export function threeHourBlocks(hours: readonly number[]) {
+  return Array.from({ length: 8 }, (_, i) => hours[i * 3] + hours[i * 3 + 1] + hours[i * 3 + 2])
 }
 
 export interface ReportEntry extends DatedEntry { notes?: string }

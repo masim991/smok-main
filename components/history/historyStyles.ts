@@ -5,25 +5,20 @@ import type { useTheme } from '@/contexts/ThemeContext';
 export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
     // Stats styles
+    statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
     statCard: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
+      flexBasis: '48%',
+      flexGrow: 1,
+      flexShrink: 1,
+      gap: 4,
       padding: 12,
       borderRadius: 8,
-      marginHorizontal: 4,
+      backgroundColor: colors.background,
     },
-    statValue: {
-      fontSize: 22,
-      fontWeight: 'bold',
-      color: colors.primary,
-      marginBottom: 4,
-    },
-    statLabel: {
-      fontSize: 12,
-      color: colors.textSecondary,
-      textAlign: 'center',
-    },
+    statNote: { fontSize: 14, lineHeight: 24, color: colors.text },
+    trendRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    statValue: { fontSize: 20, fontWeight: '700', color: colors.text },
+    statLabel: { fontSize: 12, color: colors.textSecondary },
     container: {
       flex: 1,
     },
@@ -160,17 +155,14 @@ export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors'
     // Stats Overview
     statsRow: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginTop: 12,
-      gap: 12,
+      gap: 8,
     },
     statItem: {
-      alignItems: 'center',
       flex: 1,
+      gap: 4,
       padding: 12,
       backgroundColor: colors.background,
-      borderRadius: 10,
-      marginTop: 4,
+      borderRadius: 8,
     },
     tabContainer: {
       flexDirection: 'row',

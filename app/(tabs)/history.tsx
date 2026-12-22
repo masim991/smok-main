@@ -10,9 +10,10 @@ import {
 import { useTheme } from "@/contexts/ThemeContext"
 import { useTranslation } from 'react-i18next'
 import { useData } from "@/components/contexts/DataContext"
-import { dailyCounts, localDayKey, weekSummary } from '@/lib/recordMetrics'
-import { historyReports, historyStats, monthBuckets } from '@/lib/historyMetrics'
-import { BarChart, type BarData } from '@/components/history/BarChart'
+import { dailyCounts, dailyLimitUsage, localDayKey, weekSummary } from '@/lib/recordMetrics'
+import type { ChartItem } from '@/lib/chartSummary'
+import { historyReports, historyStats, recentMonths, threeHourBlocks } from '@/lib/historyMetrics'
+import { BarChart } from '@/components/history/BarChart'
 import { ScreenHeader } from '@/components/ui/ScreenHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { createHistoryStyles } from '@/components/history/historyStyles'
@@ -28,7 +29,7 @@ import {
 
 
 export default function HistoryTab() {
-  const { colors, theme } = useTheme()
+  const { colors } = useTheme()
   const { t, i18n } = useTranslation()
   const { entries, getActiveGoals } = useData()
   const daysShort = useMemo(() => t('labels.daysShort', { returnObjects: true }) as string[], [t, i18n.language])
@@ -38,28 +39,15 @@ export default function HistoryTab() {
   const reports = useMemo(() => historyReports(entries), [entries])
   const dailyTotals = useMemo(() => dailyCounts(entries), [entries])
 
-  // Helper function to get monthly trend data and marked dates
-  const getMonthlyTrend = useMemo(() => {
-    const monthlyData = monthBuckets(entries);
-    // Generate weekly data for the current week
-    const weeklyData: BarData[] = weekSummary(entries, new Date()).map((item, i) => ({
-      ...item, day: daysShort?.[i] ?? item.day,
-    }));
-
-    return {
-      monthlyData,
-      weeklyData
-    };
-  }, [entries, daysShort]);
-
-
-  const prevMonthTotal = getMonthlyTrend.monthlyData.length > 1
-    ? getMonthlyTrend.monthlyData[getMonthlyTrend.monthlyData.length - 2]?.cigarettes
-    : getMonthlyTrend.monthlyData[getMonthlyTrend.monthlyData.length - 1]?.cigarettes || 0;
-
-  const percentageChange = prevMonthTotal > 0
-    ? Math.round(((getMonthlyTrend.monthlyData[getMonthlyTrend.monthlyData.length - 1]?.cigarettes - prevMonthTotal) / prevMonthTotal) * 100)
-    : 0;
+  const lang = i18n.language
+  const weekdayName = (i: number) => new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: 'long' }) // Jan 1 2023 is a Sunday
+  const weekdayItem = (value: number, i: number): ChartItem => ({ label: daysShort?.[i] ?? '', name: weekdayName(i), value })
+  const monthItem = ({ date, cigarettes }: { date: string; cigarettes: number }): ChartItem => {
+    const day = new Date(`${date}-15T12:00:00`)
+    return { label: day.toLocaleDateString(lang, { month: 'short' }), name: day.toLocaleDateString(lang, { year: 'numeric', month: 'long' }), value: cigarettes }
+  }
+  const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, entries, new Date()) ?? [])
+  const dailyLimit = limits.length ? Math.min(...limits.map(usage => usage.limit)) : null
 
   const styles = createHistoryStyles(colors);
 
@@ -72,6 +60,7 @@ export default function HistoryTab() {
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
+          paddingTop: 16,
           paddingBottom: 100, // Proper padding for tab bar
         }}
         showsVerticalScrollIndicator={false}
@@ -82,6 +71,8 @@ export default function HistoryTab() {
             style={styles.sectionHeader}
             onPress={() => setIsStatsExpanded(!isStatsExpanded)}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            aria-expanded={isStatsExpanded}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Activity size={20} color={colors.primary} />
@@ -105,66 +96,52 @@ export default function HistoryTab() {
                 />
               </View>
 
-              <View style={styles.statsContainer}>
-                <View style={[styles.statCard, { backgroundColor: colors.background }]}>
-                  <Text style={[styles.statValue, { color: colors.primary }]}>{stats.total}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary, fontSize: 12 }]}>{t('history.stats.total')}</Text>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: colors.background }]}>
-                  <Text style={[styles.statValue, { color: colors.primary }]}>{stats.average}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary, fontSize: 12 }]}>{t('history.stats.avgPerDay')}</Text>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: colors.background }]}>
-                  <Text
-                    style={[
-                      styles.statValue,
-                      {
-                        color: stats.trend < 0 ? colors.success : colors.error,
-                        fontSize: 18
-                      }
-                    ]}
-                  >
-                    {stats.trend >= 0 ? '+' : ''}{stats.trend.toFixed(1)}%
-                  </Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary, fontSize: 12 }]}>{t('history.stats.trend')}</Text>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: colors.background }]}>
-                  <Text style={[styles.statValue, { color: colors.primary }]}>{stats.streak}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary, fontSize: 12 }]}>{t('history.stats.dayStreak')}</Text>
-                </View>
-              </View>
-
-              <View style={styles.chartContainer}>
-                <View style={styles.chartHeader}>
-                  <Text style={[styles.chartTitle, { color: colors.text }]}> 
-                    {activeTab === 'week'
-                      ? t('history.titles.week')
-                      : t('history.titles.month')}
-                  </Text>
-                  {activeTab === 'month' && percentageChange !== 0 && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                      {percentageChange > 0
-                        ? <TrendingUp size={16} color={colors.error} />
-                        : <TrendingDown size={16} color={colors.success} />}
-                      <Text style={[styles.trendIndicator, {
-                        color: percentageChange < 0 ? colors.success : colors.error
-                      }]}>
-                        {Math.abs(percentageChange)}%
-                        {percentageChange > 0 ? ` ${t('history.change.increase')}` : ` ${t('history.change.decrease')}`}
+              <View style={styles.statGrid}>
+                {[
+                  { label: t('history.stats.total'), value: stats.total },
+                  { label: t('history.stats.avgPerDay'), value: stats.average },
+                ].map(stat => (
+                  <View key={stat.label} style={styles.statCard}>
+                    <Text style={styles.statValue}>{stat.value}</Text>
+                    <Text style={styles.statLabel}>{stat.label}</Text>
+                  </View>
+                ))}
+                <View style={styles.statCard}>
+                  {stats.trend === null ? (
+                    <Text style={styles.statNote}>{t('history.stats.noTrend')}</Text>
+                  ) : stats.trend === 0 ? (
+                    <Text style={styles.statNote}>{t('history.stats.sameTrend')}</Text>
+                  ) : (
+                    <View style={styles.trendRow}>
+                      {stats.trend > 0
+                        ? <TrendingUp size={18} color={colors.error} />
+                        : <TrendingDown size={18} color={colors.success} />}
+                      <Text style={[styles.statValue, { color: stats.trend > 0 ? colors.error : colors.success }]}>
+                        {Math.abs(stats.trend)}% {t(stats.trend > 0 ? 'history.change.increase' : 'history.change.decrease')}
                       </Text>
                     </View>
                   )}
+                  <Text style={styles.statLabel}>{t('history.stats.trend')}</Text>
                 </View>
-                <View style={styles.chartWrapper}>
-                  <BarChart
-                    data={activeTab === 'week' ? getMonthlyTrend.weeklyData : getMonthlyTrend.monthlyData.slice(-6)}
-                    height={200}
-                    color={colors.primary}
-                    isMonthly={activeTab === 'month'}
-                    daysShort={daysShort}
-                  />
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{stats.streak}</Text>
+                  <Text style={styles.statLabel}>{t('history.stats.dayStreak')}</Text>
                 </View>
               </View>
+
+              {activeTab === 'week' ? (
+                <BarChart
+                  title={t('history.titles.week')}
+                  summary={total => t('history.chart.week', { total })}
+                  items={weekSummary(entries, new Date()).map((item, i) => weekdayItem(item.cigarettes, i))}
+                />
+              ) : (
+                <BarChart
+                  title={t('history.titles.month')}
+                  summary={total => t('history.chart.month', { total })}
+                  items={recentMonths(entries, new Date()).map(monthItem)}
+                />
+              )}
             </View>
           )}
         </View>
@@ -213,63 +190,26 @@ export default function HistoryTab() {
             </View>
           </View>
           <View style={styles.sectionContent}>
-            {/* Weekday chart */}
-            <Text style={[styles.chartTitle, { color: colors.text }]}>{t('history.reports.weekday')}</Text>
-            <View style={styles.chartWrapper}>
+            <View style={{ gap: 24 }}>
               <BarChart
-                data={reports.weekdays.map((cigarettes, i) => ({ cigarettes, day: daysShort?.[i] || '' }))}
-                height={160}
-                color={colors.primary}
-                daysShort={daysShort}
+                title={t('history.reports.weekday')}
+                summary={total => t('history.chart.all', { total })}
+                items={reports.weekdays.map(weekdayItem)}
               />
-            </View>
-
-            {/* Hourly chart */}
-            <Text style={[styles.chartTitle, { color: colors.text, marginTop: 16 }]}>{t('history.reports.hourly')}</Text>
-            <View style={styles.chartWrapper}>
               <BarChart
-                data={reports.hours.map(cigarettes => ({ cigarettes }))}
-                height={160}
-                color={colors.primary}
-                labels={Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? String(i) : ''))}
+                title={t('history.reports.hourly')}
+                summary={total => t('history.chart.all', { total })}
+                items={threeHourBlocks(reports.hours).map((value, i) => ({
+                  label: String(i * 3), name: t('history.chart.hours', { from: i * 3, to: i * 3 + 3 }), value,
+                }))}
               />
-            </View>
-
-            {/* Goal vs Actual + Trend */}
-            <View style={[styles.analysisRow, { marginTop: 16 }]}> 
-              {(() => {
-                const todayTotal = dailyTotals.get(localDayKey(new Date())) ?? 0
-                const actGoals = getActiveGoals ? getActiveGoals() : []
-                const dailyTarget = actGoals
-                  .map(g => g.target)
-                  .filter(tgt => typeof tgt === 'number' && tgt > 0 && tgt <= 10)
-                  .sort((a, b) => a - b)[0]
-                return (
-                  <View style={styles.card}>
-                    <Text style={styles.cardTitle}>{t('history.reports.goalVsActual.title')}</Text>
-                    <Text style={[styles.cardValue, { marginBottom: 4 }]}>
-                      {t('history.reports.goalVsActual.today')}: {todayTotal}
-                      {typeof dailyTarget === 'number' ? ` / ${t('history.reports.goalVsActual.target')}: ${dailyTarget}` : ''}
-                    </Text>
-                  </View>
-                )
-              })()}
-
-              {(() => {
-                const pct = stats.trend
-                const up = pct > 0
-                const msg = pct === 0
-                  ? '—'
-                  : up
-                  ? t('history.reports.trend.increase', { percent: Math.abs(pct) })
-                  : t('history.reports.trend.decrease', { percent: Math.abs(pct) })
-                return (
-                  <View style={styles.card}>
-                    <Text style={styles.cardTitle}>{t('history.reports.trend.title')}</Text>
-                    <Text style={[styles.cardValue, { color: up ? colors.error : colors.success }]}>{msg}</Text>
-                  </View>
-                )
-              })()}
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>{t('history.reports.goalVsActual.title')}</Text>
+                <Text style={styles.cardValue}>
+                  {t('history.reports.goalVsActual.today')}: {dailyTotals.get(localDayKey(new Date())) ?? 0}
+                  {dailyLimit === null ? '' : ` / ${t('history.reports.goalVsActual.target')}: ${dailyLimit}`}
+                </Text>
+              </View>
             </View>
           </View>
         </View>

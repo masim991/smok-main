@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { historyReports, historyStats, monthBuckets } from '../lib/historyMetrics'
+import { chartLabel, chartPeak } from '../lib/chartSummary'
+import { historyReports, historyStats, monthBuckets, recentMonths, threeHourBlocks } from '../lib/historyMetrics'
 
 process.env.TZ = 'Asia/Seoul'
 
 describe('history metrics', () => {
   it('returns zeros after all entries are removed', () => {
-    expect(historyStats([], new Date(2026, 9, 14))).toEqual({ total: 0, average: 0, trend: 0, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 })
+    expect(historyStats([], new Date(2026, 9, 14))).toEqual({ total: 0, average: 0, trend: null, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 })
   })
   it('counts calendar days and completed smoke-free days, not only logged days', () => {
     const entries = [{ date: '2026-10-11T03:00:00Z', count: 2 }, { date: '2026-10-13T15:30:00Z', count: 1 }]
@@ -28,5 +29,31 @@ describe('history metrics', () => {
     expect(report.emotion).toEqual([['stress', 3]])
     expect(report.context).toEqual([['break', 2]])
     expect(report.place).toEqual([['office', 2]])
+  })
+  it('has no trend without a previous period, and tells it from no change', () => {
+    const at = (day: number, count = 2) => ({ date: new Date(2026, 11, day, 12).toISOString(), count })
+    const now = new Date(2026, 11, 29)
+    expect(historyStats([at(20)], now).trend).toBeNull()
+    expect(historyStats([at(20), at(5)], now).trend).toBe(0)
+    expect(historyStats([at(20, 3), at(5)], now).trend).toBe(50)
+  })
+  it('fills months without a log, across a year, and never starts before the first log', () => {
+    const at = (year: number, month: number) => ({ date: new Date(year, month, 10).toISOString(), count: 1 })
+    expect(recentMonths([at(2026, 10), at(2027, 0)], new Date(2027, 1, 28)).map(m => [m.date, m.cigarettes]))
+      .toEqual([['2026-11', 1], ['2026-12', 0], ['2027-01', 1], ['2027-02', 0]])
+    expect(recentMonths([at(2020, 0)], new Date(2027, 1, 28))).toHaveLength(6)
+    expect(recentMonths([], new Date(2027, 1, 28))).toEqual([])
+  })
+  it('keeps the total in three-hour blocks and splits at their boundaries', () => {
+    const hours = Array<number>(24).fill(0)
+    hours[2] = 1; hours[3] = 2; hours[23] = 4
+    expect(threeHourBlocks(hours)).toEqual([1, 2, 0, 0, 0, 0, 0, 4])
+  })
+  it('summarises a chart in words', () => {
+    const items = [3, 4, 0].map((value, i) => ({ label: 'x', name: ['Mon', 'Tue', 'Wed'][i], value }))
+    expect(chartPeak(items)).toEqual({ total: 7, max: 4, names: ['Tue'] })
+    expect(chartPeak(items.map(i => ({ ...i, value: 1 }))).names).toEqual([])
+    expect(chartPeak([])).toEqual({ total: 0, max: 0, names: [] })
+    expect(chartLabel('Week', items)).toBe('Week. Mon 3, Tue 4, Wed 0')
   })
 })
