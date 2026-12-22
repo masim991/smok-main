@@ -318,7 +318,7 @@ export default function SmokingZonesMap() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('map.title')}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{t('map.title')}</Text>
         {mapError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{mapError}</Text>}
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
       </View>
@@ -351,7 +351,7 @@ export default function SmokingZonesMap() {
               >
                 <View style={{ alignItems: 'center' }}>
                   <Text style={{ fontSize: 26 }}>🚬</Text>
-                  <Text style={{ fontSize: 10, color: colors.textSecondary }} numberOfLines={1} ellipsizeMode="tail">{t('map.zoneTitle')}</Text>
+                  <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={1} ellipsizeMode="tail">{t('map.zoneTitle')}</Text>
                 </View>
               </Marker>
             )}
@@ -376,22 +376,22 @@ export default function SmokingZonesMap() {
 
       <View style={[styles.fabRow, { backgroundColor: 'transparent' }]}>
         <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
-          <Text style={[styles.fabText, { color: colors.onPrimary }]} numberOfLines={1} ellipsizeMode="tail">{t('map.useMyLocation')}</Text>
+          <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}
           onPress={() => setLocationChoiceVisible(true)}
         >
-          <Text style={[styles.fabText, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('map.addZone')}</Text>
+          <Text style={[styles.fabText, { color: colors.text }]}>{t('map.addZone')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]} onPress={() => setListVisible(true)}>
-          <Text style={[styles.fabText, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">{t('map.viewZones')}</Text>
+          <Text style={[styles.fabText, { color: colors.text }]}>{t('map.viewZones')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
           onPress={() => setSelectingOnMap((v) => !v)}
         >
-          <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]} numberOfLines={1} ellipsizeMode="tail">{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
+          <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
         </TouchableOpacity>
         {selectingOnMap && (
           <TouchableOpacity
@@ -402,7 +402,7 @@ export default function SmokingZonesMap() {
               setAddModalVisible(true);
             }}
           >
-            <Text style={[styles.fabText, { color: colors.onPrimary }]} numberOfLines={1} ellipsizeMode="tail">{t('map.confirmCenter')}</Text>
+            <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.confirmCenter')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -429,7 +429,7 @@ export default function SmokingZonesMap() {
       <Modal visible={locationChoiceVisible} transparent animationType="fade" onRequestClose={() => setLocationChoiceVisible(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={2} ellipsizeMode="tail">{t('map.chooseLocation')}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{t('map.chooseLocation')}</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
               <TouchableOpacity onPress={() => setLocationChoiceVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
@@ -470,7 +470,7 @@ export default function SmokingZonesMap() {
                             }, 0);
                           }}
                         >
-                          <Text style={{ color: colors.text }} numberOfLines={1} ellipsizeMode="tail">{t('map.centerHere')}</Text>
+                          <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
                         </TouchableOpacity>
                         {isMine && (
                           <>
@@ -484,7 +484,7 @@ export default function SmokingZonesMap() {
                                 setAddModalVisible(true);
                               }}
                             >
-                              <Text style={{ color: colors.text }} numberOfLines={1} ellipsizeMode="tail">{t('map.edit')}</Text>
+                              <Text style={{ color: colors.text }}>{t('map.edit')}</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               style={[styles.modalBtn, { backgroundColor: colors.error, marginLeft: 8 }]}
@@ -495,7 +495,7 @@ export default function SmokingZonesMap() {
                                 ]);
                               }}
                             >
-                              <Text style={{ color: colors.onStatus }} numberOfLines={1} ellipsizeMode="tail">{t('map.delete')}</Text>
+                              <Text style={{ color: colors.onStatus }}>{t('map.delete')}</Text>
                             </TouchableOpacity>
                           </>
                         )}

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { Segmented } from '@/components/ui/Segmented';
+import { notify } from '@/components/ui/dialogs';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -20,57 +22,48 @@ export default function Signup() {
     container: { flex: 1, backgroundColor: colors.background, padding: 24, justifyContent: 'center' },
     title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: 8, textAlign: 'center' },
     subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24, textAlign: 'center' },
-    langRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 16 },
-    langBtn: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, marginHorizontal: 4 },
-    langBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-    langBtnText: { color: colors.text, fontWeight: '700' },
-    langBtnTextActive: { color: colors.onPrimary },
-    input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, color: colors.text, marginBottom: 12 },
+    langRow: { marginBottom: 24 },
+    input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, minHeight: 44, color: colors.text, marginBottom: 12 },
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
     buttonText: { color: colors.onPrimary, fontWeight: '700' },
-    link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 12 },
+    link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
   });
 
   const handleSignup = async () => {
     if (!email || !password) {
-      Alert.alert(t('common.error'), t('auth.signInSubtitle'));
+      notify(t('common.error'), t('auth.missing'));
       return;
     }
     setSubmitting(true);
     const { error, emailSent } = await signUp(email.trim(), password, nickname.trim() || undefined);
     setSubmitting(false);
     if (error) {
-      Alert.alert('Sign-up failed', error);
+      notify(t('auth.signUpFailed'), error);
       return;
     }
     if (emailSent) {
-      Alert.alert(t('auth.verifyTitle'), t('auth.verifyBody'), [
-        { text: 'OK', onPress: () => router.replace({ pathname: '/auth/login' } as any) },
-      ]);
+      notify(t('auth.verifyTitle'), t('auth.verifyBody'));
+      router.replace({ pathname: '/auth/login' } as any);
     }
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.langRow}>
-        <TouchableOpacity
-          style={[styles.langBtn, language === 'ko' && styles.langBtnActive]}
-          onPress={() => setLanguage('ko')}
-        >
-          <Text style={[styles.langBtnText, language === 'ko' && styles.langBtnTextActive]}>한국어</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.langBtn, language === 'en' && styles.langBtnActive]}
-          onPress={() => setLanguage('en')}
-        >
-          <Text style={[styles.langBtnText, language === 'en' && styles.langBtnTextActive]}>English</Text>
-        </TouchableOpacity>
+        <Segmented
+          value={language}
+          options={[{ value: 'ko', label: '한국어' }, { value: 'en', label: 'English' }]}
+          onChange={setLanguage}
+          accessibilityLabel={t('settings.language')}
+        />
       </View>
-      <Text style={styles.title}>{t('auth.signupTitle')}</Text>
+      <Text accessibilityRole="header" aria-level={1} style={styles.title}>{t('auth.signupTitle')}</Text>
       <Text style={styles.subtitle}>{t('auth.signupSubtitle')}</Text>
 
       <TextInput
         style={styles.input}
+        accessibilityLabel={t('auth.nicknamePlaceholder')}
+        autoComplete="nickname"
         placeholder={t('auth.nicknamePlaceholder')}
         placeholderTextColor={colors.textSecondary}
         value={nickname}
@@ -78,6 +71,8 @@ export default function Signup() {
       />
       <TextInput
         style={styles.input}
+        accessibilityLabel={t('auth.email')}
+        autoComplete="email"
         placeholder={t('auth.email')}
         placeholderTextColor={colors.textSecondary}
         keyboardType="email-address"
@@ -87,6 +82,8 @@ export default function Signup() {
       />
       <TextInput
         style={styles.input}
+        accessibilityLabel={t('auth.password')}
+        autoComplete="new-password"
         placeholder={t('auth.password')}
         placeholderTextColor={colors.textSecondary}
         secureTextEntry
@@ -94,7 +91,7 @@ export default function Signup() {
         onChangeText={setPassword}
       />
 
-      <TouchableOpacity style={styles.button} onPress={handleSignup} disabled={submitting || loading}>
+      <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={handleSignup} disabled={submitting || loading}>
         <Text style={styles.buttonText}>{submitting ? t('auth.creatingAccount') : t('auth.signUp')}</Text>
       </TouchableOpacity>
 

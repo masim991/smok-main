@@ -49,9 +49,9 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   completeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -278,8 +278,8 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   goalIconContainer: {
-    width: 40,
-    height: 40,
+    minWidth: 40,
+    minHeight: 40,
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',

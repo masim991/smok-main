@@ -29,7 +29,14 @@
     "imported": "Older records copied. Check the sync status.",
     "triggerFailed": "The record was saved on this device, but saving its trigger analysis failed."
   },
+  "notFound": {
+    "title": "Screen not found",
+    "home": "Go to Home"
+  },
   "auth": {
+    "missing": "Enter your email and password.",
+    "signInFailed": "Couldn't sign in",
+    "signUpFailed": "Couldn't sign up",
     "signInTitle": "Sign in",
     "signInSubtitle": "Welcome back. Please sign in to continue.",
     "email": "Email",
@@ -178,13 +185,13 @@
     "manualOnly": "Legacy goal: the information needed for automatic progress is missing. You can complete it manually.",
     "motivation": {
       "startJourney": "Ready to start your smoke-free journey? Set your first goal!",
-      "activeNoFailures": "{{count}} active goals. You were perfect today! 🎉",
+      "activeNoFailures": "{{count}} active goals. No smoking logged today yet.",
       "activeKeepGoing": "{{count}} active goals. Keep going!",
       "completed": "You have achieved {{count}} goal(s)! Set a new one and keep going."
     },
     "alerts": {
-      "successTitle": "Success!",
-      "addedBody": "{{count}} goal(s) have been added!",
+      "successTitle": "Goals added",
+      "addedBody": "{{count}} goal(s) have been added.",
       "failedBody": "Failed to add goals. Please try again."
     },
     "status": {
@@ -409,19 +416,19 @@
     ],
     "messagesTough": [
       "Smoke now and today's effort falls apart. Hold off.",
-      "Cigarettes cost you health and money. Say no today.",
+      "Turn down this one. You already made the plan.",
       "\"Just one\" is how it starts again. Don't touch it.",
       "You set this goal. Don't break it yourself.",
       "Don't let the craving win. This moment matters most."
     ],
     "messages": [
-      "Remember your goal. Every cigarette you don't smoke is a win. 🏆",
+      "Remember your goal. Today's plan is all you need to keep.",
       "You are stronger than your cravings. Keep going. 💪",
-      "Think about the money you're saving by not smoking. 💰",
-      "Your lungs are thanking you right now. Keep it up. 🫁",
-      "Cravings are temporary, but better health is permanent. ✨",
+      "Try a glass of water. The craving will pass.",
+      "Take a few slow breaths. There's no rush.",
+      "Cravings are temporary. Give it a few minutes.",
       "You've come so far already. Don't give up now. 🌟",
-      "Every hour you stay smoke free protects your health. ⏰",
+      "Take it one hour at a time.",
       "Your future self will be grateful for the effort you're making today. 🙏",
       "Quitting smoking isn't just giving something up. It's choosing a better life. ❤️",
       "Cravings will pass, but your progress will last. 📈"

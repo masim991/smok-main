@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Check, Target, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { notify } from '@/components/ui/dialogs';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
 import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
@@ -47,13 +48,13 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
         }
       }
       setShowGoalSelection(false);
-      Alert.alert(
+      notify(
         t('goals.alerts.successTitle'),
         t('goals.alerts.addedBody', { count: selectedTemplates.length })
       );
     } catch (error) {
       console.error(error);
-      Alert.alert(
+      notify(
         t('common.error'),
         t('goals.alerts.failedBody')
       );
@@ -212,11 +213,8 @@ export function GoalSelection({ setShowGoalSelection }: { setShowGoalSelection: 
                       color: colors.onPrimary,
                       fontSize: 14,
                       textAlign: 'center',
-                      lineHeight: 16,
                     }
                   ]}
-                  numberOfLines={2}
-                  adjustsFontSizeToFit
                 >
                   {isLoading 
                     ? t('goals.buttons.adding')

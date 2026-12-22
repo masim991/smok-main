@@ -1,5 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { authGate } from '@/lib/authGate';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -38,7 +38,8 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: 60 + insets.bottom, // adapt to safe area
+          // On the web the item padding is outside the link, so drop it there and add 2 to make each link 44 high.
+          height: (Platform.OS === 'web' ? 62 : 60) + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 8,
           elevation: 10,
@@ -50,7 +51,7 @@ export default function TabLayout() {
         tabBarItemStyle: {
           marginVertical: 4,
           marginHorizontal: 0,
-          paddingVertical: 4,
+          paddingVertical: Platform.OS === 'web' ? 0 : 4,
           borderRadius: 0,
         },
         tabBarActiveBackgroundColor:
