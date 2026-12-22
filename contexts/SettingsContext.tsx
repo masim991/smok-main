@@ -26,10 +26,6 @@ interface SettingsContextType {
   setSmartNotificationsEnabled: (enabled: boolean) => void;
   detectionMode: DetectionMode;
   setDetectionMode: (mode: DetectionMode) => void;
-  wearableDetectionEnabled: boolean;
-  setWearableDetectionEnabled: (enabled: boolean) => void;
-  audioDetectionEnabled: boolean;
-  setAudioDetectionEnabled: (enabled: boolean) => void;
   stayMinutes: number;
   setStayMinutes: (min: number) => void;
   stayNotificationMode: 'once' | 'every_block';
@@ -65,8 +61,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   const [language, setLanguageState] = useState<string>('en');
   const [smartNotificationsEnabled, setSmartNotificationsEnabledState] = useState<boolean>(false);
   const [detectionMode, setDetectionModeState] = useState<DetectionMode>('confirm');
-  const [wearableDetectionEnabled, setWearableDetectionEnabledState] = useState<boolean>(false);
-  const [audioDetectionEnabled, setAudioDetectionEnabledState] = useState<boolean>(false);
   const [stayMinutes, setStayMinutesState] = useState<number>(2);
   const [stayNotificationMode, setStayNotificationModeState] = useState<'once' | 'every_block'>('once');
   const [notificationTone, setNotificationToneState] = useState<NotificationTone>('gentle');
@@ -80,15 +74,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
 
   const loadSettings = async () => {
     try {
-      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedLegacyAutoCount, savedWearableEnabled, savedAudioEnabled, savedStayMinutes, savedStayNotifMode, savedDetectionMode, savedTone, savedWeekendMode, savedProgressAlerts] = await Promise.all([
+      const [savedReminders, savedNotifications, savedTime, savedLanguage, savedSmart, savedLegacyAutoCount, savedStayMinutes, savedStayNotifMode, savedDetectionMode, savedTone, savedWeekendMode, savedProgressAlerts] = await Promise.all([
         AsyncStorage.getItem('remindersPerDay'),
         AsyncStorage.getItem('notificationsEnabled'),
         AsyncStorage.getItem('notificationTime'),
         AsyncStorage.getItem('language'),
         AsyncStorage.getItem('smartNotificationsEnabled'),
         AsyncStorage.getItem('geofenceAutoCount'),
-        AsyncStorage.getItem('wearableDetectionEnabled'),
-        AsyncStorage.getItem('audioDetectionEnabled'),
         AsyncStorage.getItem('stayMinutes'),
         AsyncStorage.getItem('stayNotificationMode'),
         AsyncStorage.getItem(DETECTION_MODE_KEY),
@@ -115,12 +107,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
         setSmartNotificationsEnabledState(savedSmart === 'true');
       }
       setDetectionModeState(resolveDetectionMode(savedDetectionMode, savedLegacyAutoCount));
-      if (savedWearableEnabled != null) {
-        setWearableDetectionEnabledState(savedWearableEnabled === 'true');
-      }
-      if (savedAudioEnabled != null) {
-        setAudioDetectionEnabledState(savedAudioEnabled === 'true');
-      }
       if (savedStayMinutes && !Number.isNaN(Number(savedStayMinutes))) {
         setStayMinutesState(Math.max(1, parseInt(savedStayMinutes, 10)));
       }
@@ -227,24 +213,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     }
   };
 
-  const setWearableDetectionEnabled = async (enabled: boolean) => {
-    try {
-      setWearableDetectionEnabledState(enabled);
-      await AsyncStorage.setItem('wearableDetectionEnabled', String(enabled));
-    } catch (error) {
-      console.error('Error saving wearable detection setting:', error);
-    }
-  };
-
-  const setAudioDetectionEnabled = async (enabled: boolean) => {
-    try {
-      setAudioDetectionEnabledState(enabled);
-      await AsyncStorage.setItem('audioDetectionEnabled', String(enabled));
-    } catch (error) {
-      console.error('Error saving audio detection setting:', error);
-    }
-  };
-
   return (
     <SettingsContext.Provider value={{ 
       remindersPerDay, 
@@ -259,10 +227,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setSmartNotificationsEnabled,
       detectionMode,
       setDetectionMode,
-      wearableDetectionEnabled,
-      setWearableDetectionEnabled,
-      audioDetectionEnabled,
-      setAudioDetectionEnabled,
       stayMinutes,
       setStayMinutes,
       stayNotificationMode,
