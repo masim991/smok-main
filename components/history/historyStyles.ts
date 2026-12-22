@@ -4,7 +4,6 @@ import type { useTheme } from '@/contexts/ThemeContext';
 // Built on every render by the history screen, as before the move.
 export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
-    // Stats styles
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
     statCard: {
       flexBasis: '48%',
@@ -21,27 +20,6 @@ export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors'
     statLabel: { fontSize: 12, color: colors.textSecondary },
     container: {
       flex: 1,
-    },
-    content: {
-      flex: 1,
-    },
-    scrollContainer: {
-      paddingTop: 0,
-      paddingBottom: 0,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    statsContainer: {
-      marginBottom: 24,
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: 16,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
     },
     sectionContainer: {
       marginBottom: 20,
@@ -74,85 +52,6 @@ export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors'
       paddingTop: 0,
       paddingBottom: 20,
     },
-    // Goal Selector Styles
-    goalSelector: {
-      margin: 16,
-      marginBottom: 8,
-      borderRadius: 12,
-      borderWidth: 1,
-      padding: 16,
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 2,
-    },
-    goalSelectorContent: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    goalInfo: {
-      flex: 1,
-    },
-    goalName: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-      marginBottom: 2,
-    },
-    goalDescription: {
-      fontSize: 12,
-      color: colors.textSecondary,
-    },
-    goalList: {
-      marginHorizontal: 16,
-      marginBottom: 16,
-      borderRadius: 12,
-      borderWidth: 1,
-      overflow: 'hidden',
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-    },
-    goalItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      borderBottomWidth: 1,
-      backgroundColor: colors.surface,
-      borderBottomColor: colors.border,
-    },
-    goalIconContainer: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.primary + '20',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: 12,
-    },
-    goalTextContainer: {
-      flex: 1,
-    },
-    goalItemName: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-      marginBottom: 2,
-    },
-    goalItemDescription: {
-      fontSize: 13,
-      color: colors.textSecondary,
-      opacity: 0.8,
-    },
-    selectedIndicator: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-    },
-    // Stats Overview
     statsRow: {
       flexDirection: 'row',
       gap: 8,
@@ -163,83 +62,6 @@ export function createHistoryStyles(colors: ReturnType<typeof useTheme>['colors'
       padding: 12,
       backgroundColor: colors.background,
       borderRadius: 8,
-    },
-    tabContainer: {
-      flexDirection: 'row',
-      backgroundColor: colors.surface,
-      marginHorizontal: 16,
-      marginBottom: 16,
-      borderRadius: 12,
-      padding: 4,
-    },
-    tab: {
-      flex: 1,
-      paddingVertical: 10,
-      alignItems: 'center',
-      borderRadius: 8,
-    },
-    tabText: {
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    activeTab: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
-    },
-    tabSelector: {
-      flexDirection: 'row',
-      borderRadius: 12,
-      padding: 6,
-      marginBottom: 20,
-      gap: 8,
-    },
-    tabButton: {
-      flex: 1,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 2,
-      elevation: 2,
-    },
-    tabButtonText: {
-      fontSize: 14,
-      fontWeight: '600',
-    },
-    chartContainer: {
-      marginTop: 16,
-    },
-    chartHeader: {
-      marginBottom: 16,
-      alignItems: 'center',
-    },
-    chartTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      marginBottom: 4,
-      textAlign: 'center',
-    },
-    trendIndicator: {
-      fontSize: 13,
-      fontWeight: '600',
-      textAlign: 'center',
-    },
-    chartWrapper: {
-      backgroundColor: colors.background,
-      borderRadius: 12,
-      padding: 16,
-      alignItems: 'center',
-    },
-    analysisRow: {
-      flexDirection: 'row',
-      gap: 12,
     },
     card: {
       flex: 1,
