@@ -21,6 +21,7 @@ export function parseTags(notes?: string | null): EntryTag[] {
 
 export function describeNote(notes?: string | null) {
   const text = (notes ?? '').replace(/\[trg\][^]*$/, '').trim()
-  const source = /^\[#geo(fence)?\]/.test(text) ? 'location' as const : text.startsWith('[#audio]') ? 'audio' as const : null
+  const source = /^\[#geo(fence)?\]/.test(text) ? 'location' as const : text.startsWith('[#audio]') ? 'audio' as const
+    : text.startsWith('[#wearable]') ? 'wearable' as const : null
   return { tags: parseTags(notes), source, text: source ? '' : text }
 }

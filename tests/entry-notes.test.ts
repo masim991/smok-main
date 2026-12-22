@@ -27,6 +27,7 @@ describe('entry notes', () => {
     expect(describeNote('[#geo] zone=Park; dwell>=3m')).toEqual({ tags: [], source: 'location', text: '' })
     expect(describeNote('[#geofence] dwell').source).toBe('location')
     expect(describeNote('[#audio] lighter/smoke sound').source).toBe('audio')
+    expect(describeNote('[#wearable] motion+SpO2')).toEqual({ tags: [], source: 'wearable', text: '' })
     expect(describeNote('after dinner')).toEqual({ tags: [], source: null, text: 'after dinner' })
     expect(describeNote('memo [trg] e=stress')).toEqual({ tags: [{ kind: 'emotion', value: 'stress' }], source: null, text: 'memo' })
   })

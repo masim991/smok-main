@@ -78,7 +78,8 @@
     "selectedDay": "selected",
     "source": {
       "location": "Logged from location detection",
-      "audio": "Logged from sound detection"
+      "audio": "Logged from sound detection",
+      "wearable": "Logged by wearable detection"
     },
     "legend": {
       "light": "Light (1-3)",
@@ -366,7 +367,7 @@
     "geofence": {
       "title": "Geofence auto count",
       "enable": "Auto-count when dwelling in smoking zone",
-      "desc": "If you stay inside a saved smoking zone for the configured time, you'll receive a warning and one cigarette will be auto-counted.",
+      "desc": "You get an alert when you stay at a saved place longer than the time you set. Entries follow your choice under \"Detected stays\" below.",
       "dwellTitle": "Smoking zone dwell settings",
       "dwell": {
         "minutesLabel": "Dwell time (minutes)",
@@ -402,38 +403,38 @@
     }
   },
   "notifications": {
-    "reminderTitle": "🚭 Smoke-free reminder",
-    "encouragementTitle": "💪 Don't give up!",
-    "goalTitlePrefix": "🎯 Goal update: ",
+    "reminderTitle": "Today's goal",
+    "encouragementTitle": "Pause for a moment",
+    "goalTitlePrefix": "Goal: ",
   "goalCompleted": "You completed your goal: {{title}}.",
   "goalReached": "You reached your goal: {{title}}.",
-    "progressTitle": "📊 Weekly check-in",
+    "progressTitle": "Weekly check-in",
     "progressBody": "Take a look at this week's log.",
     "messagesFirm": [
-      "Stick to today's goal. No exceptions, not even one.",
-      "A craving passes in a few minutes. Hold on.",
-      "Stay under the limit you set. This choice shapes tomorrow.",
-      "Set the excuses aside. Today's job is not smoking.",
+      "Stick to today's limit. No exceptions.",
+      "Cravings ease in a few minutes. Hold on.",
+      "Stay under the limit you set.",
+      "Set the excuses aside. Follow the plan for today.",
       "Check your log and finish the day as planned."
     ],
     "messagesTough": [
-      "Smoke now and today's effort falls apart. Hold off.",
-      "Turn down this one. You already made the plan.",
-      "\"Just one\" is how it starts again. Don't touch it.",
+      "Don't smoke now. Check today's limit first.",
+      "Skip this one. You've already made your plan.",
+      "There is no \"just one\". Don't touch it.",
       "You set this goal. Don't break it yourself.",
-      "Don't let the craving win. This moment matters most."
+      "Don't let the craving win. Hold on for a few minutes."
     ],
     "messages": [
-      "Remember your goal. Today's plan is all you need to keep.",
-      "You are stronger than your cravings. Keep going. 💪",
-      "Try a glass of water. The craving will pass.",
-      "Take a few slow breaths. There's no rush.",
+      "Today's plan is all you need to keep.",
+      "Try moving somewhere else for a moment.",
+      "Try a glass of water.",
+      "Take a few slow breaths.",
       "Cravings are temporary. Give it a few minutes.",
-      "You've come so far already. Don't give up now. 🌟",
+      "Put the next one off for 10 minutes.",
       "Take it one hour at a time.",
-      "Your future self will be grateful for the effort you're making today. 🙏",
-      "Quitting smoking isn't just giving something up. It's choosing a better life. ❤️",
-      "Cravings will pass, but your progress will last. 📈"
+      "Check how many you've had today.",
+      "Keep your hands busy with gum or a water bottle.",
+      "If you smoked, log it. It shows when you tend to smoke."
     ]
   },
   "triggers": {

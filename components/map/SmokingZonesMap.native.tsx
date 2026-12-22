@@ -138,7 +138,9 @@ export default function SmokingZonesMap() {
     for (const z of zones) {
       const d = distanceMeters(current, { latitude: z.latitude, longitude: z.longitude });
       if (d <= ENTER_RADIUS_M) {
-        if (!notifiedZoneIdsRef.current.has(z.id)) {
+        // Zones can overlap (39 m apart at one station), so one visit alerts and counts once, not once per zone.
+        const others = zones.filter(o => o.id !== z.id);
+        if (!notifiedZoneIdsRef.current.has(z.id) && !others.some(o => notifiedZoneIdsRef.current.has(o.id))) {
           notifiedZoneIdsRef.current.add(z.id);
           notificationService.scheduleEncouragementNotification('', 0);
         }
@@ -148,7 +150,7 @@ export default function SmokingZonesMap() {
           dwellMapRef.current.set(z.id, { entryTime: now, notified3min: false, counted: false });
         } else {
           const elapsed = now - rec.entryTime;
-          if (!rec.notified3min && elapsed >= 3 * 60 * 1000) {
+          if (!rec.notified3min && elapsed >= 3 * 60 * 1000 && !others.some(o => dwellMapRef.current.get(o.id)?.notified3min)) {
             notificationService.scheduleEncouragementNotification(t('place.dwellCheck'), 0);
             dwellMapRef.current.set(z.id, { ...rec, notified3min: true });
             if (detectionMode !== 'off' && !rec.counted) {
@@ -317,11 +319,10 @@ export default function SmokingZonesMap() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.title, { color: colors.text }]}>{t('map.title')}</Text>
+      {(mapError || autoRecordError) && <View style={[styles.header, { backgroundColor: colors.surface }]}>
         {mapError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{mapError}</Text>}
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
-      </View>
+      </View>}
       <View style={{ flex: 1 }}>
         {region && (
           <MapView
@@ -364,15 +365,15 @@ export default function SmokingZonesMap() {
             ))}
           </MapView>
         )}
-      </View>
-      {selectingOnMap && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 24, height: 24 }}>
-            <View style={{ position: 'absolute', left: 11, top: 0, bottom: 0, width: 2, backgroundColor: colors.primary, borderRadius: 1 }} />
-            <View style={{ position: 'absolute', top: 11, left: 0, right: 0, height: 2, backgroundColor: colors.primary, borderRadius: 1 }} />
+        {selectingOnMap && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 24, height: 24 }}>
+              <View style={{ position: 'absolute', left: 11, top: 0, bottom: 0, width: 2, backgroundColor: colors.primary, borderRadius: 1 }} />
+              <View style={{ position: 'absolute', top: 11, left: 0, right: 0, height: 2, backgroundColor: colors.primary, borderRadius: 1 }} />
+            </View>
           </View>
-        </View>
-      )}
+        )}
+      </View>
 
       <View style={[styles.fabRow, { backgroundColor: 'transparent' }]}>
         <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>

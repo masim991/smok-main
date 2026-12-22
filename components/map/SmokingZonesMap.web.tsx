@@ -65,7 +65,6 @@ export default function SmokingZonesMapWeb() {
     : zones === null ? t('map.loading') : zones.length === 0 ? t('map.noZones') : null
 
   return <View style={[styles.container, { backgroundColor: colors.background }]}>
-    <Text style={[styles.title, { color: colors.text }]}>{t('map.title')}</Text>
     <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{t('map.webReadOnly')}</Text>
     <View style={[styles.mapBox, { borderColor: colors.border }]}>
       <MapContainer ref={mapRef} center={[37.5665, 126.978]} zoom={15} style={{ flex: 1 }}>
@@ -93,7 +92,6 @@ export default function SmokingZonesMapWeb() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 8 },
   mapBox: { flex: 1, borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   button: { marginTop: 12, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontWeight: '700' },

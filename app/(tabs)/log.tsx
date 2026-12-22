@@ -116,7 +116,7 @@ export default function LogTab() {
     return entriesOnDay(entries, new Date(`${selectedDate}T12:00:00`));
   }, [entries, selectedDate]);
 
-  const entryTime = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const entryTime = (date: string) => new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
   const noteLines = (notes?: string) => {
     const { tags, source, text } = describeNote(notes);
     return [
@@ -128,7 +128,7 @@ export default function LogTab() {
   const handleRemoveEntry = async (id: string) => {
     try {
       await removeEntry(id);
-    } catch (error) {
+    } catch {
       notify(t('common.error'), t('log.removeError'));
     }
   };
@@ -241,7 +241,7 @@ export default function LogTab() {
 
         <View style={styles.entriesContainer}>
           <Text style={[{ color: colors.text, marginBottom: 16, fontSize: 18, fontWeight: '600' }]}>
-            {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(undefined, { 
+            {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(i18n.language, { 
               weekday: 'long', 
               year: 'numeric', 
               month: 'long', 

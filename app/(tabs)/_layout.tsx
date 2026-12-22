@@ -38,10 +38,10 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          // On the web the item padding is outside the link, so drop it there and add 2 to make each link 44 high.
-          height: (Platform.OS === 'web' ? 62 : 60) + insets.bottom,
+          // Icon (28) and label (16) need 44 inside the item; less than that hides the label.
+          height: 64 + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingTop: 8,
+          paddingTop: 4,
           elevation: 10,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: -2 },
@@ -49,10 +49,8 @@ export default function TabLayout() {
           shadowRadius: 4,
         },
         tabBarItemStyle: {
-          marginVertical: 4,
-          marginHorizontal: 0,
+          // On the web this padding is outside the link and would shrink the tap area.
           paddingVertical: Platform.OS === 'web' ? 0 : 4,
-          borderRadius: 0,
         },
         tabBarActiveBackgroundColor:
           theme === 'dark'
@@ -64,7 +62,6 @@ export default function TabLayout() {
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '600',
-          marginTop: 4,
         },
       }}
     >
