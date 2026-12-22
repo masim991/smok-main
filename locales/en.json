@@ -449,6 +449,16 @@
     "topPlaces": "Top places",
     "none": "No trigger data yet. Try adding triggers when logging."
   },
+  "stayAlert": {
+    "serviceTitle": "Stay detection is on",
+    "serviceBody": "Measuring how long you stay in the area you set.",
+    "onceTitle": "You've been near a smoking area for a while",
+    "onceBody": "You've stayed in the same place longer than the time you set. How about moving somewhere else for a bit?",
+    "blockTitle": "Still near a smoking area",
+    "blockBody": "Stay period {{block}} ({{minutes}} minutes each). How about moving somewhere else for a bit?",
+    "permissionTitle": "Permission needed",
+    "permissionBody": "Allow location and notifications in the app settings to use this feature."
+  },
   "place": {
     "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",

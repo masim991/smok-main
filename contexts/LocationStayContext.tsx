@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
+import i18n from '@/i18n';
 import { isInsideRadius, LatLng } from '@/utils/location';
 import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
 
@@ -124,14 +125,15 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
           runtime.eventRecordedForStay = true;
         }
 
-        // Notifications
+        // Notifications. The app may be closed, so SettingsProvider has not applied the saved language to i18n.
+        const t = i18n.getFixedT((await AsyncStorage.getItem('language')) ?? i18n.language);
         if (notificationMode === 'once') {
           if (!runtime.hasNotifiedForCurrentStay) {
             try {
               await Notifications.scheduleNotificationAsync({
                 content: {
-                  title: '흡연 구역에 오래 머무르고 있어요',
-                  body: '설정한 시간 이상 같은 위치에 머무르고 있습니다. 흡연을 줄이는 데 도움이 되도록 잠시 자리를 옮겨보는 건 어떨까요?',
+                  title: t('stayAlert.onceTitle'),
+                  body: t('stayAlert.onceBody'),
                   sound: true,
                 },
                 trigger: null,
@@ -148,8 +150,8 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
             try {
               await Notifications.scheduleNotificationAsync({
                 content: {
-                  title: '흡연 구역 체류 중 알림',
-                  body: `${stayMinutes}분 단위 ${blocks}번째 체류 구간입니다. 잠시 자리를 옮겨보는 건 어떨까요?`,
+                  title: t('stayAlert.blockTitle'),
+                  body: t('stayAlert.blockBody', { minutes: stayMinutes, block: blocks }),
                   sound: false,
                 },
                 trigger: null,
@@ -274,8 +276,8 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       pausesUpdatesAutomatically: true,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: '흡연 구역 체류 감지 중',
-        notificationBody: '설정된 영역 체류 시간을 측정하고 있어요.',
+        notificationTitle: i18n.t('stayAlert.serviceTitle'),
+        notificationBody: i18n.t('stayAlert.serviceBody'),
       },
       activityType: Location.ActivityType.Other,
       deferredUpdatesInterval: 60_000,
@@ -293,7 +295,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     if (on) {
       const ok = await requestAllPermissions();
       if (!ok) {
-        Alert.alert('권한 필요', '앱 설정에서 위치/알림 권한을 허용해야 기능을 사용할 수 있습니다.');
+        Alert.alert(i18n.t('stayAlert.permissionTitle'), i18n.t('stayAlert.permissionBody'));
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return false;

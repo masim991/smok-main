@@ -449,6 +449,16 @@
       "흡연 욕구는 사라지지만, 당신의 진전은 계속됩니다. 📈"
     ]
   },
+  "stayAlert": {
+    "serviceTitle": "흡연 구역 체류 감지 중",
+    "serviceBody": "설정된 영역 체류 시간을 측정하고 있어요.",
+    "onceTitle": "흡연 구역에 오래 머무르고 있어요",
+    "onceBody": "설정한 시간 이상 같은 위치에 머무르고 있습니다. 흡연을 줄이는 데 도움이 되도록 잠시 자리를 옮겨보는 건 어떨까요?",
+    "blockTitle": "흡연 구역 체류 중 알림",
+    "blockBody": "{{minutes}}분 단위 {{block}}번째 체류 구간입니다. 잠시 자리를 옮겨보는 건 어떨까요?",
+    "permissionTitle": "권한 필요",
+    "permissionBody": "앱 설정에서 위치/알림 권한을 허용해야 기능을 사용할 수 있습니다."
+  },
   "place": {
     "dwellCheck": "흡연 중이신가요?",
     "segmentZones": "흡연구역",
