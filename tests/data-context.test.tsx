@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
   writeError: null as null | string,
   readError: null as null | string,
   writes: [] as { table: string; id: string; kind: string }[],
+  // The account keeps what was written, as the real one does. Reads never select user_id.
+  change(table: string, apply: (rows: any[]) => any[]) {
+    if (this.writeError) return;
+    if (table === 'entries') this.remoteEntries = apply(this.remoteEntries);
+    else this.remoteGoals = apply(this.remoteGoals);
+  },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -27,14 +33,16 @@ vi.mock('@/lib/supabase', () => ({
       select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ data: table === 'entries' ? mocks.remoteEntries : mocks.remoteGoals, error: mocks.readError ? { message: mocks.readError } : null }) }) }) }),
       upsert: async (value: { id: string }) => {
         mocks.writes.push({ table, id: value.id, kind: 'upsert' });
+        mocks.change(table, rows => [...rows.filter(row => row.id !== value.id), { ...value, user_id: undefined }]);
         return { error: mocks.writeError ? { message: mocks.writeError } : null };
       },
-      update: () => {
+      update: (value: object) => {
         const where: Record<string, unknown> = {};
         const query = {
           eq: (column: string, wanted: unknown) => { where[column] = wanted; return query; },
           then: (done: (result: { error: null | { message: string } }) => void) => {
             mocks.writes.push({ table, id: String(where.id), kind: 'update' });
+            mocks.change(table, rows => rows.map(row => (Object.entries(where).every(([k, v]) => row[k] === v) ? { ...row, ...value } : row)));
             done({ error: mocks.writeError ? { message: mocks.writeError } : null });
           },
         };
@@ -42,6 +50,7 @@ vi.mock('@/lib/supabase', () => ({
       },
       delete: () => ({ eq: () => ({ eq: async (_field: string, id: string) => {
         mocks.writes.push({ table, id, kind: 'delete' });
+        mocks.change(table, rows => rows.filter(row => row.id !== id));
         return { error: mocks.writeError ? { message: mocks.writeError } : null };
       } }) }),
     }),

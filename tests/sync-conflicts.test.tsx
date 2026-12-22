@@ -193,12 +193,55 @@ describe('sync conflicts', () => {
     expect(model.conflicts.map(c => c.id)).toEqual(['g']);
   });
 
-  it('does not ask when both devices completed the same goal by themselves', async () => {
+  it('asks instead of bringing back a goal deleted elsewhere while it was edited offline', async () => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.updateGoal('g', { target: 20 }); });
+    mocks.writeError = null;
+    mocks.goals = [];
+    mocks.writes = [];
+    await unload();
+    await load();
+    expect(mocks.writes).toEqual([]);
+    expect(model.conflicts).toMatchObject([{ id: 'g', local: { target: 20 }, server: null }]);
+    await act(async () => { await model.resolveConflicts(model.conflicts, 'device'); });
+    expect(mocks.writes).toMatchObject([{ id: 'g', kind: 'upsert' }]);
+  });
+
+  it.each([['deleted', []], ['changed', [15]]])('asks before an online edit of a goal another device has just %s', async (_, targets) => {
+    const ended: Goal = { ...goal, status: 'completed' };
+    mocks.goals = [goalToRemote(ended, A.id)];
+    await start({ goals: [ended] });
+    mocks.goals = targets.map(target => goalToRemote({ ...ended, target }, A.id));
+    await act(async () => { await model.updateGoal('g', { target: 20 }); });
+    expect(mocks.writes).toEqual([]);
+    expect(model.conflicts.map(c => c.id)).toEqual(['g']);
+  });
+
+  it('uploads a new goal that was made and edited offline without asking', async () => {
+    await start({});
+    mocks.writeError = 'offline';
+    await act(async () => { await model.addGoal({ type: 'streak', target: 30, startDate: goal.startDate, status: 'active', currentValue: 0, title: 'N', description: '', difficulty: 'easy', icon: 'x' } as any); });
+    const id = model.goals[0].id;
+    await act(async () => { await model.updateGoal(id, { target: 20 }); });
+    mocks.writeError = null;
+    mocks.writes = [];
+    await act(async () => { await model.retrySync(); });
+    expect(mocks.writes).toMatchObject([{ id, kind: 'upsert' }]);
+    expect(model.conflicts).toEqual([]);
+  });
+
+  it('takes over the completion the account already has, and does not ask', async () => {
     mocks.goals = [goalToRemote({ ...nearlyDone, status: 'completed', currentValue: 2, completedAt: '2026-12-01T00:00:00.000Z' }, A.id)];
     await start({ goals: [nearlyDone] });
     await act(async () => { await model.retrySync(); });
     expect(model.conflicts).toEqual([]);
     expect(mocks.goals).toMatchObject([{ completed_at: '2026-12-01T00:00:00.000Z' }]);
+    expect(model.goals).toMatchObject([{ currentValue: 2, status: 'completed' }]);
+    expect(Date.parse(model.goals[0].completedAt!)).toBe(Date.parse('2026-12-01T00:00:00.000Z'));
+    expect(saved().pending).toEqual([]);
   });
 
   it('reads the device again on retry after a failed load', async () => {

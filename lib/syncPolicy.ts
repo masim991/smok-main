@@ -23,7 +23,8 @@ export function queueMutation<T extends { id: string }>(pending: PendingMutation
   const earlier = pending.find(item => item.table === mutation.table && item.id === mutation.id)
   // An unsent edit (or a new goal) still has to be sent in full.
   const next = earlier
-    ? { ...mutation, base: earlier.base, derived: mutation.derived && earlier.derived }
+    // Putting a deleted record back is a new upload, whatever the account holds now.
+    ? { ...mutation, base: earlier.kind === 'delete' ? undefined : earlier.base, derived: mutation.derived && earlier.derived }
     : mutation
   return [...pending.filter(item => item !== earlier), next]
 }
@@ -67,7 +68,8 @@ export function reconcileRemote<T extends { id: string }>(
     const server = remoteById.get(item.id)
     if (!server) {
       records.push(item)
-      if (!operation || operation.derived || unsettled.has(`${table}:${item.id}`)) conflicts.push(item.id) // A remote deletion cannot be distinguished from an unsynced legacy record.
+      // With a `base` the record was on the account before this edit, so it was deleted there. Without any queued write it may also be an unsynced legacy record.
+      if (!operation || operation.derived || operation.base || unsettled.has(`${table}:${item.id}`)) conflicts.push(item.id)
       continue
     }
     records.push(item)

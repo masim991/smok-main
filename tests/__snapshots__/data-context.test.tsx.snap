@@ -3,11 +3,7 @@
 exports[`goal and import behaviour (characterization) > keeps the same stored state and remote writes across a full scenario 1`] = `
 {
   "stored": {
-    "conflicts": [
-      "entries:1791946800000-1fu8n1fu",
-      "goals:1791946800000-0px4bipx",
-      "goals:1791946800000-12voha2v",
-    ],
+    "conflicts": [],
     "entries": [
       {
         "count": 1,

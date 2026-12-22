@@ -50,7 +50,7 @@ export function useAccountStore(storage?: IStorage) {
   const localQueue = useRef(Promise.resolve())
   const flushInFlight = useRef<Promise<void> | null>(null)
   const blockedMutations = useRef(new Set<string>())
-  // Goal edits left from a failed upload or an earlier run. Another device may have edited the goal since,
+  // Edits of goals the account already has. Another device may have edited or deleted the goal since,
   // so they are sent only after a sync has compared them with the account.
   const uncheckedEdits = useRef(new Set<string>())
   // When each record last reached the account, as a running number. Tells a sync which rows it read too early.
@@ -150,10 +150,15 @@ export function useAccountStore(storage?: IStorage) {
         const remoteEntries = allEntries.filter(item => !readTooEarly('entries', item.id))
         const serverGoals = remoteGoals.map(remoteToGoal).filter(item => !readTooEarly('goals', item.id))
         const mergedEntries = reconcileRemote(local.entries, remoteEntries, local.pending as PendingMutation<SmokeEntry>[], 'entries', undefined, unsettled)
-        const mergedGoals = reconcileRemote(local.goals, serverGoals, local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers, unsettled)
+        const goalsById = new Map(serverGoals.map(item => [item.id, item]))
+        // Completed by itself on two devices: the account's day and count win, so every device shows the same.
+        const localGoals = local.goals.map(item => {
+          const server = goalsById.get(item.id)
+          return server && item.status === 'completed' && server.status === 'completed' && onlyProgressDiffers(item, server) ? server : item
+        })
+        const mergedGoals = reconcileRemote(localGoals, serverGoals, local.pending as PendingMutation<Goal>[], 'goals', onlyProgressDiffers, unsettled)
         const acknowledged = new Set([...mergedEntries.acknowledged.map(id => `entries:${id}`), ...mergedGoals.acknowledged.map(id => `goals:${id}`)])
         const entriesById = new Map(remoteEntries.map(item => [item.id, item]))
-        const goalsById = new Map(serverGoals.map(item => [item.id, item]))
         const found: StoredConflict[] = [
           ...mergedEntries.conflicts.map(id => ({ table: 'entries' as const, id, server: entriesById.get(id) ?? null })),
           ...mergedGoals.conflicts.map(id => ({ table: 'goals' as const, id, server: goalsById.get(id) ?? null })),
@@ -235,6 +240,10 @@ export function useAccountStore(storage?: IStorage) {
         nextPending = queueMutation(nextPending, { ...mutation, base: before })
       }
       await persist({ ...current, entries: entriesAfter, goals: goalsAfter, pending: nextPending })
+      for (const { table, id } of operations) {
+        const queued = nextPending.find(item => item.table === table && item.id === id)
+        if (queued?.base && isGoalEdit(queued)) uncheckedEdits.current.add(conflictKey(queued))
+      }
       return operations.length > 0
     }).catch(error => {
       setSyncError(i18n.t('sync.saveFailed', { message: errorMessage(error) }))
