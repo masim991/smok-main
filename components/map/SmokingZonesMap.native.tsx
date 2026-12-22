@@ -19,7 +19,7 @@ const PIN_ANCHOR = { x: 0.5, y: 1 };
 const PIN_OFFSET = { x: 0, y: -22 }; // iOS ignores anchor and centres the image
 
 export default function SmokingZonesMap() {
-  const { colors } = useTheme();
+  const { colors, theme } = useTheme();
   const { t } = useTranslation();
   const { detectionMode } = useSettings();
   const { report } = useDetection();
@@ -293,6 +293,7 @@ export default function SmokingZonesMap() {
       <View style={{ flex: 1 }}>
         {region && (
           <MapView
+            userInterfaceStyle={theme}
             ref={mapRef}
             style={{ flex: 1 }}
             initialRegion={region}

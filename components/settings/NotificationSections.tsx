@@ -136,11 +136,11 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
           {Platform.OS === 'web' ? <Banner tone="info" message={t('settings.local.webOnly')} /> : null}
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={styles.settingText}>
+              <Pressable accessible={false} focusable={false} style={styles.settingText} onPress={() => { void toggleNotifications(!notificationsEnabled); }}>
                 <Text style={styles.settingDescription}>
                   {notificationsEnabled ? t('settings.enableLocalDescOn') : t('settings.enableLocalDescOff')}
                 </Text>
-              </View>
+              </Pressable>
               <Switch
                 value={notificationsEnabled}
                 accessibilityLabel={t('settings.enableLocal')}
@@ -193,10 +193,10 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 </View>
 
                 <View style={styles.settingRow}>
-                  <View style={styles.settingText}>
+                  <Pressable accessible={false} focusable={false} style={styles.settingText} onPress={() => { void update(setProgressAlertsEnabled, 'progressAlerts', !progressAlertsEnabled); }}>
                     <Text style={styles.settingLabel}>{t('settings.progress.title')}</Text>
                     <Text style={styles.settingDescription}>{t('settings.progress.body')}</Text>
-                  </View>
+                  </Pressable>
                   <Switch
                     value={progressAlertsEnabled}
                     onValueChange={v => { void update(setProgressAlertsEnabled, 'progressAlerts', v); }}

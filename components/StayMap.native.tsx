@@ -1,14 +1,17 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react'
 import MapView, { Marker, Circle, type MapPressEvent } from 'react-native-maps'
+import { useTheme } from '@/contexts/ThemeContext'
 import type { StayMapHandle, StayMapProps } from './StayMap.types'
 
 const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, ref) {
+  const { theme } = useTheme()
   const mapRef = useRef<MapView | null>(null)
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => mapRef.current?.animateToRegion(region, duration),
   }), [])
   return (
     <MapView
+      userInterfaceStyle={theme}
       style={{ flex: 1 }}
       ref={mapRef}
       initialRegion={{

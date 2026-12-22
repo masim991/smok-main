@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Segmented } from '@/components/ui/Segmented';
+import { TextField } from '@/components/ui/TextField';
 import { notify } from '@/components/ui/dialogs';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,7 +24,6 @@ export default function Signup() {
     title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: 8, textAlign: 'center' },
     subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24, textAlign: 'center' },
     langRow: { marginBottom: 24 },
-    input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, minHeight: 44, color: colors.text, marginBottom: 12 },
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
     buttonText: { color: colors.onPrimary, fontWeight: '700' },
     link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
@@ -61,32 +61,23 @@ export default function Signup() {
       <Text accessibilityRole="header" aria-level={1} style={styles.title}>{t('auth.signupTitle')}</Text>
       <Text style={styles.subtitle}>{t('auth.signupSubtitle')}</Text>
 
-      <TextInput
-        style={styles.input}
-        accessibilityLabel={t('auth.nicknamePlaceholder')}
+      <TextField
+        label={t('auth.nicknamePlaceholder')}
         autoComplete="nickname"
-        placeholder={t('auth.nicknamePlaceholder')}
-        placeholderTextColor={colors.textSecondary}
         value={nickname}
         onChangeText={setNickname}
       />
-      <TextInput
-        style={styles.input}
-        accessibilityLabel={t('auth.email')}
+      <TextField
+        label={t('auth.email')}
         autoComplete="email"
-        placeholder={t('auth.email')}
-        placeholderTextColor={colors.textSecondary}
         keyboardType="email-address"
         autoCapitalize="none"
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
-        style={styles.input}
-        accessibilityLabel={t('auth.password')}
+      <TextField
+        label={t('auth.password')}
         autoComplete="new-password"
-        placeholder={t('auth.password')}
-        placeholderTextColor={colors.textSecondary}
         secureTextEntry
         value={password}
         onChangeText={setPassword}

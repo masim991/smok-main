@@ -11,7 +11,7 @@ import type { SmokingZone } from '@/lib/supabase'
 import { fetchZonesInBounds } from '@/lib/zoneQueries'
 import { zoneLines } from '@/lib/zoneText'
 import { ZONE_MARKER, ZONE_MARKER_SVG } from './zoneMarker'
-import { OSM_ATTRIBUTION, OSM_TILE_URL } from './leafletConfig'
+import { DARK_TILE_CSS, OSM_ATTRIBUTION, OSM_TILE_URL } from './leafletConfig'
 
 const zoneIcon = divIcon({
   html: ZONE_MARKER_SVG,
@@ -29,7 +29,7 @@ function ZoneLoader({ onBounds }: { onBounds: (map: LeafletMap) => void }) {
 }
 
 export default function SmokingZonesMapWeb() {
-  const { colors } = useTheme()
+  const { colors, theme } = useTheme()
   const { t } = useTranslation()
   const { user } = useAuth()
   const mapRef = useRef<LeafletMap | null>(null)
@@ -77,6 +77,7 @@ export default function SmokingZonesMapWeb() {
   return <View style={[styles.container, { backgroundColor: colors.background }]}>
     <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{t('map.webReadOnly')}</Text>
     <View style={[styles.mapBox, { borderColor: colors.border }]}>
+      {theme === 'dark' && <style>{DARK_TILE_CSS}</style>}
       <MapContainer ref={mapRef} center={[37.5665, 126.978]} zoom={15} style={{ flex: 1 }}>
         <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
         {user && <ZoneLoader onBounds={loadZones} />}

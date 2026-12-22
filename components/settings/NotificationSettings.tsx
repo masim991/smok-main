@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Switch } from 'react-native';
+import { View, Text, Pressable, Switch } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -50,11 +50,11 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
         >
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
-              <View style={styles.settingText}>
+              <Pressable accessible={false} focusable={false} style={styles.settingText} onPress={() => { void toggleSmartNotifications(!smartNotificationsEnabled); }}>
                 <Text style={styles.settingDescription}>
                   {t('settings.smart.desc')}
                 </Text>
-              </View>
+              </Pressable>
               <Switch
                 accessibilityLabel={t('settings.smart.title')}
                 value={smartNotificationsEnabled}

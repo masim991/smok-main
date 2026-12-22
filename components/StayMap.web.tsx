@@ -3,8 +3,9 @@ import React, { forwardRef, useImperativeHandle, useRef } from 'react'
 import { View, Text } from 'react-native'
 import { MapContainer, TileLayer, Circle, CircleMarker, useMapEvents } from 'react-leaflet'
 import type { Map as LeafletMap } from 'leaflet'
+import { useTheme } from '@/contexts/ThemeContext'
 import type { StayMapHandle, StayMapProps } from './StayMap.types'
-import { OSM_ATTRIBUTION, OSM_TILE_URL, zoomForDelta } from './map/leafletConfig'
+import { DARK_TILE_CSS, OSM_ATTRIBUTION, OSM_TILE_URL, zoomForDelta } from './map/leafletConfig'
 
 function ClickToSelect({ onSelect }: { onSelect: StayMapProps['onSelect'] }) {
   useMapEvents({ click: (e) => onSelect(e.latlng.lat, e.latlng.lng) })
@@ -12,6 +13,7 @@ function ClickToSelect({ onSelect }: { onSelect: StayMapProps['onSelect'] }) {
 }
 
 const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, ref) {
+  const { theme } = useTheme()
   const mapRef = useRef<LeafletMap | null>(null)
   useImperativeHandle(ref, () => ({
     animateToRegion: (r, duration) =>
@@ -20,6 +22,7 @@ const StayMap = forwardRef<StayMapHandle, StayMapProps>(function StayMap(props, 
   const hasTarget = props.latitude != null && props.longitude != null
   return (
     <View style={{ flex: 1 }}>
+      {theme === 'dark' && <style>{DARK_TILE_CSS}</style>}
       <MapContainer
         ref={mapRef}
         center={[props.latitude ?? 37.5665, props.longitude ?? 126.978]}
