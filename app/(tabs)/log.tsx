@@ -7,6 +7,7 @@ import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
 
 export default function LogTab() {
@@ -150,24 +151,6 @@ export default function LogTab() {
       flex: 1,
       backgroundColor: colors.background,
     },
-    header: {
-      paddingTop: 60,
-      paddingHorizontal: 24,
-      paddingBottom: 24,
-      backgroundColor: colors.surface,
-    },
-    title: {
-      fontSize: 28,
-      fontWeight: '700',
-      color: colors.text,
-      marginBottom: 8,
-    },
-    subtitle: {
-      fontSize: 16,
-      color: colors.textSecondary,
-      lineHeight: 22,
-      fontWeight: '500',
-    },
     content: {
       flex: 1,
     },
@@ -259,10 +242,7 @@ export default function LogTab() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t('log.title')}</Text>
-        <Text style={styles.subtitle}>{getMotivationalMessage()}</Text>
-      </View>
+      <ScreenHeader title={t('log.title')} subtitle={getMotivationalMessage()} />
       
       <ScrollView 
         style={{ flex: 1 }}

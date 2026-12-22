@@ -13,6 +13,7 @@ import { useData } from "@/components/contexts/DataContext"
 import { dailyCounts, localDayKey, weekSummary } from '@/lib/recordMetrics'
 import { historyReports, historyStats, monthBuckets } from '@/lib/historyMetrics'
 import { BarChart, type BarData } from '@/components/history/BarChart'
+import { ScreenHeader } from '@/components/ui/ScreenHeader'
 import { createHistoryStyles } from '@/components/history/historyStyles'
 import {
   ChevronDown,
@@ -65,14 +66,7 @@ export default function HistoryTab() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {t('history.title')}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t('history.subtitle')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('history.title')} subtitle={t('history.subtitle')} />
 
       <ScrollView
         style={{ flex: 1 }}

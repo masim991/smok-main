@@ -11,6 +11,7 @@ import type { Goal } from '@/components/contexts/DataContext';
 import { AVAILABLE_GOAL_TEMPLATES } from '@/lib/goalTemplates';
 import { entriesOnDay } from '@/lib/recordMetrics';
 import { useTranslation } from 'react-i18next';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { styles } from '@/components/goals/goalStyles';
 import { GoalCard } from '@/components/goals/GoalCard';
 import { GoalSelection } from '@/components/goals/GoalSelection';
@@ -121,23 +122,10 @@ function GoalsTab() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[
-        styles.header,
-        {
-          backgroundColor: colors.surface,
-          borderBottomWidth: 0,
-          borderBottomColor: 'transparent',
-        }
-      ]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {t('goals.title')}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {getMotivationalMessage()}
-            </Text>
-          </View>
+      <ScreenHeader
+        title={t('goals.title')}
+        subtitle={getMotivationalMessage()}
+        right={
           <TouchableOpacity
             style={[
               styles.addHeaderButton,
@@ -151,9 +139,8 @@ function GoalsTab() {
           >
             <Plus size={20} color={colors.onPrimary} />
           </TouchableOpacity>
-        </View>
-
-      </View>
+        }
+      />
 
       {/* Enhanced Goal Selection */}
       {showGoalSelection && (

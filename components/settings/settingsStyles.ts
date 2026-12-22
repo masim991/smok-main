@@ -5,26 +5,11 @@ import type { useTheme } from '@/contexts/ThemeContext';
 export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
     container: { flex: 1 },
-    header: {
-      paddingTop: 60,
-      paddingHorizontal: 24,
-      paddingBottom: 24,
-    },
     warningCard: {
       marginTop: 16,
       padding: 12,
       borderRadius: 8,
       borderWidth: 1,
-    },
-    title: {
-      fontSize: 28,
-      fontWeight: '700',
-      marginBottom: 8,
-    },
-    subtitle: {
-      fontSize: 16,
-      lineHeight: 22,
-      fontWeight: '500',
     },
     content: {
       flex: 1,

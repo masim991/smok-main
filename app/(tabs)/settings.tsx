@@ -4,6 +4,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Palette, Moon, Sun, Check, Languages, Map as MapIcon } from 'lucide-react-native';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SettingsSection, SettingsGroupHeader, BackgroundToggle } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
 import { DetectionSettings } from '@/components/settings/DetectionSettings';
@@ -78,14 +79,7 @@ export default function SettingsTab() {
   const styles = createSettingsStyles(colors);
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {t('settings.title')}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t('settings.subtitle')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
       <ScrollView
         style={{ flex: 1 }}
