@@ -89,11 +89,11 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
               <Text style={[label, styles.countLabel]}>{t('log.hour')}</Text>
               <Stepper
                 label={t('log.hour')}
-                value={at.getHours() - noon}
+                value={at.getHours()}
                 min={0}
-                max={Math.min(11, lastHour - noon)}
-                valueText={String(at.getHours() % 12 || 12)}
-                onChange={hour => setPicked({ hour: hour + noon, minute: at.getMinutes() })}
+                max={lastHour} // runs on past noon, so 11 in the morning to 12:20 is a few taps
+                valueText={`${t(noon ? 'log.pm' : 'log.am')} ${at.getHours() % 12 || 12}`}
+                onChange={hour => setPicked({ hour, minute: at.getMinutes() })}
               />
             </View>
             <View style={styles.countRow}>

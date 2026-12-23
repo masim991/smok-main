@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Target } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -26,6 +26,13 @@ export default function GoalsTab() {
     setChoosing(true);
     router.setParams({ choose: undefined } as any);
   }, [choose]);
+
+  // The picker is not a route of its own, so Android's back button would otherwise leave the tab.
+  useFocusEffect(useCallback(() => {
+    if (!choosing) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { setChoosing(false); return true; });
+    return () => back.remove();
+  }, [choosing]));
 
   const shown = goals.filter(goal => goal.status === tab);
   const hasEnded = goals.some(goal => goal.status === 'completed');

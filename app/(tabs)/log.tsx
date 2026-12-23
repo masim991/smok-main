@@ -200,11 +200,11 @@ export default function LogTab() {
             day: 'numeric',
           })}
         >
-          {deleted ? (
+          {deleted.length > 0 ? (
             <Banner
               tone="info"
-              message={t('log.deleted', { count: deleted.count, when: new Date(deleted.date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
-              actions={[{ label: t('home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
+              message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: new Date(deleted[0].date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
+              actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
             />
           ) : null}
           {selectedDateEntries.length === 0 ? (

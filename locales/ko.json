@@ -176,7 +176,9 @@
     "deleteEntry_other": "{{count}}개비 기록 삭제",
     "am": "오전",
     "pm": "오후",
-    "ampm": "오전 또는 오후"
+    "ampm": "오전 또는 오후",
+    "deletedMany": "기록 {{n}}개를 지웠어요",
+    "undoAll": "모두 되돌리기"
   },
   "map": {
     "autoRecordFailed": "자동 기록에 실패했어요. 직접 기록해 주세요",
@@ -212,7 +214,11 @@
     "verifiedOn": "정보 기준일 {{date}}",
     "newZone": "새 흡연구역",
     "loadFailed": "흡연구역을 불러오지 못했어요. 인터넷 연결을 확인하고 지도를 조금 움직여 보세요.",
-    "mapFailed": "지도를 불러오지 못했어요. 인터넷 연결을 확인하세요."
+    "mapFailed": "지도를 불러오지 못했어요. 인터넷 연결을 확인하세요.",
+    "required": "(꼭 써 주세요)",
+    "publicNotice": "저장하면 다른 회원에게도 보여요. 집처럼 알리고 싶지 않은 곳은 등록하지 마세요.",
+    "positionFailed": "지금 위치를 찾지 못했어요. 휴대폰의 위치 기능이 켜져 있는지 확인해 주세요.",
+    "away": "내 위치에서 약 {{distance}} (직선거리)"
   },
   "history": {
     "chart": {

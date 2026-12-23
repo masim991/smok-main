@@ -105,13 +105,25 @@ describe('goal progress is recomputed, not a conflicting edit', () => {
 });
 
 describe('undo a deleted log', () => {
+  it('brings back every log deleted in a row, not only the last one', async () => {
+    await act(async () => { await data.addEntry(1, undefined, { id: 'f', date: entry.date }); });
+    const second = data.entries.find(e => e.id === 'f')!;
+    await act(async () => { await del.remove(entry); });
+    await act(async () => { await del.remove(second); });
+    expect(del.deleted.map(e => e.id)).toEqual(['e', 'f']);
+    await act(async () => { await del.undo(); });
+    expect(data.entries).toEqual([entry, second]);
+    expect(del.deleted).toEqual([]);
+    await act(async () => { await data.removeEntry('e'); }); // gone again some other way: no old offer
+    expect(del.deleted).toEqual([]);
+  });
   it('restores the same record and does not touch triggers', async () => {
     await act(async () => { await del.remove(entry); });
     expect(data.entries).toEqual([]);
-    expect(del.deleted).toEqual(entry);
+    expect(del.deleted).toEqual([entry]);
     await act(async () => { await del.undo(); });
     expect(data.entries).toEqual([entry]);
-    expect(del.deleted).toBeNull();
+    expect(del.deleted).toEqual([]);
     expect(m.rows.entries.get('e')).toMatchObject({ count: 2, date: entry.date, notes: entry.notes });
     expect(m.tables).not.toContain('triggers');
   });
@@ -136,7 +148,7 @@ describe('undo a deleted log', () => {
     const stale = del.undo;
     m.user = { id: 'B' };
     await act(async () => { tree.update(app()); });
-    expect(del.deleted).toBeNull();
+    expect(del.deleted).toEqual([]);
     await act(async () => { await stale(); });
     expect(data.entries).toEqual([]);
   });

@@ -163,7 +163,9 @@
     "deleteEntry_other": "Delete log of {{count}} cigarettes",
     "am": "AM",
     "pm": "PM",
-    "ampm": "AM or PM"
+    "ampm": "AM or PM",
+    "deletedMany": "Deleted {{n}} logs",
+    "undoAll": "Undo all"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -199,7 +201,11 @@
     "verifiedOn": "Information date {{date}}",
     "newZone": "New smoking area",
     "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little.",
-    "mapFailed": "Couldn't load the map. Check your internet connection."
+    "mapFailed": "Couldn't load the map. Check your internet connection.",
+    "required": "(required)",
+    "publicNotice": "Other members will see this. Don't add places you want to keep private, such as your home.",
+    "positionFailed": "Couldn't find your location. Check that location is turned on for this phone.",
+    "away": "About {{distance}} away in a straight line"
   },
   "history": {
     "chart": {

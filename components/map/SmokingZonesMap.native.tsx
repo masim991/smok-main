@@ -9,7 +9,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
 import { fetchZonesInBounds, forgetZones } from '@/lib/zoneQueries';
-import { zoneLines } from '@/lib/zoneText';
+import { distanceText, zoneLines } from '@/lib/zoneText';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -49,9 +49,9 @@ export default function SmokingZonesMap() {
   } | null>(null);
 
   const chooseUseMyLocation = () => {
-    if (myLocation) setPendingCoord(myLocation);
-    else if (region) setPendingCoord({ latitude: region.latitude, longitude: region.longitude });
     setLocationChoiceVisible(false);
+    if (!myLocation) return askForLocation(); // never save the middle of the map as "my location"
+    setPendingCoord(myLocation);
     setNewTitle('');
     setNewDesc('');
     setAddModalVisible(true);
@@ -59,11 +59,8 @@ export default function SmokingZonesMap() {
   };
 
   const choosePickOnMap = () => {
-    if (region) setPendingCoord({ latitude: region.latitude, longitude: region.longitude });
     setLocationChoiceVisible(false);
-    setNewTitle('');
-    setNewDesc('');
-    setAddModalVisible(true);
+    setPendingCoord(null);
     setSelectingOnMap(true);
   };
 
@@ -83,7 +80,7 @@ export default function SmokingZonesMap() {
     try {
       const { error } = await supabase
         .from('smoking_zones')
-        .update({ title: newTitle, description: newDesc })
+        .update({ title: newTitle.trim(), description: newDesc })
         .eq('id', editTarget.id);
       if (error) throw error;
       setEditTarget(null);
@@ -163,6 +160,9 @@ export default function SmokingZonesMap() {
       }
     }
   };
+
+  // Nearest first once the position is known.
+  const listed = zones.map(zone => ({ zone, away: myLocation ? distanceMeters(myLocation, zone) : null })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0));
 
   const requestId = useRef(0);
   const fetchZones = async (r: Region) => {
@@ -254,7 +254,8 @@ export default function SmokingZonesMap() {
       } catch (error) {
         if (!disposed) {
           await showFallback();
-          setMapError(errorMessage(error));
+          console.warn('[zones] position failed', error);
+          setMapError(t('map.positionFailed'));
         }
       }
     };
@@ -285,15 +286,24 @@ export default function SmokingZonesMap() {
     setAddModalVisible(true);
   };
 
+  const confirmCenter = async () => {
+    // `region` is only updated once the map has stopped, so the spot under the cross is read from the map itself.
+    const center = await mapRef.current?.getCenter().catch(() => undefined);
+    if (!center) return Alert.alert(t('common.error'), t('map.mapFailed'));
+    setPendingCoord(center);
+    setNewTitle('');
+    setNewDesc('');
+    setAddModalVisible(true);
+  };
+
+  const closeForm = () => { setAddModalVisible(false); setEditTarget(null); setPendingCoord(null); };
+
   const saveZone = async () => {
-    let coord = pendingCoord;
-    if (!coord && region) {
-      coord = { latitude: region.latitude, longitude: region.longitude };
-    }
+    const coord = pendingCoord;
     if (!coord || !user) return; // the server accepts only the signed-in member as the owner
     try {
       const { error } = await supabase.from('smoking_zones').insert({
-        title: newTitle || t('map.zoneTitle'),
+        title: newTitle.trim(),
         description: newDesc || null,
         latitude: coord.latitude,
         longitude: coord.longitude,
@@ -305,13 +315,12 @@ export default function SmokingZonesMap() {
       }
       Alert.alert(t('map.added'));
       setPendingCoord(null);
+      setAddModalVisible(false); // after a failure the form stays open, so nothing typed is lost
+      setSelectingOnMap(false);
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
       Alert.alert(t('common.error'), `${t('map.addFailed')}: ${errorMessage(e)}`);
-    } finally {
-      setAddModalVisible(false);
-      setSelectingOnMap(false);
     }
   };
 
@@ -328,9 +337,10 @@ export default function SmokingZonesMap() {
             initialRegion={region}
             onRegionChange={onRegionChangeComplete}
             onLongPress={handleLongPress}
-            onPress={point => { if (selectingOnMap) setPendingCoord(point); }}
+            // The cross in the middle is the only mark while picking, so a tap brings that spot under it.
+            onPress={point => { if (selectingOnMap) mapRef.current?.animateToRegion({ ...region, ...point }, 300); }}
             myLocation={myLocation}
-            picked={pendingCoord && { point: pendingCoord, color: colors.warning, title: t('map.newZone'), onMove: setPendingCoord }}
+            picked={selectingOnMap ? null : pendingCoord && { point: pendingCoord, color: colors.warning, title: t('map.newZone'), onMove: setPendingCoord }}
             zones={pins}
           />
         )}
@@ -366,29 +376,33 @@ export default function SmokingZonesMap() {
         {selectingOnMap && (
           <TouchableOpacity
             style={[styles.fab, { backgroundColor: colors.primary }]}
-            onPress={() => {
-              setNewTitle('');
-              setNewDesc('');
-              setAddModalVisible(true);
-            }}
+            onPress={() => { void confirmCenter(); }}
           >
             <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.confirmCenter')}</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={() => setAddModalVisible(false)}>
+      <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={closeForm}>
         <KeyboardAvoider style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')}</Text>
-            <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text, marginBottom: 12 }]}>{t(editTarget ? 'map.edit' : 'map.addZone')}</Text>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')} {t('map.required')}</Text>
+            <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} accessibilityLabel={`${t('map.zoneTitle')} ${t('map.required')}`} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
             <Text style={[styles.inputLabel, { color: colors.text, marginTop: 12 }]}>{t('map.zoneDescription')}</Text>
             <TextInput value={newDesc} onChangeText={setNewDesc} maxLength={300} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 12 }}>{t('map.publicNotice')}</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
-              <TouchableOpacity onPress={() => { setAddModalVisible(false); setEditTarget(null); }} style={[styles.modalBtn, { borderColor: colors.border }]}>
+              <TouchableOpacity onPress={closeForm} style={[styles.modalBtn, { borderColor: colors.border }]}>
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => { editTarget ? updateZone() : saveZone(); }} style={[styles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8 }]}> 
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !newTitle.trim() }}
+                disabled={!newTitle.trim()}
+                onPress={() => { editTarget ? updateZone() : saveZone(); }}
+                style={[styles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8, opacity: newTitle.trim() ? 1 : 0.5 }]}
+              > 
                 <Text style={{ color: colors.onPrimary }}>{t('common.save')}</Text>
               </TouchableOpacity>
             </View>
@@ -423,11 +437,12 @@ export default function SmokingZonesMap() {
               {zones.length === 0 ? (
                 <Text style={{ color: colors.textSecondary }}>{t('map.noZones')}</Text>
               ) : (
-                zones.map((z) => {
+                listed.map(({ zone: z, away }) => {
                   const isMine = !!user && z.created_by === user.id;
                   return (
                     <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
                       <Text style={{ color: colors.text, fontWeight: '600' }}>{z.title}</Text>
+                      {away == null ? null : <Text style={{ color: colors.text }}>{t('map.away', { distance: distanceText(away) })}</Text>}
                       {zoneLines(z, t).map(line => <Text key={line} style={{ color: colors.textSecondary }}>{line}</Text>)}
                       <View style={{ flexDirection: 'row', marginTop: 8 }}>
                         <TouchableOpacity
@@ -477,7 +492,7 @@ export default function SmokingZonesMap() {
             </ScrollView>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
               <TouchableOpacity onPress={() => setListVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
-                <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
+                <Text style={{ color: colors.text }}>{t('common.close')}</Text>
               </TouchableOpacity>
             </View>
           </View>

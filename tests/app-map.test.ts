@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { distanceText } from '../lib/zoneText';
 import { circlePolygon, regionAround, regionToBounds, viewToRegion } from '../components/map/mapGeometry';
 import { loadMapStyle, localizeStyle } from '../components/map/mapStyle';
 
@@ -43,4 +44,8 @@ it('zooms so that a small stay circle can be seen', () => {
   expect(regionAround(here, 30).latitudeDelta * 111000).toBeCloseTo(240, 6);
   expect(regionAround(here, 5).latitudeDelta).toBe(0.001);
   expect(regionAround(here, 100000).latitudeDelta).toBe(0.05);
+});
+
+it('writes a distance people can read', () => {
+  expect([4, 344, 994, 996, 1240].map(distanceText)).toEqual(['0m', '340m', '990m', '1.0km', '1.2km']);
 });

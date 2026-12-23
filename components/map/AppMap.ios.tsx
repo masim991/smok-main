@@ -14,6 +14,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   const mapRef = useRef<MapView | null>(null);
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => mapRef.current?.animateToRegion(region, duration),
+    getCenter: async () => (await mapRef.current?.getCamera())?.center,
   }), []);
   return (
     <MapView

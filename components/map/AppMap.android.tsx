@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Camera, GeoJSONSource, Images, Layer, Map, Marker, ViewAnnotation, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map, Marker, ViewAnnotation, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -19,6 +19,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   const { t, i18n } = useTranslation();
   const { zones, myLocation, picked, circle } = props;
   const camera = useRef<CameraRef | null>(null);
+  const map = useRef<MapRef | null>(null);
   const [style, setStyle] = useState<StyleSpecification | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -35,6 +36,10 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
 
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => camera.current?.fitBounds(regionToBounds(region), { duration }),
+    getCenter: async () => {
+      const center = await map.current?.getCenter();
+      return center && toPoint(center);
+    },
   }), []);
 
   const pins = useMemo((): GeoJSON.FeatureCollection => ({
@@ -63,6 +68,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   return (
     <View style={{ flex: 1 }}>
       <Map
+        ref={map}
         style={{ flex: 1 }}
         mapStyle={style}
         logo={false}
