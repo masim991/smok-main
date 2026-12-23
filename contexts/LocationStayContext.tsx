@@ -280,9 +280,11 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   const startBackgroundUpdates = useCallback(async () => {
     const targetSet = settings.latitude != null && settings.longitude != null;
     if (!targetSet) return;
+    // With Google's location accuracy off, Balanced never turns GPS on and keeps reporting the old place.
+    const { networkAvailable } = await Location.getProviderStatusAsync();
     // Also when it already runs: the phone keeps the options of the version that started it.
     await Location.startLocationUpdatesAsync(LOCATION_STAY_TASK, {
-      accuracy: Location.Accuracy.Balanced,
+      accuracy: networkAvailable === false ? Location.Accuracy.High : Location.Accuracy.Balanced,
       // The time spent is measured only when an update arrives, so someone sitting still must get them too:
       // no distance condition (iOS has no time interval) and no automatic pause.
       timeInterval: 30_000,
