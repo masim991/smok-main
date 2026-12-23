@@ -171,6 +171,7 @@
     "webReadOnly": "On the web you can only view smoking areas. Add, edit or delete them in the app.",
     "locationUnavailable": "Could not get your location. Check the browser location permission and that the page uses https (or localhost).",
     "useMyLocation": "Use my location",
+    "myLocation": "My location",
     "addZone": "Add smoking area",
     "zoneTitle": "Name",
     "zoneDescription": "Description",
@@ -198,7 +199,7 @@
     "verifiedOn": "Information date {{date}}",
     "newZone": "New smoking area",
     "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little.",
-    "unavailable": "The map isn't available in this version of the app."
+    "mapFailed": "Couldn't load the map. Check your internet connection."
   },
   "history": {
     "chart": {
@@ -552,7 +553,7 @@
           "title": "Who else receives data",
           "body": [
             "There are no advertising or analytics tools, and we do not sell your data.",
-            "To draw the map, your IP address and the area you are viewing go to the map provider: OpenStreetMap on the web, Apple Maps on iPhone, Google Maps on Android."
+            "To draw the map, your IP address and the area you are viewing go to the map provider: OpenStreetMap on the web, Apple Maps on iPhone, OpenFreeMap on Android."
           ]
         },
         {
@@ -613,13 +614,15 @@
         {
           "title": "Map",
           "body": [
-            "Web map and some smoking area positions: © OpenStreetMap contributors (openstreetmap.org/copyright)"
+            "Web and Android maps and some smoking area positions: © OpenStreetMap contributors (openstreetmap.org/copyright)",
+            "Android map: OpenFreeMap © OpenMapTiles"
           ]
         },
         {
           "title": "Open source",
           "body": [
-            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next: MIT License",
+            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next, MapLibre React Native: MIT License",
+            "MapLibre Native: BSD 2-Clause License",
             "Lucide: ISC License",
             "Leaflet: BSD 2-Clause License",
             "React Leaflet: Hippocratic License 2.1"

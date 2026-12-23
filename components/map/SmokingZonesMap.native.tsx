@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '@/lib/errorMessage';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, Linking, ScrollView, TextInput, Modal } from 'react-native';
-import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { DARK_MAP_STYLE } from './darkMapStyle';
-import { mapAvailable } from './mapAvailable';
+import AppMap from './AppMap';
+import type { AppMapHandle, Point, Region } from './AppMap.types';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -17,28 +16,22 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useData } from '@/components/contexts/DataContext';
 import { useDetection } from '@/contexts/DetectionContext';
 
-// A bitmap pin is drawn once by the map; a view inside every marker is slow and can stay blank on Android.
-const ZONE_PIN = require('@/assets/images/zone-marker.png');
-const PIN_ANCHOR = { x: 0.5, y: 1 };
-const PIN_OFFSET = { x: 0, y: -22 }; // iOS ignores anchor and centres the image
-
 // Shown when the phone does not give a position, so the zones can still be browsed: Seoul City Hall.
 const FALLBACK_REGION: Region = { latitude: 37.5663, longitude: 126.9779, latitudeDelta: 0.03, longitudeDelta: 0.03 };
 const MAX_FIX_ERROR_M = 30; // half the radius that counts as being at a zone
 
 export default function SmokingZonesMap() {
-  const { colors, theme } = useTheme();
+  const { colors } = useTheme();
   const { t } = useTranslation();
   const { detectionMode } = useSettings();
   const { report } = useDetection();
   const { addEntry } = useData();
   const { user } = useAuth();
-  const mapRef = useRef<any>(null);
-  const MapView = useMemo(() => require('react-native-maps').default, []);
-  const Marker = useMemo(() => require('react-native-maps').Marker, []);
+  const mapRef = useRef<AppMapHandle | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [myLocation, setMyLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [zones, setZones] = useState<SmokingZone[]>([]);
+  const pins = useMemo(() => zones.map(z => ({ id: z.id, point: { latitude: z.latitude, longitude: z.longitude }, title: z.title, lines: zoneLines(z, t) })), [zones, t]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
   const [addModalVisible, setAddModalVisible] = useState(false);
@@ -285,9 +278,8 @@ export default function SmokingZonesMap() {
     }, 500);
   };
 
-  const handleLongPress = (e: MapPressEvent) => {
-    const { latitude, longitude } = e.nativeEvent.coordinate;
-    setPendingCoord({ latitude, longitude });
+  const handleLongPress = (point: Point) => {
+    setPendingCoord(point);
     setNewTitle('');
     setNewDesc('');
     setAddModalVisible(true);
@@ -330,52 +322,17 @@ export default function SmokingZonesMap() {
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
       </View>}
       <View style={{ flex: 1 }}>
-        {!mapAvailable && (
-          <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center', padding: 24 }}>{t('map.unavailable')}</Text>
-        )}
-        {region && mapAvailable && (
-          <MapView
-            userInterfaceStyle={theme}
-            customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : []}
+        {region && (
+          <AppMap
             ref={mapRef}
-            style={{ flex: 1 }}
             initialRegion={region}
-            onRegionChangeComplete={onRegionChangeComplete}
+            onRegionChange={onRegionChangeComplete}
             onLongPress={handleLongPress}
-            onPress={(e: MapPressEvent) => {
-              if (selectingOnMap) {
-                const { latitude, longitude } = e.nativeEvent.coordinate;
-                setPendingCoord({ latitude, longitude });
-              }
-            }}
-          >
-            {myLocation && (
-              <Marker coordinate={myLocation} pinColor={colors.primary} />
-            )}
-            {pendingCoord && (
-              <Marker
-                coordinate={pendingCoord}
-                pinColor={colors.warning}
-                title={t('map.newZone')}
-                draggable
-                onDragEnd={(e: MapPressEvent) => {
-                  const { latitude, longitude } = e.nativeEvent.coordinate;
-                  setPendingCoord({ latitude, longitude });
-                }}
-              />
-            )}
-            {zones.map((z) => (
-              <Marker
-                key={z.id}
-                coordinate={{ latitude: z.latitude, longitude: z.longitude }}
-                image={ZONE_PIN}
-                anchor={PIN_ANCHOR}
-                centerOffset={PIN_OFFSET}
-                title={z.title}
-                description={zoneLines(z, t).join(' · ')}
-              />
-            ))}
-          </MapView>
+            onPress={point => { if (selectingOnMap) setPendingCoord(point); }}
+            myLocation={myLocation}
+            picked={pendingCoord && { point: pendingCoord, color: colors.warning, title: t('map.newZone'), onMove: setPendingCoord }}
+            zones={pins}
+          />
         )}
         {selectingOnMap && (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
@@ -388,11 +345,9 @@ export default function SmokingZonesMap() {
       </View>
 
       <View style={[styles.fabRow, { backgroundColor: 'transparent' }]}>
-        {mapAvailable && (
-          <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
-            <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
+          <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}
           onPress={() => setLocationChoiceVisible(true)}
@@ -402,14 +357,12 @@ export default function SmokingZonesMap() {
         <TouchableOpacity style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]} onPress={() => setListVisible(true)}>
           <Text style={[styles.fabText, { color: colors.text }]}>{t('map.viewZones')}</Text>
         </TouchableOpacity>
-        {mapAvailable && (
-          <TouchableOpacity
-            style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
-            onPress={() => setSelectingOnMap((v) => !v)}
-          >
-            <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
+          onPress={() => setSelectingOnMap((v) => !v)}
+        >
+          <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
+        </TouchableOpacity>
         {selectingOnMap && (
           <TouchableOpacity
             style={[styles.fab, { backgroundColor: colors.primary }]}
@@ -451,11 +404,9 @@ export default function SmokingZonesMap() {
               <TouchableOpacity onPress={() => setLocationChoiceVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
                 <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              {mapAvailable && (
-                <TouchableOpacity onPress={choosePickOnMap} style={[styles.modalBtn, { backgroundColor: colors.surface, borderColor: colors.border, marginLeft: 8 }]}> 
-                  <Text style={{ color: colors.text }}>{t('map.pickOnMap')}</Text>
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity onPress={choosePickOnMap} style={[styles.modalBtn, { backgroundColor: colors.surface, borderColor: colors.border, marginLeft: 8 }]}> 
+                <Text style={{ color: colors.text }}>{t('map.pickOnMap')}</Text>
+              </TouchableOpacity>
               <TouchableOpacity onPress={chooseUseMyLocation} style={[styles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8 }]}> 
                 <Text style={{ color: colors.onPrimary }}>{t('map.useMyLocation')}</Text>
               </TouchableOpacity>
@@ -479,20 +430,18 @@ export default function SmokingZonesMap() {
                       <Text style={{ color: colors.text, fontWeight: '600' }}>{z.title}</Text>
                       {zoneLines(z, t).map(line => <Text key={line} style={{ color: colors.textSecondary }}>{line}</Text>)}
                       <View style={{ flexDirection: 'row', marginTop: 8 }}>
-                        {mapAvailable && (
-                          <TouchableOpacity
-                            style={[styles.modalBtn, { borderColor: colors.border }]}
-                            onPress={() => {
-                              setListVisible(false);
-                              setRegion((r) => r ? { ...r, latitude: z.latitude, longitude: z.longitude } : r);
-                              setTimeout(() => {
-                                mapRef.current?.animateToRegion({ latitude: z.latitude, longitude: z.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
-                              }, 0);
-                            }}
-                          >
-                            <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
-                          </TouchableOpacity>
-                        )}
+                        <TouchableOpacity
+                          style={[styles.modalBtn, { borderColor: colors.border }]}
+                          onPress={() => {
+                            setListVisible(false);
+                            setRegion((r) => r ? { ...r, latitude: z.latitude, longitude: z.longitude } : r);
+                            setTimeout(() => {
+                              mapRef.current?.animateToRegion({ latitude: z.latitude, longitude: z.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+                            }, 0);
+                          }}
+                        >
+                          <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
+                        </TouchableOpacity>
                         {isMine && (
                           <>
                             <TouchableOpacity

@@ -184,6 +184,7 @@
     "webReadOnly": "웹에서는 흡연구역을 보기만 할 수 있어요. 추가·수정·삭제는 앱에서 해 주세요.",
     "locationUnavailable": "위치를 가져오지 못했어요. 브라우저 위치 권한과 https(또는 localhost) 접속을 확인해 주세요.",
     "useMyLocation": "내 위치 사용",
+    "myLocation": "내 위치",
     "addZone": "흡연구역 추가",
     "zoneTitle": "이름",
     "zoneDescription": "설명",
@@ -211,7 +212,7 @@
     "verifiedOn": "정보 기준일 {{date}}",
     "newZone": "새 흡연구역",
     "loadFailed": "흡연구역을 불러오지 못했어요. 인터넷 연결을 확인하고 지도를 조금 움직여 보세요.",
-    "unavailable": "이 앱 버전에서는 지도를 볼 수 없어요."
+    "mapFailed": "지도를 불러오지 못했어요. 인터넷 연결을 확인하세요."
   },
   "history": {
     "chart": {
@@ -552,7 +553,7 @@
           "title": "다른 곳에 주는 정보",
           "body": [
             "광고나 이용 분석 도구를 쓰지 않고, 정보를 팔지 않아요.",
-            "지도 그림을 받아 올 때 IP 주소와 보고 있는 지도 영역이 지도 제공자에게 전달돼요. 웹은 OpenStreetMap, iPhone은 Apple 지도, Android는 Google 지도예요."
+            "지도 그림을 받아 올 때 IP 주소와 보고 있는 지도 영역이 지도 제공자에게 전달돼요. 웹은 OpenStreetMap, iPhone은 Apple 지도, Android는 OpenFreeMap이에요."
           ]
         },
         {
@@ -613,13 +614,15 @@
         {
           "title": "지도",
           "body": [
-            "웹 지도와 일부 흡연구역 위치: © OpenStreetMap contributors (openstreetmap.org/copyright)"
+            "웹·Android 지도와 일부 흡연구역 위치: © OpenStreetMap contributors (openstreetmap.org/copyright)",
+            "Android 지도: OpenFreeMap © OpenMapTiles"
           ]
         },
         {
           "title": "오픈소스",
           "body": [
-            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next: MIT License",
+            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next, MapLibre React Native: MIT License",
+            "MapLibre Native: BSD 2-Clause License",
             "Lucide: ISC License",
             "Leaflet: BSD 2-Clause License",
             "React Leaflet: Hippocratic License 2.1"

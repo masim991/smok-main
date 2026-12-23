@@ -4,6 +4,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import StayMap from '@/components/StayMap';
 import type { StayMapHandle } from '@/components/StayMap.types';
+import { regionAround } from '@/components/map/mapGeometry';
 import { Banner } from '@/components/ui/Banner';
 import { notify } from '@/components/ui/dialogs';
 import { useLocationStay } from '@/contexts/LocationStayContext';
@@ -20,7 +21,7 @@ export function StaySettingsCard() {
   const handleSetFromCurrentLocation = async () => {
     const point = await setFromCurrentLocation();
     if (!point) notify(t('dashboardStay.noPositionTitle'), t('dashboardStay.noPositionBody'));
-    else mapRef.current?.animateToRegion({ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+    else mapRef.current?.animateToRegion(regionAround(point, staySettings.radius), 500);
   };
 
   const handleToggle = async (on: boolean) => {

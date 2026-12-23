@@ -52,7 +52,7 @@ npm start
 
 현재 `npm test`는 38개 테스트가 통과합니다. 기기와 실제 서버 검증은 아직 필요합니다.
 
-Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. `android/`와 `ios/` 폴더는 `app.json`에서 만들어지므로 git에 넣지 않습니다. Android 지도에는 `.env`(EAS는 환경변수)의 `GOOGLE_MAPS_ANDROID_KEY`가 필요하며, 없으면 지도 대신 안내가 나옵니다. 빌드와 개발 서버에는 같은 키를 설정합니다. 개발 서버에만 있으면 키 없는 앱이 지도를 열다가 종료될 수 있습니다. 위치·알림 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
+Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. `android/`와 `ios/` 폴더는 `app.json`에서 만들어지므로 git에 넣지 않습니다. Android 지도는 MapLibre와 OpenFreeMap을 쓰므로 키가 필요 없고, iOS는 Apple 지도를 씁니다. 위치·알림 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
 
 ## Android/iOS 수동 검증표
 
