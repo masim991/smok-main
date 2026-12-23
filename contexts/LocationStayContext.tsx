@@ -176,6 +176,13 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   await AsyncStorage.setItem(STORAGE_KEYS.runtime, JSON.stringify(runtime));
 });
 
+const explainBackground = () => Platform.OS === 'web' ? Promise.resolve(false) : new Promise<boolean>(resolve => {
+  Alert.alert(i18n.t('stayAlert.backgroundTitle'), i18n.t('stayAlert.backgroundBody'), [
+    { text: i18n.t('stayAlert.backgroundLater'), style: 'cancel', onPress: () => resolve(false) },
+    { text: i18n.t('stayAlert.backgroundNext'), onPress: () => resolve(true) },
+  ], { cancelable: false });
+});
+
 export function LocationStayProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettingsState] = useState<StaySettings>(DEFAULT_SETTINGS);
   const [enabled, setEnabled] = useState<boolean>(false);
@@ -247,7 +254,10 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
 
       let backgroundLocationGranted = false;
       if (locationGranted) {
-        const bg = await (askBackground ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
+        // Both stores want the reason shown before the background question, which on Android is a settings screen.
+        const now = await Location.getBackgroundPermissionsAsync();
+        const ask = askBackground && !now.granted && now.canAskAgain && await explainBackground();
+        const bg = await (ask ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
         backgroundLocationGranted = bg.status === Location.PermissionStatus.GRANTED;
       }
 
@@ -321,7 +331,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== Location.PermissionStatus.GRANTED) return null;
       }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false });
       const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
       await setSettings(point);
       return point;

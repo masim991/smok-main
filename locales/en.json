@@ -77,7 +77,8 @@
       "empty": "Nothing to check.",
       "saveFailed": "Couldn't save. Please try again.",
       "accountConfirm": "This device's version will be lost. This can't be undone."
-    }
+    },
+    "offline": "Check your internet connection."
   },
   "notFound": {
     "title": "Screen not found",
@@ -123,7 +124,10 @@
     "statusMinutes": "min",
     "statusNotifiedYes": "Alert sent",
     "statusNotifiedNo": "No alert yet",
-    "backgroundOff": "Location is allowed only while you use the app. Alerts may not arrive once the app is closed, so change it to always allow."
+    "backgroundOff": "Location is allowed only while you use the app. Alerts may not arrive once the app is closed, so change it to always allow.",
+    "noPlace": "No place set yet.",
+    "noPositionTitle": "Couldn't find your location",
+    "noPositionBody": "Check that location is on for this phone and allowed for this app, then try again."
   },
   "log": {
     "selectedDay": "selected",
@@ -460,7 +464,11 @@
     "blockTitle": "You're still at your saved place",
     "blockBody": "Stay period {{block}} ({{minutes}} minutes each). How about moving somewhere else for a bit?",
     "permissionTitle": "Permission needed",
-    "permissionBody": "Allow location and notifications in the app settings to use this feature."
+    "permissionBody": "Allow location and notifications in the app settings to use this feature.",
+    "backgroundTitle": "Location is used even when the app is closed",
+    "backgroundBody": "Timing your stay needs your location even when the app is closed or not in use. It is used only on this phone. On the next screen, choose the option that always allows location.",
+    "backgroundLater": "Not now",
+    "backgroundNext": "Next"
   },
   "place": {
     "dwellCheck": "Are you smoking right now?",

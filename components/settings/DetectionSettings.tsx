@@ -77,7 +77,7 @@ export function DetectionSettings({ styles }: { styles: SettingsStyles }) {
                   onPress={() => setDetectionMode(mode)}
                   style={state => [styles.radioRow, disabled && { opacity: 0.5 }, (state as { focused?: boolean }).focused && styles.radioFocus]}
                 >
-                  <View style={[styles.radioOuter, { borderColor: checked ? colors.primary : colors.border }]}>
+                  <View style={[styles.radioOuter, { borderColor: checked ? colors.primary : colors.textSecondary }]}>
                     {checked ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
                   </View>
                   <View style={{ flex: 1 }}>

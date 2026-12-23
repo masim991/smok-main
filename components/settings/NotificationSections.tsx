@@ -145,7 +145,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 value={notificationsEnabled}
                 accessibilityLabel={t('settings.enableLocal')}
                 onValueChange={toggleNotifications}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                trackColor={{ false: colors.textSecondary, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -201,7 +201,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                     value={progressAlertsEnabled}
                     onValueChange={v => { void update(setProgressAlertsEnabled, 'progressAlerts', v); }}
                     accessibilityLabel={t('settings.progress.title')}
-                    trackColor={{ false: colors.border, true: colors.primary }}
+                    trackColor={{ false: colors.textSecondary, true: colors.primary }}
                     thumbColor="#FFFFFF"
                   />
                 </View>

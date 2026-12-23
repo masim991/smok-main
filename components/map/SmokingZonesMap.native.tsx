@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, KeyboardAvoidingView, Linking, ScrollView, TextInput, Modal } from 'react-native';
+import { errorMessage } from '@/lib/errorMessage';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, Linking, ScrollView, TextInput, Modal } from 'react-native';
 import type { MapPressEvent, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { DARK_MAP_STYLE } from './darkMapStyle';
 import { mapAvailable } from './mapAvailable';
+import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
@@ -79,7 +81,7 @@ export default function SmokingZonesMap() {
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.message || String(e));
+      Alert.alert(t('common.error'), errorMessage(e));
     }
   };
 
@@ -96,7 +98,7 @@ export default function SmokingZonesMap() {
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), e?.message || String(e));
+      Alert.alert(t('common.error'), errorMessage(e));
     }
   };
 
@@ -128,7 +130,7 @@ export default function SmokingZonesMap() {
       ? addEntry(1, note, { id: visit })
       : report({ note, stayKey: visit, detectedAt: new Date().toISOString() });
     write.then(() => setAutoRecordError(null)).catch(error => {
-      setAutoRecordError(error instanceof Error ? error.message : String(error));
+      setAutoRecordError(errorMessage(error));
       rec.counted = false;
     });
   };
@@ -219,7 +221,7 @@ export default function SmokingZonesMap() {
     // The user may have moved while the app was away, so the old position must not count as staying.
     const appState = AppState.addEventListener('change', state => {
       lastFix = null;
-      if (state === 'active' && locationSubscription) Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }).then(handleFix).catch(() => {});
+      if (state === 'active' && locationSubscription) Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest, mayShowUserSettingsDialog: false }).then(handleFix).catch(() => {});
     });
     const showFallback = async () => {
       if (disposed || latestRef.current?.region) return;
@@ -236,7 +238,7 @@ export default function SmokingZonesMap() {
           await showFallback();
           return;
         }
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest, mayShowUserSettingsDialog: false });
         if (disposed) return;
         const initialRegion: Region = {
           latitude: pos.coords.latitude,
@@ -251,7 +253,7 @@ export default function SmokingZonesMap() {
         try { await notificationService.requestPermissions(); } catch {}
         if (disposed) return;
         const subscription = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.Highest, distanceInterval: 10, timeInterval: 5000 },
+          { accuracy: Location.Accuracy.Highest, distanceInterval: 10, timeInterval: 5000, mayShowUserSettingsDialog: false },
           handleFix
         );
         if (disposed) subscription.remove();
@@ -259,7 +261,7 @@ export default function SmokingZonesMap() {
       } catch (error) {
         if (!disposed) {
           await showFallback();
-          setMapError(error instanceof Error ? error.message : String(error));
+          setMapError(errorMessage(error));
         }
       }
     };
@@ -306,7 +308,7 @@ export default function SmokingZonesMap() {
         created_by: user.id,
       });
       if (error) {
-        Alert.alert(t('common.error'), `${t('map.addFailed')}: ${error.message || 'unknown error'}`);
+        Alert.alert(t('common.error'), `${t('map.addFailed')}: ${errorMessage(error)}`);
         return;
       }
       Alert.alert(t('map.added'));
@@ -314,7 +316,7 @@ export default function SmokingZonesMap() {
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), `${t('map.addFailed')}: ${e?.message || e}`);
+      Alert.alert(t('common.error'), `${t('map.addFailed')}: ${errorMessage(e)}`);
     } finally {
       setAddModalVisible(false);
       setSelectingOnMap(false);
@@ -423,7 +425,7 @@ export default function SmokingZonesMap() {
       </View>
 
       <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={() => setAddModalVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
+        <KeyboardAvoider style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')}</Text>
             <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
@@ -438,7 +440,7 @@ export default function SmokingZonesMap() {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
 
       <Modal visible={locationChoiceVisible} transparent animationType="fade" onRequestClose={() => setLocationChoiceVisible(false)}>

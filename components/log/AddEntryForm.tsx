@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
 import { Button } from '@/components/ui/Button';
+import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { Segmented } from '@/components/ui/Segmented';
 import { Stepper } from '@/components/ui/Stepper';
 import { notify } from '@/components/ui/dialogs';
@@ -59,7 +60,7 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+      <KeyboardAvoider style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
             <Text accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.text }]}>
@@ -118,7 +119,7 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
             <Button label={t('log.logEntry')} loading={saving} onPress={() => { void submit(); }} />
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Modal>
   );
 }

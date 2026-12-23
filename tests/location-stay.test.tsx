@@ -10,14 +10,14 @@ const m = vi.hoisted(() => ({
   sent: [] as string[],
   task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
 }));
-vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: vi.fn() }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: (title: string, _: string, buttons?: { onPress?: () => void }[]) => { m.asked.push(title); buttons?.at(-1)?.onPress?.(); } }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); } } }));
 vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: typeof m.task) => { m.task = task; } }));
 vi.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted' }, Accuracy: { Balanced: 3 }, ActivityType: { Other: 1 },
   requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
   requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
-  getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background }),
+  getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
   startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
 }));
 vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
@@ -48,7 +48,7 @@ it('restarts at launch without asking again, and keeps running without backgroun
   expect(stay.enabled).toBe(true);
   expect(stay.permissions).toMatchObject({ locationGranted: true, backgroundLocationGranted: false });
   await act(async () => { await stay.toggleEnabled(true); });
-  expect(m.asked).toEqual(['background']);
+  expect(m.asked).toEqual(['stayAlert.backgroundTitle', 'background']); // the reason comes first
 });
 
 it('asks the phone for updates that also arrive while the user sits still', async () => {

@@ -90,7 +90,8 @@
       "empty": "확인할 기록이 없어요.",
       "saveFailed": "저장하지 못했어요. 다시 시도해 주세요.",
       "accountConfirm": "이 기기에 있는 내용은 없어지고, 되돌릴 수 없어요."
-    }
+    },
+    "offline": "인터넷 연결을 확인해 주세요."
   },
   "notFound": {
     "title": "화면을 찾을 수 없어요",
@@ -136,7 +137,10 @@
     "statusMinutes": "분",
     "statusNotifiedYes": "알림 보냄",
     "statusNotifiedNo": "알림 안 보냄",
-    "backgroundOff": "위치 권한이 '앱 사용 중에만'이에요. 앱을 닫으면 알림이 안 올 수 있으니 '항상 허용'으로 바꿔 주세요."
+    "backgroundOff": "위치 권한이 '앱 사용 중에만'이에요. 앱을 닫으면 알림이 안 올 수 있으니 '항상 허용'으로 바꿔 주세요.",
+    "noPlace": "아직 정한 장소가 없어요.",
+    "noPositionTitle": "지금 위치를 알 수 없어요",
+    "noPositionBody": "휴대폰의 위치 기능과 이 앱의 위치 권한이 켜져 있는지 확인한 뒤 다시 눌러 주세요."
   },
   "log": {
     "selectedDay": "선택됨",
@@ -460,7 +464,11 @@
     "blockTitle": "정한 장소에 계속 머무르고 있어요",
     "blockBody": "{{minutes}}분 단위 {{block}}번째 알림이에요. 잠시 자리를 옮겨 보세요.",
     "permissionTitle": "권한 필요",
-    "permissionBody": "앱 설정에서 위치/알림 권한을 허용해야 이 기능을 쓸 수 있어요."
+    "permissionBody": "앱 설정에서 위치/알림 권한을 허용해야 이 기능을 쓸 수 있어요.",
+    "backgroundTitle": "앱을 닫아도 위치를 확인해요",
+    "backgroundBody": "머문 시간을 재려면 앱을 닫았거나 쓰지 않을 때도 위치가 필요해요. 위치는 이 휴대폰 안에서만 써요. 다음 화면에서 '항상 허용'을 골라 주세요.",
+    "backgroundLater": "나중에",
+    "backgroundNext": "다음"
   },
   "place": {
     "dwellCheck": "흡연 중이신가요?",

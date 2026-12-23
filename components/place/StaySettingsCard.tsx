@@ -1,22 +1,26 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Linking, View, Text, StyleSheet, TouchableOpacity, Switch, TextInput } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import StayMap from '@/components/StayMap';
 import type { StayMapHandle } from '@/components/StayMap.types';
 import { Banner } from '@/components/ui/Banner';
+import { notify } from '@/components/ui/dialogs';
 import { useLocationStay } from '@/contexts/LocationStayContext';
 
 export function StaySettingsCard() {
   const { colors, theme } = useTheme();
   const { t } = useTranslation();
   const { settings: staySettings, setSettings: setStaySettings, enabled: stayEnabled, toggleEnabled, setFromCurrentLocation, runtime, permissions } = useLocationStay();
+  // What is being typed; the saved distance changes only when it is a usable number.
+  const [radiusText, setRadiusText] = useState<string | null>(null);
   const mapRef = useRef<StayMapHandle | null>(null);
 
   // Permission is asked only from the button or the enable switch, never on mount.
   const handleSetFromCurrentLocation = async () => {
     const point = await setFromCurrentLocation();
-    if (point) mapRef.current?.animateToRegion({ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+    if (!point) notify(t('dashboardStay.noPositionTitle'), t('dashboardStay.noPositionBody'));
+    else mapRef.current?.animateToRegion({ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
   };
 
   const handleToggle = async (on: boolean) => {
@@ -29,7 +33,7 @@ export function StaySettingsCard() {
     card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
     sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 8 },
     inputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, backgroundColor: colors.background },
+    input: { flex: 1, borderWidth: 1, borderColor: colors.textSecondary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, backgroundColor: colors.background },
     label: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
     map: { width: '100%', height: 220, borderRadius: 12, overflow: 'hidden', marginTop: 8 },
     rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
@@ -40,7 +44,7 @@ export function StaySettingsCard() {
       <Text style={styles.sectionTitle}>{t('dashboardStay.sectionTitle')}</Text>
       <View style={styles.rowBetween}>
         <Text style={{ color: colors.textSecondary }}>{t('dashboardStay.featureLabel')}</Text>
-        <Switch value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
+        <Switch trackColor={{ false: colors.textSecondary, true: colors.primary }} thumbColor="#FFFFFF" accessibilityLabel={t('dashboardStay.featureLabel')} value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
       </View>
       {stayEnabled && permissions.locationGranted && !permissions.backgroundLocationGranted ? (
         <View style={{ marginTop: 8 }}>
@@ -54,11 +58,13 @@ export function StaySettingsCard() {
           placeholder={t('dashboardStay.radiusPlaceholder')}
           placeholderTextColor={colors.textSecondary}
           keyboardType="numeric"
-          value={String(staySettings.radius ?? 50)}
+          value={radiusText ?? String(staySettings.radius ?? 50)}
           onChangeText={(txt) => {
+            setRadiusText(txt);
             const v = parseInt(txt, 10);
-            setStaySettings({ radius: isFinite(v as any) ? Math.max(5, v || 0) : 50 });
+            if (v >= 5) void setStaySettings({ radius: v });
           }}
+          onBlur={() => setRadiusText(null)}
         />
       </View>
       <Text style={{ color: colors.textSecondary, marginTop: 6 }}>{t('dashboardStay.timeHint')}</Text>
@@ -81,7 +87,7 @@ export function StaySettingsCard() {
       </View>
       <View style={{ marginTop: 12 }}>
         <Text style={{ color: colors.textSecondary }}>
-          {t('dashboardStay.statusPrefix')}: {runtime.inside ? t('dashboardStay.statusInside') : t('dashboardStay.statusOutside')} · {t('dashboardStay.statusElapsed')}: {Math.floor((runtime.elapsedMs || 0) / 60000)}{t('dashboardStay.statusMinutes')} · {runtime.hasNotifiedForCurrentStay ? t('dashboardStay.statusNotifiedYes') : t('dashboardStay.statusNotifiedNo')}
+          {staySettings.latitude == null ? t('dashboardStay.noPlace') : <>{t('dashboardStay.statusPrefix')}: {runtime.inside ? t('dashboardStay.statusInside') : t('dashboardStay.statusOutside')} · {t('dashboardStay.statusElapsed')}: {Math.floor((runtime.elapsedMs || 0) / 60000)}{t('dashboardStay.statusMinutes')} · {runtime.hasNotifiedForCurrentStay ? t('dashboardStay.statusNotifiedYes') : t('dashboardStay.statusNotifiedNo')}</>}
         </Text>
       </View>
     </View>
