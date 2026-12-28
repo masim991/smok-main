@@ -203,7 +203,8 @@
     "deleteConfirm": "Are you sure you want to delete this smoking area?",
     "kind": {
       "booth": "Smoking booth",
-      "open": "Open-air smoking area"
+      "open": "Open-air smoking area",
+      "unknown": "Type not confirmed"
     },
     "verifiedOn": "Information date {{date}}",
     "newZone": "New smoking area",
@@ -212,7 +213,10 @@
     "required": "(required)",
     "publicNotice": "Other members will see this. Don't add places you want to keep private, such as your home.",
     "positionFailed": "Couldn't find your location. Check that location is turned on for this phone.",
-    "away": "About {{distance}} away in a straight line"
+    "away": "About {{distance}} away in a straight line",
+    "memberNote": "Note from a member: {{note}}",
+    "directions": "Directions in a map app",
+    "noMapApp": "No map app found on this phone."
   },
   "history": {
     "chart": {

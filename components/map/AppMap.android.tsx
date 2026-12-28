@@ -6,10 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { circlePolygon, regionToBounds, viewToRegion } from './mapGeometry';
 import { loadMapStyle } from './mapStyle';
+import { ZONE_PINS } from './zonePins';
 import type { AppMapHandle, AppMapProps, Point } from './AppMap.types';
 
-const ZONE_IMAGES = { zone: require('@/assets/images/zone-marker.png') };
-const PIN_HEIGHT = 44; // the bubble sits above the pin; the library's own offset counts screen pixels, not dp
+const PIN_HEIGHT = 44;
 const toLngLat = (p: Point): [number, number] => [p.longitude, p.latitude];
 const toPoint = ([longitude, latitude]: [number, number]): Point => ({ latitude, longitude });
 
@@ -23,7 +23,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   const [style, setStyle] = useState<StyleSpecification | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [openZone, setOpenZone] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -36,6 +35,8 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
 
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => camera.current?.fitBounds(regionToBounds(region), { duration }),
+    // fitBounds with the current bounds would change the zoom a little every time.
+    centerOn: (point, duration) => camera.current?.easeTo({ center: toLngLat(point), duration }),
     getCenter: async () => {
       const center = await map.current?.getCenter();
       return center && toPoint(center);
@@ -45,7 +46,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   const pins = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: (zones ?? []).map(zone => ({
-      type: 'Feature', properties: { zone: zone.id }, geometry: { type: 'Point', coordinates: toLngLat(zone.point) },
+      type: 'Feature', properties: { zone: zone.id, kind: zone.kind }, geometry: { type: 'Point', coordinates: toLngLat(zone.point) },
     })),
   }), [zones]);
   // The library reports every pin near the finger, in no useful order: open the one whose picture is closest to it.
@@ -54,9 +55,9 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       const [px, py] = await map.current!.project(toLngLat(zone.point));
       return { id: zone.id, away: Math.hypot(px - x, py - PIN_HEIGHT / 2 - y) };
     }));
-    setOpenZone(near.sort((a, b) => a.away - b.away)[0]?.id ?? null);
+    const nearest = near.sort((a, b) => a.away - b.away)[0];
+    if (nearest) props.onZonePress?.(nearest.id);
   };
-  const open = zones?.find(zone => zone.id === openZone);
 
   if (!style) {
     return (
@@ -83,15 +84,12 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
         attribution={false}
         touchPitch={false}
         touchRotate={false}
-        onPress={e => {
-          setOpenZone(null);
-          props.onPress?.(toPoint(e.nativeEvent.lngLat));
-        }}
+        onPress={e => props.onPress?.(toPoint(e.nativeEvent.lngLat))}
         onLongPress={e => props.onLongPress?.(toPoint(e.nativeEvent.lngLat))}
         onRegionDidChange={e => props.onRegionChange?.(viewToRegion(e.nativeEvent))}
       >
         <Camera ref={camera} initialViewState={{ bounds: regionToBounds(props.initialRegion) }} />
-        <Images images={ZONE_IMAGES} />
+        <Images images={ZONE_PINS} />
         {circle && (
           <GeoJSONSource id="stay-circle" data={circlePolygon(circle.center, circle.radius)}>
             <Layer id="stay-circle-fill" type="fill" paint={{ 'fill-color': circle.color, 'fill-opacity': 0.15 }} />
@@ -103,10 +101,20 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
           data={pins}
           onPress={e => {
             e.stopPropagation();
-            openNearest(e.nativeEvent.point, e.nativeEvent.features.map(f => f.properties?.zone)).catch(() => setOpenZone(null));
+            openNearest(e.nativeEvent.point, e.nativeEvent.features.map(f => f.properties?.zone)).catch(() => {}); // the map closed meanwhile
           }}
         >
-          <Layer id="zone-pins" type="symbol" layout={{ 'icon-image': 'zone', 'icon-anchor': 'bottom', 'icon-allow-overlap': true }} />
+          <Layer
+            id="zone-pins"
+            type="symbol"
+            layout={{
+              'icon-image': ['get', 'kind'],
+              'icon-size': ['case', ['==', ['get', 'zone'], props.selectedZone ?? ''], 1.3, 1],
+              'symbol-sort-key': ['case', ['==', ['get', 'zone'], props.selectedZone ?? ''], 1, 0],
+              'icon-anchor': 'bottom',
+              'icon-allow-overlap': true,
+            }}
+          />
         </GeoJSONSource>
         {myLocation && (
           <Marker lngLat={toLngLat(myLocation)}>
@@ -117,16 +125,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
           <ViewAnnotation lngLat={toLngLat(picked.point)} draggable onDragEnd={e => picked.onMove(toPoint(e.nativeEvent.lngLat))}>
             <View accessibilityLabel={picked.title} style={[styles.picked, { backgroundColor: picked.color }]} />
           </ViewAnnotation>
-        )}
-        {open && (
-          <Marker lngLat={toLngLat(open.point)} anchor="bottom">
-            <View style={{ paddingBottom: PIN_HEIGHT }}>
-              <View accessibilityLiveRegion="polite" style={[styles.callout, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{open.title}</Text>
-                {open.lines.map(line => <Text key={line} style={{ color: colors.textSecondary, fontSize: 13 }}>{line}</Text>)}
-              </View>
-            </View>
-          </Marker>
         )}
       </Map>
       <Text
@@ -145,7 +143,6 @@ const styles = StyleSheet.create({
   retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
   me: { width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: '#fff' },
   picked: { width: 28, height: 28, borderRadius: 14, borderWidth: 4, borderColor: '#fff' },
-  callout: { maxWidth: 260, borderWidth: 1, borderRadius: 10, padding: 10 },
   credit: { position: 'absolute', top: 0, right: 0, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, opacity: 0.9 },
 });
 

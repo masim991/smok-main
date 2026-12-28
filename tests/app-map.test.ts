@@ -1,6 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { describe, afterEach, expect, it, vi } from 'vitest';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { distanceText } from '../lib/zoneText';
+import { directionsUrl, distanceText, zoneLines } from '../lib/zoneText';
 import { circlePolygon, regionAround, regionToBounds, viewToRegion } from '../components/map/mapGeometry';
 import { loadMapStyle, localizeStyle } from '../components/map/mapStyle';
 
@@ -54,4 +54,19 @@ it('zooms so that a small stay circle can be seen', () => {
 
 it('writes a distance people can read', () => {
   expect([4, 344, 994, 996, 1240].map(distanceText)).toEqual(['0m', '340m', '990m', '1.0km', '1.2km']);
+});
+
+describe('zone details', () => {
+  const zone = { id: 'z', title: '서울역 (15번 출구)', description: '의자 있음', latitude: 37.5, longitude: 127.1, created_at: '', created_by: null, kind: 'unknown', address: null, verified_on: null } as const;
+  const t = (key: string) => key;
+  it('always names the type first, because the details show it next to the pin', () => {
+    expect(zoneLines(zone, t)).toEqual(['map.kind.unknown', '의자 있음']);
+  });
+  it('says when the words are a member\'s', () => {
+    expect(zoneLines({ ...zone, created_by: 'u' }, t)[1]).toBe('map.memberNote');
+  });
+  it('opens the map app with the name, without brackets that would end it early', () => {
+    expect(directionsUrl(zone, 'android')).toBe(`geo:37.5,127.1?q=37.5,127.1(${encodeURIComponent('서울역  15번 출구')})`);
+    expect(directionsUrl(zone, 'ios')).toBe('https://maps.apple.com/?daddr=37.5,127.1');
+  });
 });

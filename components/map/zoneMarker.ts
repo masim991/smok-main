@@ -1,7 +1,9 @@
-// Smoking area pin: green means allowed (red reads as "no smoking"), with a white cigarette and smoke.
-// The native map uses assets/images/zone-marker*.png, drawn from this same SVG at 1x, 2x and 3x.
+// Smoking area pins with a white cigarette and smoke. Green means allowed (red reads as "no smoking"),
+// a booth also has its own shape so color is not the only sign, and grey means the type is not known.
+// The native maps use assets/images/zone-marker*.png, drawn from these at 1x, 2x and 3x.
 export const ZONE_MARKER = { width: 36, height: 44 }
-export const ZONE_MARKER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
-<path d="M18 43C18 43 34 28.5 34 17A16 16 0 0 0 2 17C2 28.5 18 43 18 43Z" fill="#047857" stroke="#fff" stroke-width="2"/>
-<g transform="translate(7.2 6.4) scale(.9)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14z" fill="#fff"/><path d="M21 12.2v3.6"/><path d="M17 8c0-2.5-2-2.5-2-5"/><path d="M21.5 8c0-2.5-2-2.5-2-5"/></g></svg>`
+export const ZONE_MARKER_SVGS = {
+  open: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44"><path d="M18 42.5C18 42.5 34 28.5 34 17A16 16 0 0 0 2 17C2 28.5 18 42.5 18 42.5Z" fill="#047857" stroke="#fff" stroke-width="2.5"/><g transform="translate(7.2 6.4) scale(.9)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14z" fill="#fff"/><path d="M21 12.2v3.6"/><path d="M17 8c0-2.5-2-2.5-2-5"/><path d="M21.5 8c0-2.5-2-2.5-2-5"/></g></svg>`,
+  booth: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44"><path d="M7 2H29A5 5 0 0 1 34 7V29A5 5 0 0 1 29 34H23.5L18 42.5L12.5 34H7A5 5 0 0 1 2 29V7A5 5 0 0 1 7 2Z" fill="#312E81" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M7.5 29V8.5H28.5V29" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(9.9 11.2) scale(.7)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14z" fill="#fff"/><path d="M21 12.2v3.6"/><path d="M17 8c0-2.5-2-2.5-2-5"/><path d="M21.5 8c0-2.5-2-2.5-2-5"/></g></svg>`,
+  unknown: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44"><path d="M18 42.5C18 42.5 34 28.5 34 17A16 16 0 0 0 2 17C2 28.5 18 42.5 18 42.5Z" fill="#475569" stroke="#fff" stroke-width="2.5"/><g transform="translate(7.2 6.4) scale(.9)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14z" fill="#fff"/><path d="M21 12.2v3.6"/><path d="M17 8c0-2.5-2-2.5-2-5"/><path d="M21.5 8c0-2.5-2-2.5-2-5"/></g></svg>`,
+}

@@ -2,9 +2,8 @@ import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { AppMapHandle, AppMapProps } from './AppMap.types';
+import { ZONE_PINS } from './zonePins';
 
-// A bitmap pin is drawn once by the map; a view inside every marker is slow.
-const ZONE_PIN = require('@/assets/images/zone-marker.png');
 const PIN_OFFSET = { x: 0, y: -22 }; // the image is centred on the point
 
 /** Apple Maps: free and needs no key. */
@@ -14,6 +13,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   const mapRef = useRef<MapView | null>(null);
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => mapRef.current?.animateToRegion(region, duration),
+    centerOn: (center, duration) => mapRef.current?.animateCamera({ center }, { duration }),
     getCenter: async () => (await mapRef.current?.getCamera())?.center,
   }), []);
   return (
@@ -23,7 +23,8 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       userInterfaceStyle={theme}
       initialRegion={props.initialRegion}
       onRegionChangeComplete={props.onRegionChange}
-      onPress={e => props.onPress?.(e.nativeEvent.coordinate)}
+      // Apple Maps reports a tap on a pin here as well.
+      onPress={e => { if (e.nativeEvent.action !== 'marker-press') props.onPress?.(e.nativeEvent.coordinate); }}
       onLongPress={e => props.onLongPress?.(e.nativeEvent.coordinate)}
     >
       {myLocation && <Marker coordinate={myLocation} pinColor={colors.primary} />}
@@ -40,10 +41,10 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
         <Marker
           key={zone.id}
           coordinate={zone.point}
-          image={ZONE_PIN}
+          image={ZONE_PINS[zone.kind]}
           centerOffset={PIN_OFFSET}
-          title={zone.title}
-          description={zone.lines.join(' · ')}
+          accessibilityLabel={zone.title}
+          onPress={() => props.onZonePress?.(zone.id)}
         />
       ))}
       {circle && <Circle center={circle.center} radius={circle.radius} strokeColor={circle.color} fillColor="rgba(0,122,255,0.1)" />}

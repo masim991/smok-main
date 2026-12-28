@@ -10,16 +10,17 @@ import { useTranslation } from 'react-i18next'
 import type { SmokingZone } from '@/lib/supabase'
 import { fetchZonesInBounds } from '@/lib/zoneQueries'
 import { zoneLines } from '@/lib/zoneText'
-import { ZONE_MARKER, ZONE_MARKER_SVG } from './zoneMarker'
+import { ZONE_MARKER, ZONE_MARKER_SVGS } from './zoneMarker'
 import { DARK_TILE_CSS, OSM_ATTRIBUTION, OSM_TILE_URL } from './leafletConfig'
 
-const zoneIcon = divIcon({
-  html: ZONE_MARKER_SVG,
+const zoneIcon = (html: string) => divIcon({
+  html,
   className: '', // drops Leaflet's white square
   iconSize: [ZONE_MARKER.width, ZONE_MARKER.height],
   iconAnchor: [ZONE_MARKER.width / 2, ZONE_MARKER.height],
   popupAnchor: [0, -ZONE_MARKER.height],
 })
+const ZONE_ICONS = { open: zoneIcon(ZONE_MARKER_SVGS.open), booth: zoneIcon(ZONE_MARKER_SVGS.booth), unknown: zoneIcon(ZONE_MARKER_SVGS.unknown) }
 
 // Web is read-only: zone writes, auto-recording, alerts and realtime stay in the native app.
 function ZoneLoader({ onBounds }: { onBounds: (map: LeafletMap) => void }) {
@@ -82,7 +83,7 @@ export default function SmokingZonesMapWeb() {
         <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
         {user && <ZoneLoader onBounds={loadZones} />}
         {zones?.map(z => (
-          <Marker key={z.id} position={[z.latitude, z.longitude]} icon={zoneIcon} title={z.title} alt={z.title}>
+          <Marker key={z.id} position={[z.latitude, z.longitude]} icon={ZONE_ICONS[z.kind]} title={z.title} alt={z.title}>
             <Popup maxWidth={220}><b>{z.title}</b>{zoneLines(z, t).map(line => <div key={line}>{line}</div>)}</Popup>
           </Marker>
         ))}

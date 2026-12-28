@@ -216,7 +216,8 @@
     "deleteConfirm": "이 흡연구역을 정말 삭제하시겠습니까?",
     "kind": {
       "booth": "흡연부스",
-      "open": "개방형 흡연구역"
+      "open": "개방형 흡연구역",
+      "unknown": "종류 확인 안 됨"
     },
     "verifiedOn": "정보 기준일 {{date}}",
     "newZone": "새 흡연구역",
@@ -225,7 +226,10 @@
     "required": "(꼭 써 주세요)",
     "publicNotice": "저장하면 다른 회원에게도 보여요. 집처럼 알리고 싶지 않은 곳은 등록하지 마세요.",
     "positionFailed": "지금 위치를 찾지 못했어요. 휴대폰의 위치 기능이 켜져 있는지 확인해 주세요.",
-    "away": "내 위치에서 약 {{distance}} (직선거리)"
+    "away": "내 위치에서 약 {{distance}} (직선거리)",
+    "memberNote": "회원이 쓴 설명: {{note}}",
+    "directions": "지도 앱에서 길찾기",
+    "noMapApp": "길을 찾을 지도 앱이 없어요."
   },
   "history": {
     "chart": {
