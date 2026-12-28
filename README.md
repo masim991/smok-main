@@ -1,74 +1,92 @@
-# Smok 개발 및 검증
+# Smok
 
-Expo 54 / React Native 0.81 앱입니다. Android와 iOS가 우선 대상입니다. 기준 README에는 `smok` 한 줄만 있었습니다.
+피운 담배를 기록하고, 줄이거나 끊는 목표를 관리하고, 근처 흡연구역을 찾는 앱입니다.
 
-## 기준선 (2026-10-14)
+- 대상: **Android, iOS**. 웹은 개발 중 화면을 미리 보는 용도이며 출시 대상이 아닙니다.
+- 언어: 한국어, 영어
+- 기술: Expo 54, React Native 0.81, TypeScript, Supabase
+- 상태: 개발 중입니다. Android 에뮬레이터로 확인하고 있으며, iOS와 실제 휴대폰 검증은 남아 있습니다.
 
-- 분석 기준: `336abd42e9a5b3e777faf2c7673a9c3f46e4ffa7` (작업 시작 시 원격 `main` HEAD).
-- 전달된 폴더에는 `.git`이 없었습니다. 별도 복제한 기준 저장소와 추적 파일 100개를 비교했고, 줄 끝 차이를 제외하면 모두 일치했습니다. 원래 폴더의 브랜치와 커밋은 확인할 수 없어 이후 작업 추적용으로 기준 저장소의 Git 메타데이터를 복구했습니다.
-- 최초 코드에는 테스트 명령, 테스트 파일, ESLint 설정 및 Supabase 스키마/RLS/Edge Function 정의가 없습니다. 서버 구조와 정책은 검증되지 않았습니다.
+## 기능
 
-## 참조 관계
+| 탭 | 할 수 있는 것 |
+| --- | --- |
+| 홈 | 오늘 기록 보기, 한 번 눌러 기록, 자동으로 찾은 기록 확인 |
+| 기록 | 날짜별 기록 추가·수정·삭제와 되돌리기, 기분·상황·장소 남기기 |
+| 목표 | 하루 한도, 7일·30일 연속 안 피우기 |
+| 통계 | 주·월별 개비 수, 많이 피우는 시간대 |
+| 장소 | 흡연구역 지도와 목록, 길찾기, 구역 등록, 틀린 정보 제보, 한곳에 오래 머물 때 알림 |
+| 설정 | 닉네임, 알림, 감지 방식, 화면 밝기, 언어, 로그아웃, 계정 삭제 |
 
-```mermaid
-flowchart TD
-  Root[app/_layout.tsx] --> Theme[contexts/ThemeContext]
-  Root --> Auth[contexts/AuthContext]
-  Root --> Settings[contexts/SettingsContext]
-  Root --> Data[components/contexts/DataContext]
-  Root --> Stay[contexts/LocationStayContext]
-  Auth --> Supabase[lib/supabase.ts]
-  Data --> Supabase
-  Data --> Store[components/services/storage/LocalMemoryStorage.ts]
-  Store --> Async[AsyncStorage]
-  Data --> Notifications[components/services/notifications/LocalNotifications.ts]
-  Stay --> Data
-  Stay --> Location[utils/location.ts]
-  Tabs[app/(tabs)/*] --> Theme
-  Tabs --> Auth
-  Tabs --> Settings
-  Tabs --> Data
-  Tabs --> Stay
-  Tabs --> Detection[components/services/detection/*]
-  Tabs --> Background[components/services/location/BackgroundLocation.ts]
-```
+탭 화면은 로그인해야 쓸 수 있습니다. 기록은 휴대폰에 먼저 저장하고 서버와 맞추므로 인터넷이 끊겨도 남길 수 있습니다. 두 기기에서 같은 기록을 다르게 고치면 덮어쓰지 않고 어느 쪽을 남길지 묻습니다.
 
-Expo Router는 `app/`을 라우트 루트로 사용합니다. `app/index.tsx`는 인증 상태에 따라 로그인 또는 대시보드로 이동하며, `app/(tabs)/_layout.tsx`에 대시보드·기록·목표·히스토리·지도·설정 탭이 있습니다. `app/(tabs)/map.tsx`가 플랫폼별 지도 컴포넌트를 참조합니다. 참조와 번들 검증을 거친 복제 `components/app/` 라우트는 Phase 2에서 정리했습니다. 같은 `/dashboard` 경로를 쓰던 `app/dashboard.tsx`와 미사용 복제 Context·훅·이미지는 Phase 4 S1에서 삭제했고, 로그아웃은 설정 화면의 계정 섹션으로 옮겼습니다. `components/contexts/DataContext.tsx`는 루트와 여러 화면에서 직접 사용합니다.
+## 시작하기
 
-기존 로컬 키 `@SmokeTracker:entries`, `@SmokeTracker:goals`와 인증 키 `@SmokeTracker:supabase-auth`는 유지합니다. Phase 1은 계정별 스냅샷을 별도 키에 저장하며 기존 로컬 기록은 설정에서 명시적으로 가져올 수 있습니다. 동기화 및 서버 검증 조건은 [Phase 1 결과](docs/phase1-safety.md)와 [서버 계약](docs/server-contract.md)에 있습니다.
-
-## VS Code 터미널 명령
-
-저장소 루트에서 Node.js 24와 npm을 사용합니다. Windows PowerShell의 실행 정책이 `npm.ps1`을 차단하면 아래 명령에서 `npm` 대신 `npm.cmd`를 사용합니다.
+Node.js와 npm이 필요합니다. Node.js 22.14에서 확인했습니다.
 
 ```powershell
 npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run build:web
-npm start
+npm run android
 ```
 
-현재 `npm test`는 38개 테스트가 통과합니다. 기기와 실제 서버 검증은 아직 필요합니다.
+`npm run android`는 앱을 빌드해 에뮬레이터나 연결된 휴대폰에 설치합니다. Android Studio(Android SDK)가 필요합니다. iOS는 macOS에서 `npm run ios`를 사용합니다. 네이티브 모듈을 쓰므로 Expo Go에서는 실행되지 않습니다.
 
-Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. `android/`와 `ios/` 폴더는 `app.json`에서 만들어지므로 git에 넣지 않습니다. Android 지도는 MapLibre와 OpenFreeMap을 쓰므로 키가 필요 없고, iOS는 Apple 지도를 씁니다. 위치·알림 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
-
-## Android/iOS 수동 검증표
-
-| 영역 | 각 플랫폼에서 확인할 절차 |
+| 명령 | 하는 일 |
 | --- | --- |
-| 계정 | 기존 계정 로그인, 로그아웃, 재로그인 후 각 계정의 기록과 목표 분리 |
-| 기록 | 추가·삭제 후 재시작, 오프라인 추가 후 재연결, 자정 전후 및 시간대 변경 시 날짜와 합계 |
-| 목표 | 빈 기록에서 진행률, 일일 한도 초과, 연속 금연일, 완료 후 재시작과 동기화 |
-| 통계 | 빈 기록, 주·월 경계, 같은 날 여러 건, 선택일과 차트 수치 |
-| 동기화 | 두 기기에서 순차 및 동시 수정, 네트워크 오류 시 로컬 기록 보존 |
-| 위치 | 전경/백그라운드 권한 거부·허용, 체류 알림, 배터리 소비와 오탐 |
-| 알림·감지 | 알림 권한 거부·허용, 자동 기록의 오탐과 중복 |
-| 지도 | 위치 권한 및 구역 조회·등록·편집·삭제. 서버 RLS 확인 전에는 테스트 계정 사용 |
+| `npm start` | 개발 서버 시작 (앱을 이미 설치했을 때) |
+| `npm run typecheck` | 타입 검사 |
+| `npm run lint` | 코드 규칙 검사 |
+| `npm test` | 테스트 |
+| `npm run build:web` | 미리보기용 웹 빌드 |
 
-## 웹 지원 범위
+- PowerShell이 `npm.ps1` 실행을 막으면 `npm` 대신 `npm.cmd`를 사용합니다.
+- `android/`와 `ios/`는 `app.json`에서 만들어지는 폴더라 git에 넣지 않습니다.
+- 지도는 Android가 MapLibre와 OpenFreeMap, iOS가 Apple 지도입니다. 둘 다 API 키가 필요 없습니다.
 
-웹용 지도 화면은 Android/iOS 전용 기능이라는 안내만 표시하며 지도/구역 저장 조작을 제공하지 않습니다. 위치 백그라운드 작업, 네이티브 알림은 웹 지원으로 확인되지 않았습니다. Phase 2에서 `npm run build:web`은 통과했지만 브라우저 실사용 검증은 아직 필요합니다. 조사와 검증 결과는 [Phase 0 조사](docs/phase0-baseline.md)에 기록합니다.
+## 폴더
 
-단계별 결과: [Phase 1 정확성·안전](docs/phase1-safety.md) · [Phase 2 구조·성능](docs/phase2-structure-performance.md) · [Phase 3 UX 제안](docs/phase3-ux-proposal.md). 서버 변경 전 검증 조건은 [서버 계약](docs/server-contract.md), 원격 삭제 충돌 처리안은 [동기화 정책 제안](docs/remote-deletion-policy-proposal.md)을 참고하세요.
+| 폴더 | 내용 |
+| --- | --- |
+| `app/` | 화면과 경로 (Expo Router) |
+| `components/` | 화면 부품. 공통 부품은 `components/ui/` |
+| `components/contexts/` | 기록·목표 데이터와 동기화 |
+| `components/services/` | 저장소, 알림, 위치 |
+| `contexts/` | 로그인, 설정, 테마, 감지, 머문 시간 |
+| `lib/` | 날짜·목표·통계 계산, 동기화 규칙, Supabase 연결 |
+| `locales/` | 한국어·영어 문구. 두 파일의 키는 같아야 합니다 |
+| `supabase/` | 데이터베이스 변경 SQL, 계정 삭제 함수 |
+| `tests/` | 자동 테스트 (Vitest) |
+| `docs/` | 조사와 설계 기록 |
+
+전역 상태는 [app/_layout.tsx](app/_layout.tsx)에서 `Theme → Auth → Settings → Data → Detection → LocationStay` 순서로 감쌉니다. 안쪽은 바깥쪽을 쓸 수 있습니다.
+
+## 서버 (Supabase)
+
+연결 주소와 공개용 키는 `app.json`의 `extra`(`supabaseUrl`, `supabaseAnonKey`)에서 읽습니다. 서버 관리자 키(`service_role`)는 앱이나 저장소에 넣지 않습니다.
+
+앱이 쓰는 표는 `entries`(기록), `goals`(목표), `smoking_zones`(흡연구역), `zone_reports`(제보)입니다. 계정 삭제는 [delete-user](supabase/functions/delete-user/index.ts) 함수가 처리합니다.
+
+`supabase/migrations/`에는 2026-12-22 이후의 변경만 있습니다. 기본 표를 만드는 SQL은 없으므로 이 폴더만으로 새 서버를 만들 수는 없습니다.
+
+## 흡연구역 정보
+
+지자체 공개 자료를 바탕으로 한 공식 흡연구역 54곳이 들어 있습니다(2026-12-28 기준). 서울·경기·인천·부산·세종·울산의 일부이며 전국 자료가 아닙니다. 영어 이름은 직접 번역한 것이라 시설의 공식 표기와 다를 수 있습니다. 출처는 [흡연구역 데이터](docs/smoking-zone-data.md)에 있습니다.
+
+## 출시 전에 휴대폰에서 확인할 것
+
+| 영역 | 확인할 내용 |
+| --- | --- |
+| 계정 | 로그인·로그아웃, 계정별 기록 분리, 계정 삭제 후 서버에 자료가 남지 않는지 |
+| 기록 | 추가·수정·삭제 후 앱 재시작, 오프라인 기록 후 재연결, 자정과 시간대 변경 |
+| 목표·통계 | 하루 한도 초과, 연속 일수, 주·월 경계의 합계 |
+| 동기화 | 두 기기에서 같은 기록 수정·삭제 |
+| 위치·알림 | 권한 거부와 허용, 머문 시간 알림, 앱을 닫은 뒤의 알림, 하룻밤 배터리 사용량 |
+| 지도 | 구역 조회·등록·수정·삭제, 길찾기, 제보 |
+| 접근성 | TalkBack·VoiceOver, 큰 글씨 |
+
+## 문서
+
+- [흡연구역 데이터](docs/smoking-zone-data.md)
+- [웨어러블로 흡연을 알아볼 수 있나](docs/wearable-feasibility.md)
+- [Phase 4 참고 자료 조사](docs/phase4-reference-research.md)
+- 지난 단계 기록: [Phase 0](docs/phase0-baseline.md) · [Phase 1](docs/phase1-safety.md) · [Phase 2](docs/phase2-structure-performance.md) · [Phase 3](docs/phase3-ux-proposal.md) · [서버 계약](docs/server-contract.md) · [원격 삭제 정책 제안](docs/remote-deletion-policy-proposal.md). 작성 당시 기준이라 지금 코드와 다를 수 있습니다.
