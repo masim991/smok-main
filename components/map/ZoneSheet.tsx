@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { AccessibilityInfo, BackHandler, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import React, { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Navigation, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { SmokingZone } from '@/lib/supabase';
 import { directionsUrl, distanceText, zoneLines } from '@/lib/zoneText';
+import { useBackToClose } from '@/components/useBackToClose';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
@@ -20,11 +20,7 @@ export function ZoneSheet({ zone, away, onClose }: { zone: SmokingZone; away: nu
   useEffect(() => {
     if (title.current) AccessibilityInfo.sendAccessibilityEvent(title.current, 'focus');
   }, [zone.id]);
-  // Only while this tab is in front: the map stays mounted behind the other tabs.
-  useFocusEffect(useCallback(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
-    return () => back.remove();
-  }, [onClose]));
+  useBackToClose(onClose);
 
   const [kind, ...lines] = zoneLines(zone, t);
   const text = { color: colors.text, fontSize: fontSize.body, lineHeight: 20 };

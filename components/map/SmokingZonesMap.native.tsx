@@ -6,7 +6,11 @@ import AppMap from './AppMap';
 import type { AppMapHandle, Point, Region } from './AppMap.types';
 import { ZONE_PINS } from './zonePins';
 import { ZoneSheet } from './ZoneSheet';
+import { List, LocateFixed, Plus } from 'lucide-react-native';
+import { useBackToClose } from '@/components/useBackToClose';
 import { Banner } from '@/components/ui/Banner';
+import { Button } from '@/components/ui/Button';
+import { radius } from '@/components/ui/tokens';
 import { notify } from '@/components/ui/dialogs';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -55,6 +59,8 @@ export default function SmokingZonesMap() {
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [selectingOnMap, setSelectingOnMap] = useState(false);
+  const stopSelecting = useCallback(() => setSelectingOnMap(false), []);
+  useBackToClose(selectingOnMap ? stopSelecting : null);
   const latestRef = useRef<{
     region: Region | null;
     fetchZones: (region: Region) => Promise<void>;
@@ -371,7 +377,7 @@ export default function SmokingZonesMap() {
             }}
           />
         )}
-        {added ? <View pointerEvents="none" style={{ position: 'absolute', left: 12, right: 12, top: 12 }}><Banner tone="info" message={t('map.added')} /></View> : null}
+        {added || selectingOnMap ? <View pointerEvents="none" style={styles.notice}><Banner tone="info" message={t(selectingOnMap ? 'map.pickHint' : 'map.added')} /></View> : null}
         {selectingOnMap && (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 24, height: 24 }}>
@@ -384,34 +390,33 @@ export default function SmokingZonesMap() {
 
       {openZone ? (
         <ZoneSheet zone={openZone} away={myLocation ? distanceMeters(myLocation, openZone) : null} onClose={closeZone} />
-      ) : <View style={[styles.fabRow, { backgroundColor: 'transparent' }]}>
-        <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={centerOnMe}>
-          <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.useMyLocation')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}
-          onPress={() => setLocationChoiceVisible(true)}
-        >
-          <Text style={[styles.fabText, { color: colors.text }]}>{t('map.addZone')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.fab, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]} onPress={() => setListVisible(true)}>
-          <Text style={[styles.fabText, { color: colors.text }]}>{t('map.viewZones')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.fab, { backgroundColor: selectingOnMap ? colors.error : colors.surface, borderWidth: 1, borderColor: colors.border }]}
-          onPress={() => setSelectingOnMap((v) => !v)}
-        >
-          <Text style={[styles.fabText, { color: selectingOnMap ? colors.onStatus : colors.text }]}>{selectingOnMap ? t('map.exitSelectMode') : t('map.pickOnMap')}</Text>
-        </TouchableOpacity>
-        {selectingOnMap && (
+      ) : selectingOnMap ? (
+        <View pointerEvents="box-none" style={[styles.controls, styles.row]}>
+          <View style={[styles.onMap, { backgroundColor: colors.surface }]}>
+            <Button variant="secondary" label={t('common.cancel')} onPress={stopSelecting} />
+          </View>
+          <Button label={t('map.confirmCenter')} onPress={() => { void confirmCenter(); }} />
+        </View>
+      ) : (
+        <View pointerEvents="box-none" style={styles.controls}>
           <TouchableOpacity
-            style={[styles.fab, { backgroundColor: colors.primary }]}
-            onPress={() => { void confirmCenter(); }}
+            accessibilityRole="button"
+            accessibilityLabel={t('map.goToMe')}
+            style={[styles.locate, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={centerOnMe}
           >
-            <Text style={[styles.fabText, { color: colors.onPrimary }]}>{t('map.confirmCenter')}</Text>
+            <LocateFixed size={24} color={colors.primary} />
           </TouchableOpacity>
-        )}
-      </View>}
+          <View pointerEvents="box-none" style={styles.row}>
+            <View style={[styles.onMap, { backgroundColor: colors.surface }]}>
+              <Button variant="secondary" icon={<List size={20} color={colors.text} />} label={t('map.list')} accessibilityLabel={t('map.viewZones')} onPress={() => setListVisible(true)} />
+            </View>
+            <View style={[styles.onMap, { backgroundColor: colors.surface }]}>
+              <Button variant="secondary" icon={<Plus size={20} color={colors.text} />} label={t('map.add')} accessibilityLabel={t('map.addZone')} onPress={() => setLocationChoiceVisible(true)} />
+            </View>
+          </View>
+        </View>
+      )}
 
       <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={closeForm}>
         <KeyboardAvoider style={styles.modalBackdrop}>
@@ -443,17 +448,11 @@ export default function SmokingZonesMap() {
       <Modal visible={locationChoiceVisible} transparent animationType="fade" onRequestClose={() => setLocationChoiceVisible(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.title, { color: colors.text }]}>{t('map.chooseLocation')}</Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
-              <TouchableOpacity onPress={() => setLocationChoiceVisible(false)} style={[styles.modalBtn, { borderColor: colors.border }]}> 
-                <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={choosePickOnMap} style={[styles.modalBtn, { backgroundColor: colors.surface, borderColor: colors.border, marginLeft: 8 }]}> 
-                <Text style={{ color: colors.text }}>{t('map.pickOnMap')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={chooseUseMyLocation} style={[styles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8 }]}> 
-                <Text style={{ color: colors.onPrimary }}>{t('map.useMyLocation')}</Text>
-              </TouchableOpacity>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('map.chooseLocation')}</Text>
+            <View style={{ gap: 8, marginTop: 16 }}>
+              <Button label={t('map.here')} onPress={chooseUseMyLocation} />
+              <Button variant="secondary" label={t('map.pickOnMap')} onPress={choosePickOnMap} />
+              <Button variant="secondary" label={t('common.cancel')} onPress={() => setLocationChoiceVisible(false)} />
             </View>
           </View>
         </View>
@@ -540,9 +539,13 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingTop: 16, paddingHorizontal: 24, paddingBottom: 16 },
   title: { fontSize: 24, fontWeight: '700' },
-  fabRow: { position: 'absolute', bottom: 24, left: 16, right: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
-  fab: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, marginRight: 8, marginBottom: 8, maxWidth: '48%' },
-  fabText: { fontSize: 12, fontWeight: '700' },
+  controls: { position: 'absolute', bottom: 16, left: 16, right: 16, gap: 12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Under a secondary button, which is see-through.
+  onMap: { borderRadius: radius.sm },
+  locate: { alignSelf: 'flex-end', width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  // Below the map's copyright line, which must stay visible.
+  notice: { position: 'absolute', left: 12, right: 12, top: 40 },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
   modalContent: { width: '86%', borderRadius: 12, borderWidth: 1, padding: 16 },
   inputLabel: { fontSize: 14, fontWeight: '600' },

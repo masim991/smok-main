@@ -203,11 +203,10 @@
     "locationPermissionBody": "주변 흡연구역을 표시하려면 위치 권한이 필요해요.",
     "added": "흡연구역이 추가됐어요.",
     "addFailed": "흡연구역 추가에 실패했어요.",
-    "chooseLocation": "위치 선택",
-    "pickOnMap": "지도에서 선택",
-    "exitSelectMode": "선택 종료",
+    "chooseLocation": "어디에 추가할까요?",
+    "pickOnMap": "지도에서 고르기",
     "confirmCenter": "여기로 선택",
-    "viewZones": "흡연구역 보기",
+    "viewZones": "흡연구역 목록 보기",
     "zonesList": "흡연구역 목록",
     "centerHere": "지도에서 보기",
     "edit": "수정",
@@ -229,7 +228,12 @@
     "away": "내 위치에서 약 {{distance}} (직선거리)",
     "memberNote": "회원이 쓴 설명: {{note}}",
     "directions": "지도 앱에서 길찾기",
-    "noMapApp": "길을 찾을 지도 앱이 없어요."
+    "noMapApp": "길을 찾을 지도 앱이 없어요.",
+    "goToMe": "내 위치로 이동",
+    "list": "목록",
+    "add": "추가",
+    "here": "지금 있는 곳",
+    "pickHint": "지도를 움직여 십자 표시를 맞춰 주세요."
   },
   "history": {
     "chart": {

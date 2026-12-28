@@ -190,11 +190,10 @@
     "locationPermissionBody": "We need your location to show smoking areas around you.",
     "added": "Smoking area added.",
     "addFailed": "Couldn't add the smoking area.",
-    "chooseLocation": "Choose location",
-    "pickOnMap": "Pick on map",
-    "exitSelectMode": "Cancel",
-    "confirmCenter": "Select here",
-    "viewZones": "View list",
+    "chooseLocation": "Where is it?",
+    "pickOnMap": "Choose on map",
+    "confirmCenter": "Choose here",
+    "viewZones": "List of smoking areas",
     "zonesList": "Smoking area list",
     "centerHere": "Show on map",
     "edit": "Edit",
@@ -216,7 +215,12 @@
     "away": "About {{distance}} away in a straight line",
     "memberNote": "Note from a member: {{note}}",
     "directions": "Directions in a map app",
-    "noMapApp": "No map app found on this phone."
+    "noMapApp": "No map app found on this phone.",
+    "goToMe": "Go to my location",
+    "list": "List",
+    "add": "Add",
+    "here": "Where I am now",
+    "pickHint": "Move the map to put the cross on the spot."
   },
   "history": {
     "chart": {

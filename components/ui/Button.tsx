@@ -11,16 +11,18 @@ export type ButtonProps = {
   disabled?: boolean
   // While true the button ignores presses. Taps before the parent re-renders still need a guard in the caller.
   loading?: boolean
+  // For a short label that needs more words when read aloud; must contain the label.
+  accessibilityLabel?: string
 }
 
-export function Button({ label, onPress, variant = 'primary', icon, disabled, loading }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', icon, disabled, loading, accessibilityLabel = label }: ButtonProps) {
   const { colors } = useTheme()
   const c = buttonColors(variant, colors)
   const inactive = disabled || loading
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       // react-native-web drops accessibilityState.busy; the aria prop reaches the DOM.
       aria-busy={!!loading}
