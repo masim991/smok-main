@@ -22,6 +22,7 @@ vi.mock('expo-location', () => ({
   requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
   getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
   getProviderStatusAsync: async () => ({ networkAvailable: m.network }),
+  hasStartedLocationUpdatesAsync: async () => false,
   startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
 }));
 vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
@@ -94,4 +95,37 @@ it('alerts once after staying at the same point for the chosen time', async () =
   expect(m.sent).toEqual([]);
   await at(2); await at(3);
   expect(m.sent).toEqual(['stayAlert.onceTitle']);
+});
+
+it('leaves out the time the phone was off, without starting the stay again', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  const elapsed = () => JSON.parse(m.store.get('stay_monitor_runtime')!).elapsedMs / 60_000;
+  await at(0); await at(1);
+  await at(481); // eight hours off
+  expect(m.sent).toEqual([]);
+  expect(elapsed()).toBe(1);
+  await at(482);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+  await at(962); await at(963); await at(966);
+  expect(m.sent).toHaveLength(1);
+  expect(elapsed()).toBe(6);
+  await at(976); // ten minutes of updates held back still count
+  expect(elapsed()).toBe(16);
+});
+
+it('is not fooled by an old position that arrives late', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await at(0); await at(1); await at(-20); await at(2);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+});
+
+it('starts a new stay when the alerts are turned on again', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await launch();
+  await at(0); await at(2);
+  await act(async () => { await stay.toggleEnabled(false); await stay.toggleEnabled(true); });
+  await at(200); await at(201);
+  expect(m.sent).toHaveLength(1);
+  await at(202);
+  expect(m.sent).toHaveLength(2);
 });

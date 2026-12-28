@@ -116,7 +116,6 @@
     "featureLabel": "Get alerts",
     "targetAutoLabel": "Set a place and how many metres around it count.",
     "radiusPlaceholder": "Radius (meters)",
-    "timeHint": "Change how long to wait in the Settings tab.",
     "setFromCurrent": "Use where I am now",
     "statusPrefix": "Status",
     "statusInside": "Inside",
@@ -422,17 +421,16 @@
     "detection": {
       "title": "Logging from stays",
       "off": "Off",
-      "offDesc": "Never logged or asked about. Stay alerts are turned off separately.",
+      "offDesc": "Nothing is logged or asked. Turn stay alerts off separately in the Places tab.",
       "confirm": "Review first (default)",
       "confirmDesc": "Logged only after you confirm on Home. Unreviewed stays clear after 24 hours.",
       "auto": "Log automatically",
       "autoDesc": "Each stay is logged as 1 cigarette without asking, even if you did not smoke."
     },
     "geofence": {
-      "dwellTitle": "Stay alerts",
       "dwell": {
         "minutesLabel": "Alert after how long?",
-        "minutesDesc": "For the place you saved. Smoking areas on the map always use 3 minutes. Turn alerts on or off in the Places tab.",
+        "minutesDesc": "Only for this place. Smoking areas on the map always use 3 minutes.",
         "notifModeLabel": "How often?",
         "once": "Once",
         "everyBlock": "Every {{count}} min",

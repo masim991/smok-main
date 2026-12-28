@@ -129,7 +129,6 @@
     "featureLabel": "알림 받기",
     "targetAutoLabel": "장소를 정하고, 몇 미터 안에 있을 때 셀지 적어 주세요.",
     "radiusPlaceholder": "머무는 범위(미터)",
-    "timeHint": "몇 분 머물면 알릴지는 설정 탭에서 바꿔요.",
     "setFromCurrent": "지금 있는 곳으로 정하기",
     "statusPrefix": "상태",
     "statusInside": "장소 안",
@@ -441,17 +440,16 @@
     "detection": {
       "title": "머문 장소에서 기록하기",
       "off": "끄기",
-      "offDesc": "기록하지도, 묻지도 않아요. 머문 시간 알림은 따로 꺼야 해요.",
+      "offDesc": "기록하지도, 묻지도 않아요. 머문 시간 알림은 장소 탭에서 따로 꺼요.",
       "confirm": "확인 후 기록 (기본)",
       "confirmDesc": "홈에서 확인한 뒤에만 기록해요. 24시간 안에 확인하지 않으면 사라져요.",
       "auto": "자동 기록",
       "autoDesc": "한 번 머물면 묻지 않고 1개비로 기록해요. 담배를 안 피웠어도 기록될 수 있어요."
     },
     "geofence": {
-      "dwellTitle": "머문 시간 알림",
       "dwell": {
         "minutesLabel": "몇 분 머물면 알릴까요?",
-        "minutesDesc": "내가 저장한 장소에만 써요. 지도의 흡연구역은 늘 3분이에요. 켜고 끄기는 장소 탭에서 해요.",
+        "minutesDesc": "이 장소에만 써요. 지도의 흡연구역은 늘 3분이에요.",
         "notifModeLabel": "몇 번 알릴까요?",
         "once": "한 번만",
         "everyBlock": "{{count}}분마다",

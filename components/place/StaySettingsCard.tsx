@@ -8,12 +8,17 @@ import { regionAround } from '@/components/map/mapGeometry';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
+import { Segmented } from '@/components/ui/Segmented';
+import { Stepper } from '@/components/ui/Stepper';
+import { fontSize, space } from '@/components/ui/tokens';
 import { useLocationStay } from '@/contexts/LocationStayContext';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export function StaySettingsCard() {
   const { colors, theme } = useTheme();
   const { t } = useTranslation();
   const { settings: staySettings, setSettings: setStaySettings, enabled: stayEnabled, toggleEnabled, setFromCurrentLocation, runtime, permissions } = useLocationStay();
+  const { stayMinutes, setStayMinutes, stayNotificationMode, setStayNotificationMode } = useSettings();
   // What is being typed; the saved distance changes only when it is a usable number.
   const [radiusText, setRadiusText] = useState<string | null>(null);
   const mapRef = useRef<StayMapHandle | null>(null);
@@ -54,6 +59,10 @@ export function StaySettingsCard() {
     input: { flex: 1, borderWidth: 1, borderColor: colors.textSecondary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, backgroundColor: colors.background },
     unit: { alignSelf: 'center', color: colors.text, fontSize: 16 },
     label: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
+    // The stepper drops under the text when both no longer fit.
+    when: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.md, marginTop: space.lg },
+    whenText: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+    whenLabel: { fontSize: fontSize.bodyLarge, fontWeight: '500', color: colors.text },
     map: { width: '100%', height: 220, borderRadius: 12, overflow: 'hidden', marginTop: 8 },
     rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   });
@@ -88,7 +97,27 @@ export function StaySettingsCard() {
         />
         <Text style={styles.unit} accessible={false}>m</Text>
       </View>
-      <Text style={{ color: colors.textSecondary, marginTop: 6 }}>{t('dashboardStay.timeHint')}</Text>
+      <View style={styles.when}>
+        <View style={styles.whenText}>
+          <Text style={styles.whenLabel}>{t('settings.geofence.dwell.minutesLabel')}</Text>
+          <Text style={{ color: colors.textSecondary }}>{t('settings.geofence.dwell.minutesDesc')}</Text>
+        </View>
+        <Stepper
+          label={t('settings.geofence.dwell.minutesLabel')}
+          value={stayMinutes || 2}
+          min={1}
+          max={60}
+          valueText={t('settings.geofence.dwell.minutesValue', { count: stayMinutes || 2 })}
+          onChange={n => { void setStayMinutes(n); }}
+        />
+      </View>
+      <Text style={[styles.whenLabel, { marginTop: space.lg, marginBottom: space.sm }]}>{t('settings.geofence.dwell.notifModeLabel')}</Text>
+      <Segmented
+        value={stayNotificationMode}
+        options={[{ value: 'once', label: t('settings.geofence.dwell.once') }, { value: 'every_block', label: t('settings.geofence.dwell.everyBlock', { count: stayMinutes || 2 }) }]}
+        onChange={setStayNotificationMode}
+        accessibilityLabel={t('settings.geofence.dwell.notifModeLabel')}
+      />
       <View style={{ marginTop: 8 }}>
         <Button label={t('dashboardStay.setFromCurrent')} variant="secondary" loading={locating} onPress={() => { void handleSetFromCurrentLocation(); }} />
       </View>

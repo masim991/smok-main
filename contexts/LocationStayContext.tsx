@@ -31,7 +31,12 @@ type RuntimeState = {
   // Set once the stay has been reported to the detection queue; cleared on leaving the area.
   eventRecordedForStay?: boolean;
   lastNotifiedIndex?: number; // minutes blocks notified since threshold
+  lastSeenAt?: number; // time of the latest update
 };
+
+// Updates come about every minute. After a longer silence the phone was off or the app was stopped, so nobody knows
+// where the user was: that time is left out. Long enough for a restart or a few updates the phone held back.
+const MAX_SILENCE_MS = 15 * 60_000;
 
 const DEFAULT_SETTINGS: StaySettings = {
   latitude: null,
@@ -99,16 +104,21 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   for (const loc of locations) {
     const current: LatLng = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
     const inside = isInsideRadius(current, center, radius);
+    const at = (loc.timestamp as number) ?? Date.now();
+    const silence = at - (runtime.lastSeenAt ?? at);
+    runtime.lastSeenAt = Math.max(runtime.lastSeenAt ?? at, at); // an old cached position can arrive late
 
     if (inside) {
       if (!runtime.inside) {
         runtime.inside = true;
-        runtime.startTime = (loc.timestamp as number) ?? Date.now();
+        runtime.startTime = at;
         runtime.elapsedMs = 0;
         runtime.hasNotifiedForCurrentStay = false;
       } else {
-        const start = runtime.startTime ?? Date.now();
-        runtime.elapsedMs = Math.max(runtime.elapsedMs, ((loc.timestamp as number) ?? Date.now()) - start);
+        // Moving the start keeps the same stay, so it is neither alerted nor recorded a second time.
+        const start = (runtime.startTime ?? at) + (silence > MAX_SILENCE_MS ? silence : 0);
+        runtime.startTime = start;
+        runtime.elapsedMs = Math.max(runtime.elapsedMs, at - start);
       }
 
       const thresholdMs = stayMinutes * 60 * 1000;
@@ -120,7 +130,6 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
           const owner = await AsyncStorage.getItem(DETECTION_OWNER_KEY);
           if (owner) {
             const events = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
-            const at = (loc.timestamp as number) ?? Date.now();
             await AsyncStorage.setItem(DETECTION_EVENTS_KEY, JSON.stringify(appendStayEvent(events, owner, runtime.startTime ?? at, at)));
           }
           runtime.eventRecordedForStay = true;
@@ -322,6 +331,9 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return false;
       }
+      // Whatever was measured before it was turned off belongs to an earlier stay.
+      await AsyncStorage.setItem(STORAGE_KEYS.runtime, JSON.stringify(DEFAULT_RUNTIME));
+      setRuntime(DEFAULT_RUNTIME);
       setEnabled(true); // the effect below starts the updates
       await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(true));
       return true;
