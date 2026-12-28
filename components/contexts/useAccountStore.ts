@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { type IStorage } from "@/components/services/storage/Storage"
-import { localMemoryStorage } from "@/components/services/storage/LocalMemoryStorage"
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import { conflictKey, queueMutation, reconcileRemote, sameRecord, type PendingMutation, type RemoteConflict } from "@/lib/syncPolicy"
@@ -9,7 +8,7 @@ import { errorMessage } from "@/lib/errorMessage"
 import { onlyProgressDiffers } from "@/lib/goalUpdates"
 import i18n from "i18next"
 import { entryToRemote, goalProgressToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
-import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
+import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot, type IStorage } from "@/lib/accountStorage"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 
 // A new log has no `base` and its id is its own, so it can always be sent; a changed one may differ on the account by now.
@@ -23,11 +22,9 @@ export type SyncConflict =
 // The signed-in account's local snapshot, its write queues and Supabase sync. Moved verbatim from DataProvider.
 // visible* are scope-checked and are what screens may read; raw* are the unchecked state, used only where
 // DataProvider used them before the split (completeGoal title lookup, goal progress pass and its effect).
-export function useAccountStore(storage?: IStorage) {
-  const store = storage ?? localMemoryStorage
+export function useAccountStore(store: IStorage = AsyncStorage) {
   const [entries, setEntries] = useState<SmokeEntry[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
-  const [pending, setPending] = useState<AccountMutation[]>([])
   const [syncError, setSyncError] = useState<string | null>(null)
   // The last error from the connection. While it is the one shown, trying again later can help.
   const networkError = useRef<string | null>(null)
@@ -82,7 +79,6 @@ export function useAccountStore(storage?: IStorage) {
       snapshotRef.current = snapshot
       setEntries(snapshot.entries)
       setGoals(snapshot.goals)
-      setPending(snapshot.pending)
     }
   }, [store, user?.id])
 
@@ -302,7 +298,6 @@ export function useAccountStore(storage?: IStorage) {
       setSyncError(null)
       setEntries([])
       setGoals([])
-      setPending([])
       blockedMutations.current = new Set()
       uncheckedEdits.current = new Set()
       showConflicts([])
@@ -328,7 +323,6 @@ export function useAccountStore(storage?: IStorage) {
         uncheckedEdits.current = new Set(snapshot.pending.filter(isEdit).map(conflictKey))
         setEntries(snapshot.entries)
         setGoals(snapshot.goals)
-        setPending(snapshot.pending)
         loaded = true
       } catch (e) {
         if (!cancelled) setSyncError(i18n.t('sync.loadFailed', { message: errorMessage(e) }))
@@ -362,17 +356,6 @@ export function useAccountStore(storage?: IStorage) {
       syncFromSupabase()
     }
   }, [user?.id, loadedScope, syncFromSupabase])
-
-  // 주기적으로 캐시 정리
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (store.cleanExpiredCache) {
-        store.cleanExpiredCache()
-      }
-    }, 5 * 60 * 1000) // Clean every 5 minutes
-
-    return () => clearInterval(interval)
-  }, [store])
 
   return {
     visibleEntries,

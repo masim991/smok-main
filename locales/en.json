@@ -105,7 +105,6 @@
     "verifyBody": "We sent a verification link to your email. Please check it and sign in again."
   },
   "dashboard": {
-    "activeGoals": "Active goals",
     "noActive": "No active goal",
     "signOut": "Sign out",
     "guest": "Guest"

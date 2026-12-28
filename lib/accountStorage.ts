@@ -1,6 +1,12 @@
-import type { IStorage } from '@/components/services/storage/Storage'
 import type { Goal, SmokeEntry } from '@/lib/dataTypes'
 import { accountDataKey, type PendingMutation } from './syncPolicy'
+
+// The part of AsyncStorage used here; tests pass one kept in memory.
+export interface IStorage {
+  getItem(key: string): Promise<string | null>
+  setItem(key: string, value: string): Promise<void>
+  multiGet(keys: string[]): Promise<readonly (readonly [string, string | null])[]>
+}
 
 export const ENTRIES_STORAGE_KEY = '@SmokeTracker:entries'
 export const GOALS_STORAGE_KEY = '@SmokeTracker:goals'

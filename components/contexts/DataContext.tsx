@@ -1,11 +1,10 @@
 "use client"
 
-import type * as React from "react"
-import { createContext, useContext, useEffect, type ReactNode, useCallback } from "react"
+import React, { createContext, useContext, useEffect, type ReactNode, useCallback } from "react"
 import i18n from "i18next"
-import { type IStorage } from "@/components/services/storage/Storage"
+import type { IStorage } from "@/lib/accountStorage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
-import { entriesOnDay, weekSummary, monthTrend, goalProgress } from "@/lib/recordMetrics"
+import { entriesOnDay, weekSummary, goalProgress } from "@/lib/recordMetrics"
 import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
 import { useAccountStore, type SyncConflict } from "@/components/contexts/useAccountStore"
 import { sameRecord } from "@/lib/syncPolicy"
@@ -26,10 +25,8 @@ interface DataContextType {
   removeGoal: (id: string) => Promise<void>
   getEntriesByDate: (date: Date) => SmokeEntry[]
   getWeeklySummary: () => { day: string; date: string; cigarettes: number }[]
-  getMonthlyTrend: () => { week: number; average: number; startDate: string; endDate: string }[]
   getGoalProgress: (goal: Goal) => { current: number; target: number; progress: number }
   getActiveGoals: () => Goal[]
-  getCompletedGoals: () => Goal[]
   completeGoal: (id: string) => Promise<void>
   // True once the signed-in (or guest) scope has finished loading.
   ready: boolean
@@ -48,7 +45,7 @@ const DataContext = createContext<DataContextType | undefined>(undefined)
 
 interface DataProviderProps {
   children: ReactNode
-  storage?: IStorage // Optional dependency injection for future DB swap
+  storage?: IStorage // for tests
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ children, storage }) => {
@@ -57,11 +54,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
   // 활성 목표 목록 반환
   const getActiveGoals = useCallback(() => {
     return visibleGoals.filter(goal => goal.status === 'active')
-  }, [visibleGoals])
-
-  // 완료된 목표 목록 반환
-  const getCompletedGoals = useCallback(() => {
-    return visibleGoals.filter(goal => goal.status === 'completed')
   }, [visibleGoals])
 
   const completeGoal = useCallback(async (id: string) => {
@@ -213,11 +205,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     return weekSummary(visibleEntries, new Date())
   }
 
-  // 이번 달 주차별 평균 추세
-  const getMonthlyTrend = (): { week: number; average: number; startDate: string; endDate: string }[] => {
-    return monthTrend(visibleEntries, new Date())
-  }
-
   // entries 변화에 따라 활성 목표의 진행도 갱신 및 완료 처리
   const updateGoalsProgress = useCallback(async () => {
     try {
@@ -266,10 +253,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     removeGoal,
     getEntriesByDate,
     getWeeklySummary,
-    getMonthlyTrend,
     getGoalProgress,
     getActiveGoals,
-    getCompletedGoals,
     completeGoal,
     ready,
     syncError,

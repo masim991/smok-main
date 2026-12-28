@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { errorMessage } from '@/lib/errorMessage';
 import { supabase } from '@/lib/supabase';
@@ -8,6 +9,9 @@ type AuthUser = {
   email?: string | null;
   nickname?: string | null;
 };
+
+const toAuthUser = (u: User | null | undefined): AuthUser | null =>
+  u ? { id: u.id, email: u.email, nickname: u.user_metadata?.nickname ?? null } : null;
 
 // Auth 전역 컨텍스트가 제공하는 기능의 타입 정의
 interface AuthContextType {
@@ -51,8 +55,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (error) throw error;
         if (!mounted) return;
         setAuthError(null);
-        const u = data.session?.user ?? null;
-        setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+        setUser(toAuthUser(data.session?.user ?? null));
       } catch (error) {
         if (mounted) setAuthError(errorMessage(error));
       } finally {
@@ -62,8 +65,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     init();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+      setUser(toAuthUser(session?.user ?? null));
     });
 
     return () => {
@@ -128,8 +130,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const { error, data } = await supabase.auth.updateUser({ data: { nickname } });
       if (error) return { error: errorMessage(error) };
-      const u = data.user;
-      setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+      setUser(toAuthUser(data.user));
       return {};
     } catch (e: any) {
       return { error: errorMessage(e) };

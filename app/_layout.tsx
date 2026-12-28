@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
@@ -21,7 +20,6 @@ function ThemedStatusBar() {
 }
 
 export default function RootLayout() {
-  useFrameworkReady();
   useEffect(() => {
     if (Platform.OS !== 'web') void stopBackgroundLocation();
   }, []);

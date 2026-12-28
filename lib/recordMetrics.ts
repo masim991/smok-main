@@ -70,25 +70,6 @@ export function weekToDateChange(entries: readonly DatedEntry[], now: Date): num
   return last > 0 ? sum(now) - last : null
 }
 
-export function monthTrend(entries: readonly DatedEntry[], now: Date) {
-  const totals = dailyCounts(entries)
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-  const result: { week: number; average: number; startDate: string; endDate: string }[] = []
-  for (let first = 1, week = 1; first <= last; first += 7, week++) {
-    const end = Math.min(first + 6, last)
-    let sum = 0
-    for (let day = first; day <= end; day++) {
-      sum += totals.get(localDayKey(new Date(now.getFullYear(), now.getMonth(), day))) ?? 0
-    }
-    result.push({
-      week, average: sum / (end - first + 1),
-      startDate: localDayKey(new Date(now.getFullYear(), now.getMonth(), first)),
-      endDate: localDayKey(new Date(now.getFullYear(), now.getMonth(), end)),
-    })
-  }
-  return result
-}
-
 // False when progress is not recomputed from entries: manual legacy goals and percentage targets (no stored baseline).
 export function isDerivedProgress(goal: TrackedGoal): boolean {
   return !isManualOnlyGoal(goal) && !(goal.type === 'reduction' && goal.target > 10)

@@ -1,7 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { buttonColors, fontSize, minTouch, radius, space, type ButtonVariant } from './tokens'
+import { buttonColors, focusOutline, fontSize, minTouch, radius, space, type ButtonVariant } from './tokens'
 
 export type ButtonProps = {
   label: string
@@ -35,7 +35,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
           styles.base,
           { backgroundColor: c.background, borderColor: c.border },
           // Outline sits outside the fill: primary's fill and border share the ring color.
-          focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+          focused && focusOutline(colors),
           (pressed || inactive) && styles.dimmed,
         ]
       }}

@@ -4,6 +4,10 @@ export const fontSize = { caption: 12, body: 14, bodyLarge: 16, title: 20, displ
 export const radius = { sm: 8, md: 12, lg: 16 } as const
 export const minTouch = 44
 
+// Ring around whatever has keyboard focus; outside the element, because a primary fill has the same colour.
+export const focusOutline = (colors: { focusRing: string }) =>
+  ({ outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 }) as const
+
 type Palette = {
   primary: string; error: string; warning: string; surface: string; border: string; text: string
   onPrimary: string; onStatus: string

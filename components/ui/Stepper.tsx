@@ -4,7 +4,7 @@ import { Minus, Plus } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/ThemeContext'
 import { stepValue } from '@/lib/stepper'
-import { fontSize, minTouch, radius, space } from './tokens'
+import { focusOutline, fontSize, minTouch, radius, space } from './tokens'
 
 export type StepperProps = {
   label: string
@@ -45,7 +45,7 @@ export function Stepper({ label, value, min, max, onChange, valueText }: Stepper
           return [
             styles.button,
             { backgroundColor: colors.primary },
-            focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+            focused && focusOutline(colors),
             (pressed || disabled) && styles.dimmed,
           ]
         }}

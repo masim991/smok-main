@@ -50,9 +50,9 @@ npm run android
 | `app/` | 화면과 경로 (Expo Router) |
 | `components/` | 화면 부품. 공통 부품은 `components/ui/` |
 | `components/contexts/` | 기록·목표 데이터와 동기화 |
-| `components/services/` | 저장소, 알림, 위치 |
+| `components/services/` | 알림, 위치(앱을 닫아도 도는 머문 시간 계산 포함) |
 | `contexts/` | 로그인, 설정, 테마, 감지, 머문 시간 |
-| `lib/` | 날짜·목표·통계 계산, 동기화 규칙, Supabase 연결 |
+| `lib/` | 날짜·목표·통계 계산, 동기화 규칙, 휴대폰 저장, Supabase 연결 |
 | `locales/` | 한국어·영어 문구. 두 파일의 키는 같아야 합니다 |
 | `supabase/` | 데이터베이스 변경 SQL, 계정 삭제 함수 |
 | `tests/` | 자동 테스트 (Vitest) |

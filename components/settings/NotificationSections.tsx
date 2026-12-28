@@ -47,15 +47,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
 
   // Latest preferences, updated on every render and immediately on each change, so two quick changes
   // before a re-render still schedule from both instead of from a stale render.
-  const latest = useRef<NotificationSettings>({
-    enabled: true,
-    reminderTime: notificationTime,
-    remindersPerDay,
-    tone: notificationTone,
-    weekendMode: weekendReminderMode,
-    progressAlerts: progressAlertsEnabled,
-  });
-  latest.current = {
+  const saved: NotificationSettings = {
     enabled: true,
     reminderTime: notificationTime,
     remindersPerDay,
@@ -63,6 +55,8 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
     weekendMode: weekendReminderMode,
     progressAlerts: progressAlertsEnabled,
   };
+  const latest = useRef(saved);
+  latest.current = saved;
 
   // Every reminder preference goes through here so the schedule always matches what is saved.
   const reschedule = async (changes: Partial<NotificationSettings> = {}) => {

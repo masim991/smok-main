@@ -118,7 +118,6 @@
     "verifyBody": "인증 링크를 이메일로 보냈어요. 확인한 뒤 다시 로그인해 주세요."
   },
   "dashboard": {
-    "activeGoals": "진행 중인 목표",
     "noActive": "진행 중인 목표가 없어요",
     "signOut": "로그아웃",
     "guest": "게스트"

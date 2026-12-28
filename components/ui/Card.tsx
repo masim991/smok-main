@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { fontSize, radius, space } from './tokens'
+import { focusOutline, fontSize, radius, space } from './tokens'
 
 type CardProps = { title?: string; children?: React.ReactNode } & (
   | { onPress?: undefined; accessibilityLabel?: string }
@@ -27,7 +27,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
       onPress={onPress}
       style={(state) => {
         const { pressed, focused } = state as { pressed: boolean; focused?: boolean }
-        return [box, focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 }, pressed && styles.pressed]
+        return [box, focused && focusOutline(colors), pressed && styles.pressed]
       }}
     >
       {body}
