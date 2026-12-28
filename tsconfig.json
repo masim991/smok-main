@@ -2,10 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "target": "esnext",
-    "module": "Node16",
     "lib": ["esnext", "dom"],
     "jsx": "react-jsx",
-    "moduleResolution": "node16",
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
@@ -24,5 +22,5 @@
     "expo-env.d.ts",
     "nativewind-env.d.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "supabase/functions"]
 }

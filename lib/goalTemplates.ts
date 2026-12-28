@@ -1,4 +1,4 @@
-import type { GoalType } from '@/components/contexts/DataContext';
+import type { Goal, GoalType } from '@/lib/dataTypes';
 
 export interface GoalTemplate {
   id: string;
@@ -103,6 +103,16 @@ export const GOAL_TEMPLATES: GoalTemplate[] = [
   }
 ];
 
-export const AVAILABLE_GOAL_TEMPLATES = GOAL_TEMPLATES.filter(template =>
-  !['reduce_half', 'weekend_warrior', 'workday_clean', 'morning_control'].includes(template.id)
-);
+// Daily limits are set by number instead of a template.
+export const AVAILABLE_GOAL_TEMPLATES = GOAL_TEMPLATES.filter(template => ['week_streak', 'month_champion'].includes(template.id));
+
+// Marks a goal made with the daily limit picker, the way template goals are marked by their redMeanTitle.
+export const DAILY_LIMIT_KEY = 'DAILY LIMIT';
+
+// Goals store the text of the language they were added in; show known ones in the current language.
+export function goalText(goal: Goal, t: (key: string, opts?: Record<string, unknown>) => string): { title: string; description: string } {
+  if (goal.redMeanTitle === DAILY_LIMIT_KEY) return { title: t('goals.limit.name', { count: goal.target }), description: '' };
+  const template = GOAL_TEMPLATES.find(item => item.redMeanTitle === goal.redMeanTitle);
+  if (!template) return goal;
+  return { title: t(`goals.templates.${template.id}.title`), description: t(`goals.templates.${template.id}.description`) };
+}

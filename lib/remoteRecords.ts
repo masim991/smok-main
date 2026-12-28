@@ -1,4 +1,4 @@
-import type { Goal, SmokeEntry } from '@/components/contexts/DataContext'
+import type { Goal, SmokeEntry } from '@/lib/dataTypes'
 
 export const entryToRemote = (entry: SmokeEntry, userId: string) => ({
   id: entry.id, user_id: userId, date: entry.date, count: entry.count, notes: entry.notes ?? null,
@@ -9,6 +9,8 @@ export const goalToRemote = (goal: Goal, userId: string) => ({
   completed_at: goal.completedAt ?? null, difficulty: goal.difficulty, icon: goal.icon,
   red_mean_title: goal.redMeanTitle ?? null, red_mean_description: goal.redMeanDescription ?? null,
 })
+
+export const goalProgressToRemote = (goal: Goal) => ({ status: goal.status, current_value: goal.currentValue, completed_at: goal.completedAt ?? null })
 
 export const remoteToGoal = (g: any): Goal => ({
   id: g.id, type: g.type, target: g.target, startDate: g.start_date, status: g.status,

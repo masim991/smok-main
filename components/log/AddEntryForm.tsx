@@ -1,0 +1,149 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useData } from '@/components/contexts/DataContext';
+import { Button } from '@/components/ui/Button';
+import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
+import { Segmented } from '@/components/ui/Segmented';
+import { Stepper } from '@/components/ui/Stepper';
+import { notify } from '@/components/ui/dialogs';
+import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
+import type { SmokeEntry } from '@/lib/dataTypes';
+import { parseTags, withTags, type TagKind } from '@/lib/entryNotes';
+import { entryInstant, type PickedTime } from '@/lib/entryTime';
+import { localDayKey } from '@/lib/recordMetrics';
+
+const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
+const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
+
+// `day` is the local day (YYYY-MM-DD) the log goes to; it is shown in the title and never a future day.
+// With `entry` it changes that log instead; mount it anew for each one.
+export function AddEntryForm({ visible, day, entry, onClose, onSaved }: { visible: boolean; day: string; entry?: SmokeEntry; onClose: () => void; onSaved: (count: number, date: string) => void }) {
+  const { colors } = useTheme();
+  const { entries, addEntry, updateEntry } = useData();
+  const { t, i18n } = useTranslation();
+  const [count, setCount] = useState(entry?.count ?? 1);
+  const [tags, setTags] = useState(() => parseTags(entry?.notes).reduce((all, { kind, value }) => ({ ...all, [kind]: value }), EMPTY));
+  const [saving, setSaving] = useState(false);
+  // null until the user changes it: today then saves the moment of the tap, and a changed log keeps its exact time.
+  const [picked, setPicked] = useState<PickedTime | null>(null);
+  useEffect(() => { if (visible) setPicked(null); }, [visible, day]);
+  const now = new Date();
+  const at = entry && !picked ? new Date(entry.date) : entryInstant(day, now, picked);
+  const isToday = day === localDayKey(now);
+  const lastHour = isToday ? now.getHours() : 23;
+  const noon = at.getHours() < 12 ? 0 : 12;
+  const lastTen = isToday && at.getHours() === lastHour ? Math.floor(now.getMinutes() / 10) : 5;
+  const ten = Math.floor(at.getMinutes() / 10);
+  // State lags a render behind; the ref stops a second tap that lands before it.
+  const lock = useRef(false);
+
+  const submit = async () => {
+    if (lock.current) return;
+    // Deleted meanwhile, on another device: trying again cannot help.
+    if (entry && !entries.some(item => item.id === entry.id)) {
+      onClose();
+      notify(t('log.editGone'));
+      return;
+    }
+    lock.current = true;
+    setSaving(true);
+    const date = entry && !picked ? entry.date : entryInstant(day, new Date(), picked).toISOString();
+    const notes = withTags(entry?.notes, tags);
+    const same = entry?.count === count && entry.date === date && (entry.notes || undefined) === notes;
+    try {
+      if (!same) await (entry ? updateEntry(entry.id, { count, date, notes }) : addEntry(count, notes, { date }));
+      setCount(1);
+      setTags(EMPTY);
+      onClose();
+      if (!same) onSaved(count, date);
+    } catch {
+      notify(t('common.error'), t(entry ? 'log.editError' : 'log.addError'));
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  };
+
+  const label = { color: colors.text, fontSize: fontSize.bodyLarge };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoider style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.text }]}>
+              {t(entry ? 'log.editFor' : 'log.addFor', { date: at.toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'short' }) })}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.close}>
+              <X size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          {/* Taps on the button must work while the keyboard is open. */}
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+            <View style={styles.countRow}>
+              <Text style={[label, styles.countLabel]}>{t('log.howMany')}</Text>
+              <Stepper label={t('log.howMany')} value={count} min={1} max={99} onChange={setCount} />
+            </View>
+            {/* Before noon today there is no afternoon to pick yet. */}
+            {lastHour < 12 ? null : (
+              <Segmented
+                value={noon ? 'pm' : 'am'}
+                options={[{ value: 'am', label: t('log.am') }, { value: 'pm', label: t('log.pm') }]}
+                onChange={half => setPicked({ hour: (at.getHours() % 12) + (half === 'pm' ? 12 : 0), minute: at.getMinutes() })}
+                accessibilityLabel={t('log.ampm')}
+              />
+            )}
+            <View style={styles.countRow}>
+              <Text style={[label, styles.countLabel]}>{t('log.hour')}</Text>
+              <Stepper
+                label={t('log.hour')}
+                value={at.getHours()}
+                min={0}
+                max={lastHour} // runs on past noon, so 11 in the morning to 12:20 is a few taps
+                valueText={`${t(noon ? 'log.pm' : 'log.am')} ${at.getHours() % 12 || 12}`}
+                onChange={hour => setPicked({ hour, minute: at.getMinutes() })}
+              />
+            </View>
+            <View style={styles.countRow}>
+              <Text style={[label, styles.countLabel]}>{t('log.minute')}</Text>
+              <Stepper label={t('log.minute')} value={ten} min={0} max={lastTen} valueText={String(at.getMinutes())} onChange={n => setPicked({ hour: at.getHours(), minute: n * 10 })} />
+            </View>
+            <Text style={[label, { fontWeight: '600' }]}>
+              {t('log.savedAt', { time: at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) })}
+            </Text>
+            {FIELDS.map(([kind, placeholder]) => (
+              <View key={kind} style={styles.field}>
+                <Text style={label}>{t(`triggers.${kind}`)}</Text>
+                <TextInput
+                  accessibilityLabel={t(`triggers.${kind}`)}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.textSecondary, color: colors.text }]}
+                  value={tags[kind]}
+                  onChangeText={value => setTags(prev => ({ ...prev, [kind]: value }))}
+                  placeholder={t(placeholder)}
+                  placeholderTextColor={colors.textSecondary}
+                />
+              </View>
+            ))}
+            <Button label={t('log.logEntry')} loading={saving} onPress={() => { void submit(); }} />
+          </ScrollView>
+        </View>
+      </KeyboardAvoider>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', padding: space.lg },
+  sheet: { borderRadius: radius.lg, maxHeight: '90%' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingTop: space.lg, paddingLeft: space.xl, paddingRight: space.md },
+  title: { flex: 1, fontSize: fontSize.title, fontWeight: '600' },
+  close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  form: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
+  countRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  countLabel: { flexShrink: 1 },
+  field: { gap: space.sm },
+  input: { minHeight: minTouch, borderRadius: radius.sm, borderWidth: 1, padding: space.md, fontSize: fontSize.bodyLarge },
+});

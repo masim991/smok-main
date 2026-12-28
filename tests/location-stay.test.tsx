@@ -1,0 +1,131 @@
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  store: new Map<string, string>(),
+  background: true,
+  network: true,
+  asked: [] as string[],
+  started: [] as Record<string, unknown>[],
+  sent: [] as string[],
+  change: [] as ((state: string) => void)[],
+  task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
+}));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: (title: string, _: string, buttons?: { onPress?: () => void }[]) => { m.asked.push(title); buttons?.at(-1)?.onPress?.(); } }, AppState: { currentState: 'active', addEventListener: (_: string, fn: (state: string) => void) => { m.change.push(fn); return { remove() { m.change = m.change.filter(f => f !== fn); } }; } } }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); } } }));
+vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: typeof m.task) => { m.task = task; } }));
+vi.mock('expo-location', () => ({
+  PermissionStatus: { GRANTED: 'granted' }, Accuracy: { Balanced: 3, High: 4 }, ActivityType: { Other: 1 },
+  getForegroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+  requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+  requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
+  getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
+  getProviderStatusAsync: async () => ({ networkAvailable: m.network }),
+  hasStartedLocationUpdatesAsync: async () => false,
+  startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
+}));
+vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
+vi.mock('@/components/services/notifications/LocalNotifications', () => ({
+  notificationService: { requestPermissions: async () => true },
+  scheduleLocal: async (request: { content: { title: string } }) => { m.sent.push(request.content.title); },
+}));
+
+import { LocationStayProvider, useLocationStay } from '../contexts/LocationStayContext';
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let tree: ReactTestRenderer | undefined;
+let stay: ReturnType<typeof useLocationStay>;
+function Probe() { stay = useLocationStay(); return null; }
+const target = { latitude: 37.5, longitude: 127, radius: 50 };
+
+beforeEach(() => {
+  Object.assign(m, { background: true, network: true, asked: [], started: [], sent: [] });
+  m.store = new Map([['stay_monitor_settings', JSON.stringify(target)], ['stay_monitor_enabled', 'true']]);
+});
+afterEach(async () => { await act(async () => { tree?.unmount(); }); });
+const launch = () => act(async () => { tree = create(<LocationStayProvider><Probe /></LocationStayProvider>); });
+
+it('restarts at launch without asking again, and keeps running without background permission', async () => {
+  m.background = false;
+  await launch();
+  expect(m.asked).toEqual([]);
+  expect(stay.enabled).toBe(true);
+  expect(stay.permissions).toMatchObject({ locationGranted: true, backgroundLocationGranted: false });
+  await act(async () => { await stay.toggleEnabled(true); });
+  expect(m.asked).toEqual(['stayAlert.backgroundTitle', 'background']); // the reason comes first
+});
+
+it('asks the phone for updates that also arrive while the user sits still', async () => {
+  await launch();
+  // Each of these being set makes Android or iOS hold updates back until the phone moves.
+  for (const options of m.started) {
+    expect(options.distanceInterval).toBe(0);
+    expect(options.deferredUpdatesDistance ?? 0).toBe(0);
+    expect(options.pausesUpdatesAutomatically).toBe(false);
+  }
+  expect(m.started.length).toBeGreaterThan(0);
+});
+
+it('uses GPS only when the phone has no network location', async () => {
+  await launch();
+  expect(m.started.at(-1)?.accuracy).toBe(3);
+  await act(async () => { tree!.unmount(); });
+  m.network = false;
+  await launch();
+  expect(m.started.at(-1)?.accuracy).toBe(4);
+});
+
+it('gives GPS up again when the app comes back and the phone has network location', async () => {
+  m.network = false;
+  await launch();
+  const back = () => act(async () => { m.change.forEach(fn => fn('active')); });
+  const before = m.started.length;
+  await back();
+  expect(m.started.length).toBe(before); // nothing changed, so the updates are not restarted
+  m.network = true;
+  await back();
+  expect(m.started.length).toBe(before + 1);
+  expect(m.started.at(-1)?.accuracy).toBe(3);
+});
+
+it('alerts once after staying at the same point for the chosen time', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await at(0); await at(1);
+  expect(m.sent).toEqual([]);
+  await at(2); await at(3);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+});
+
+it('leaves out the time the phone was off, without starting the stay again', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  const elapsed = () => JSON.parse(m.store.get('stay_monitor_runtime')!).elapsedMs / 60_000;
+  await at(0); await at(1);
+  await at(481); // eight hours off
+  expect(m.sent).toEqual([]);
+  expect(elapsed()).toBe(1);
+  await at(482);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+  await at(962); await at(963); await at(966);
+  expect(m.sent).toHaveLength(1);
+  expect(elapsed()).toBe(6);
+  await at(976); // ten minutes of updates held back still count
+  expect(elapsed()).toBe(16);
+});
+
+it('is not fooled by an old position that arrives late', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await at(0); await at(1); await at(-20); await at(2);
+  expect(m.sent).toEqual(['stayAlert.onceTitle']);
+});
+
+it('starts a new stay when the alerts are turned on again', async () => {
+  const at = (minutes: number) => m.task!({ data: { locations: [{ coords: target, timestamp: 1_800_000_000_000 + minutes * 60_000 }] } });
+  await launch();
+  await at(0); await at(2);
+  await act(async () => { await stay.toggleEnabled(false); await stay.toggleEnabled(true); });
+  await at(200); await at(201);
+  expect(m.sent).toHaveLength(1);
+  await at(202);
+  expect(m.sent).toHaveLength(2);
+});

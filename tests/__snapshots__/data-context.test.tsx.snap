@@ -1,0 +1,87 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`goal and import behaviour (characterization) > keeps the same stored state and remote writes across a full scenario 1`] = `
+{
+  "stored": {
+    "conflicts": [],
+    "entries": [
+      {
+        "count": 1,
+        "date": "2026-10-14T03:00:00.000Z",
+        "id": "1791946800000-1fu8n1fu",
+      },
+      {
+        "count": 4,
+        "date": "2026-10-09T03:00:00.000Z",
+        "id": "old",
+      },
+    ],
+    "goals": [
+      {
+        "currentValue": 0,
+        "description": "",
+        "difficulty": "easy",
+        "icon": "i",
+        "id": "1791946800000-0px4bipx",
+        "startDate": "2026-10-14T03:00:00.000Z",
+        "status": "active",
+        "target": 1,
+        "title": "S",
+        "type": "streak",
+      },
+      {
+        "completedAt": "2026-10-14T03:00:00.000Z",
+        "currentValue": 2,
+        "description": "",
+        "difficulty": "easy",
+        "icon": "i",
+        "id": "1791946800000-12voha2v",
+        "startDate": "2026-10-14T03:00:00.000Z",
+        "status": "completed",
+        "target": 2,
+        "title": "Cut in half",
+        "type": "milestone",
+      },
+    ],
+    "legacyImported": true,
+    "pending": [],
+  },
+  "writes": [
+    {
+      "id": "1791946800000-0cyk5rcy",
+      "kind": "upsert",
+      "table": "entries",
+    },
+    {
+      "id": "1791946800000-0px4bipx",
+      "kind": "upsert",
+      "table": "goals",
+    },
+    {
+      "id": "1791946800000-12voha2v",
+      "kind": "upsert",
+      "table": "goals",
+    },
+    {
+      "id": "1791946800000-12voha2v",
+      "kind": "upsert",
+      "table": "goals",
+    },
+    {
+      "id": "1791946800000-1fu8n1fu",
+      "kind": "upsert",
+      "table": "entries",
+    },
+    {
+      "id": "1791946800000-0cyk5rcy",
+      "kind": "delete",
+      "table": "entries",
+    },
+    {
+      "id": "old",
+      "kind": "upsert",
+      "table": "entries",
+    },
+  ],
+}
+`;

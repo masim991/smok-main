@@ -1,3 +1,5 @@
+// Must run before i18next starts: Hermes has no Intl.PluralRules, and counts would show as raw keys.
+import 'intl-pluralrules';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';

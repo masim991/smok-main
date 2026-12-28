@@ -4,43 +4,106 @@
     "goals": "목표",
     "history": "통계",
     "settings": "설정",
-    "map": "흡연구역",
-    "dashboard": "체류알림"
+    "map": "장소",
+    "home": "홈"
   },
   "triggers": {
-    "emotion": "감정",
-    "emotionPh": "어떤 감정이었나요? (예: 스트레스)",
+    "emotion": "기분",
+    "emotionPh": "예: 스트레스",
     "context": "상황",
-    "contextPh": "무엇을 하고 있었나요? (예: 식사 후)",
+    "contextPh": "예: 식사 후",
     "place": "장소",
-    "placePh": "어디였나요? (예: 회사 출입구)",
-    "analysisTitle": "트리거 분석",
-    "topEmotions": "상위 감정",
-    "topContexts": "상위 상황",
-    "topPlaces": "상위 장소",
-    "none": "아직 트리거 데이터가 없습니다. 기록할 때 트리거를 함께 입력해 보세요."
+    "placePh": "예: 회사 앞",
+    "analysisTitle": "자주 적은 기분·상황·장소",
+    "topEmotions": "기분",
+    "topContexts": "상황",
+    "topPlaces": "장소",
+    "none": "기록할 때 기분·상황·장소를 적으면 여기에 모아 보여요."
   },
   "labels": {
-    "daysShort": ["일", "월", "화", "수", "목", "금", "토"]
+    "daysShort": [
+      "일",
+      "월",
+      "화",
+      "수",
+      "목",
+      "금",
+      "토"
+    ]
   },
   "common": {
+    "loading": "불러오는 중",
     "error": "오류",
     "cancel": "취소",
-    "save": "저장"
+    "save": "저장",
+    "close": "닫기",
+    "decrease": "{{label}} 줄이기",
+    "increase": "{{label}} 늘리기",
+    "back": "뒤로",
+    "openPhoneSettings": "휴대폰 설정 열기",
+    "ok": "확인"
   },
   "sync": {
     "title": "기록 동기화",
-    "problem": "동기화에 문제가 있습니다. 기기 기록은 보존됩니다.",
+    "problem": "동기화에 문제가 있어요. 기기에 저장된 기록은 그대로 있어요.",
     "retry": "다시 시도",
-    "legacy": "이 기기에 계정이 지정되지 않은 기존 기록이 있습니다.",
+    "legacy": "이 기기에 계정이 지정되지 않은 예전 기록이 있어요.",
     "import": "이 계정으로 가져오기",
-    "importConfirm": "기존 기록을 현재 계정에 복사합니다. 원본은 삭제하지 않습니다. 이 계정의 기록이 맞는지 확인하세요.",
-    "imported": "기존 기록을 복사했습니다. 동기화 상태를 확인하세요.",
-    "triggerFailed": "기록은 기기에 저장됐지만 트리거 분석 저장에 실패했습니다."
+    "importConfirm": "기존 기록을 현재 계정에 복사해요. 원본은 지우지 않아요. 이 계정의 기록이 맞는지 확인하세요.",
+    "imported": "기존 기록을 복사했어요. 동기화 상태를 확인하세요.",
+    "uploadFailed": "서버에 올리지 못했어요: {{message}}",
+    "downloadFailed": "서버에서 불러오지 못했어요: {{message}}",
+    "saveFailed": "기기에 저장하지 못했어요: {{message}}",
+    "loadFailed": "기기에 저장된 기록을 읽지 못했어요: {{message}}",
+    "conflicts_one": "다른 기기와 내용이 다른 항목이 {{count}}건 있어요.",
+    "conflicts_other": "다른 기기와 내용이 다른 항목이 {{count}}건 있어요.",
+    "review": {
+      "open": "확인하기",
+      "title": "기록 확인",
+      "intro": "이 기기와 내 계정에 저장된 내용이 달라요. 남길 쪽을 고르세요.",
+      "device": "이 기기",
+      "account": "내 계정",
+      "keepDevice": "이 기기 내용 남기기",
+      "keepAccount": "계정 내용 남기기",
+      "onlyHere": "이 기기에만 있어요. 다른 기기에서 지웠을 수 있어요.",
+      "keep": "남기기",
+      "remove": "이 기기에서 지우기",
+      "removeConfirm": "이 기기에서 지우면 되돌릴 수 없어요.",
+      "all": "한 번에 고르기",
+      "allDevice": "모두 이 기기 내용으로",
+      "allAccount": "모두 계정 내용으로",
+      "allDeviceConfirm_one": "{{count}}건을 이 기기 내용으로 계정에 저장해요. 되돌릴 수 없어요.",
+      "allDeviceConfirm_other": "{{count}}건을 이 기기 내용으로 계정에 저장해요. 되돌릴 수 없어요.",
+      "allAccountConfirm_one": "{{count}}건을 계정 내용에 맞춰요. 되돌릴 수 없어요.",
+      "allAccountConfirm_other": "{{count}}건을 계정 내용에 맞춰요. 되돌릴 수 없어요.",
+      "missingConfirm_one": "이 기기에만 있는 {{count}}건은 지워져요.",
+      "missingConfirm_other": "이 기기에만 있는 {{count}}건은 지워져요.",
+      "kept": {
+        "device": "이 기기 내용을 남겼어요.",
+        "account": "계정 내용에 맞췄어요.",
+        "removed": "이 기기에서 지웠어요."
+      },
+      "target": "목표 {{value}}",
+      "current": "지금 {{value}}",
+      "otherDevice": "세부 내용이 계정과 달라요",
+      "otherAccount": "세부 내용이 이 기기와 달라요",
+      "finished": "모두 확인했어요.",
+      "empty": "확인할 기록이 없어요.",
+      "saveFailed": "저장하지 못했어요. 다시 시도해 주세요.",
+      "accountConfirm": "이 기기에 있는 내용은 없어지고, 되돌릴 수 없어요."
+    },
+    "offline": "인터넷 연결을 확인해 주세요."
+  },
+  "notFound": {
+    "title": "화면을 찾을 수 없어요",
+    "home": "홈으로"
   },
   "auth": {
+    "missing": "이메일과 비밀번호를 입력해 주세요.",
+    "signInFailed": "로그인하지 못했어요",
+    "signUpFailed": "가입하지 못했어요",
     "signInTitle": "로그인",
-    "signInSubtitle": "다시 오신 것을 환영합니다. 계속하려면 로그인하세요.",
+    "signInSubtitle": "흡연을 기록하고 조금씩 줄여 가는 앱이에요.",
     "email": "이메일",
     "password": "비밀번호",
     "signIn": "로그인",
@@ -52,450 +115,566 @@
     "signUp": "가입하기",
     "creatingAccount": "계정 생성 중...",
     "verifyTitle": "이메일 인증",
-    "verifyBody": "인증 링크를 이메일로 보내드렸습니다. 확인 후 다시 로그인해주세요."
+    "verifyBody": "인증 링크를 이메일로 보냈어요. 확인한 뒤 다시 로그인해 주세요."
   },
   "dashboard": {
-    "title": "체류알림",
     "activeGoals": "진행 중인 목표",
-    "noActive": "진행 중인 목표가 없습니다.",
-    "quickActions": "빠른 실행",
-    "tiles": {
-      "log": "기록",
-      "goals": "목표",
-      "history": "통계",
-      "map": "지도",
-      "settings": "설정"
-    },
-    "signOut": "로그아웃"
+    "noActive": "진행 중인 목표가 없어요",
+    "signOut": "로그아웃",
+    "guest": "게스트"
   },
   "dashboardStay": {
-    "mapNativeOnly": "지도 조작은 Android와 iOS 앱에서 사용할 수 있습니다.",
-    "screenTitle": "체류알림",
-    "sectionTitle": "흡연 구역 체류 알림",
-    "featureLabel": "기능",
-    "targetAutoLabel": "타겟 위치는 현재 위치와 지도에서 자동으로 설정됩니다.",
-    "radiusPlaceholder": "반경(m)",
-    "timeHint": "체류 시간은 설정 탭에서 변경할 수 있어요.",
-    "setFromCurrent": "현재 위치를 기준으로 설정",
+    "mapNativeOnly": "웹에서는 장소만 정할 수 있어요. 머문 시간 재기와 알림은 휴대폰 앱에서만 돼요.",
+    "sectionTitle": "머문 시간 알림",
+    "featureLabel": "알림 받기",
+    "targetAutoLabel": "장소를 정하고, 몇 미터 안에 있을 때 셀지 적어 주세요.",
+    "radiusPlaceholder": "머무는 범위(미터)",
+    "setFromCurrent": "지금 있는 곳으로 정하기",
     "statusPrefix": "상태",
-    "statusInside": "영역 안",
-    "statusOutside": "영역 밖",
-    "statusElapsed": "경과",
+    "statusInside": "장소 안",
+    "statusOutside": "장소 밖",
+    "statusElapsed": "머문 시간",
     "statusMinutes": "분",
-    "statusNotifiedYes": "알림발송: 예",
-    "statusNotifiedNo": "알림발송: 아니오"
+    "statusNotifiedYes": "알림 보냄",
+    "statusNotifiedNo": "알림 안 보냄",
+    "backgroundOff": "위치 권한이 '앱 사용 중에만'이에요. 앱을 닫으면 알림이 안 올 수 있으니 '항상 허용'으로 바꿔 주세요.",
+    "noPlace": "아직 정한 장소가 없어요.",
+    "noPositionTitle": "지금 위치를 알 수 없어요",
+    "noPositionBody": "휴대폰의 위치 기능과 이 앱의 위치 권한이 켜져 있는지 확인한 뒤 다시 눌러 주세요.",
+    "placed": "알림 받을 장소를 정했어요.",
+    "moveAsk": "알림 받을 장소를 여기로 정할까요? 머문 시간은 처음부터 다시 세요.",
+    "move": "여기로 정하기",
+    "statusHours": "시간"
   },
   "log": {
-    "title": "오늘의 기록",
-    "noFailures": "오늘 담배를 한 대도 피우지 않았어요! 대단해요!",
-    "loggedToday": "오늘 {{count}}개비를 기록했습니다",
-    "invalidCountTitle": "잘못된 입력",
-    "invalidCountBody": "올바른 숫자를 입력해주세요.",
-    "addError": "기록 추가에 실패했습니다.",
-    "removeError": "기록 삭제에 실패했습니다.",
-    "noEntries": "이 날짜의 기록이 없습니다. + 버튼을 눌러 흡연량을 기록하세요.",
-    "cigarettesCount": "{{count}}개비",
-    "addButton": "흡연 기록 추가",
-    "logEntry": "기록",
-    "howMany": "담배 개비 수",
-    "redMean": {
-      "noFailures": "오늘 완벽했습니다. 이 기록을 이어가세요.",
-      "todayWeakness": "오늘의 나약함: {{count}}개비",
-      "noEntries": "아직 기록이 없습니다. 오늘이 더 강해지는 날이 될 수 있습니다.",
-      "logFailure": "기록",
-      "confirmFailure": "기록 확인",
-      "howMany": "몇 개비를 피웠습니까?"
-    }
+    "selectedDay": "선택됨",
+    "source": {
+      "location": "위치 감지로 남긴 기록",
+      "audio": "소리 감지로 남긴 기록",
+      "wearable": "웨어러블 감지로 남긴 기록"
+    },
+    "legend": {
+      "light": "1–3개비",
+      "heavy": "4개비 이상"
+    },
+    "title": "기록",
+    "noFailures": "오늘은 아직 기록이 없어요",
+    "loggedToday_one": "오늘 {{count}}개비 기록했어요",
+    "loggedToday_other": "오늘 {{count}}개비 기록했어요",
+    "addError": "기록하지 못했어요. 다시 시도해 주세요.",
+    "removeError": "기록을 지우지 못했어요. 다시 시도해 주세요.",
+    "noEntries": "이 날짜의 기록이 없어요. 아래 '기록 추가'를 눌러 남길 수 있어요.",
+    "cigarettesCount_one": "{{count}}개비",
+    "cigarettesCount_other": "{{count}}개비",
+    "addButton": "기록 추가",
+    "logEntry": "저장",
+    "howMany": "몇 개비?",
+    "futureDay": "아직 오지 않은 날에는 기록할 수 없어요.",
+    "addFor": "{{date}} 기록",
+    "hour": "시",
+    "minute": "분",
+    "savedAt": "{{time}}에 피운 기록으로 남겨요",
+    "deleted_one": "{{when}}, {{count}}개비 기록을 지웠어요",
+    "deleted_other": "{{when}}, {{count}}개비 기록을 지웠어요",
+    "deleteEntry_one": "{{count}}개비 기록 삭제",
+    "deleteEntry_other": "{{count}}개비 기록 삭제",
+    "am": "오전",
+    "pm": "오후",
+    "ampm": "오전 또는 오후",
+    "deletedMany": "기록 {{n}}개를 지웠어요",
+    "undoAll": "모두 되돌리기",
+    "saved_one": "{{when}}, {{count}}개비를 기록했어요",
+    "saved_other": "{{when}}, {{count}}개비를 기록했어요",
+    "edit": "고치기",
+    "editFor": "{{date}} 기록 고치기",
+    "editError": "기록을 고치지 못했어요. 다시 시도해 주세요.",
+    "edited_one": "{{when}}, {{count}}개비로 고쳤어요",
+    "edited_other": "{{when}}, {{count}}개비로 고쳤어요",
+    "editGone": "이미 지워진 기록이에요."
   },
   "map": {
-    "autoRecordFailed": "자동 기록에 실패했습니다. 직접 기록해 주세요",
-    "nativeOnly": "지도와 흡연 구역 조작은 Android와 iOS 앱에서 사용할 수 있습니다.",
-    "title": "흡연구역 지도",
+    "autoRecordFailed": "자동 기록에 실패했어요. 직접 기록해 주세요",
+    "signInToView": "로그인하면 흡연구역을 볼 수 있어요.",
+    "webReadOnly": "웹에서는 흡연구역을 보기만 할 수 있어요. 추가·수정·삭제는 앱에서 해 주세요.",
+    "locationUnavailable": "위치를 가져오지 못했어요. 브라우저 위치 권한과 https(또는 localhost) 접속을 확인해 주세요.",
     "useMyLocation": "내 위치 사용",
+    "myLocation": "내 위치",
     "addZone": "흡연구역 추가",
     "zoneTitle": "이름",
     "zoneDescription": "설명",
-    "save": "저장",
-    "cancel": "취소",
     "loading": "지도 로딩 중...",
-    "noZones": "이 지역에 등록된 흡연구역이 없습니다.",
+    "noZones": "이 주변에는 등록된 정보가 없어요. 지도를 축소하거나 옮겨 보세요.",
     "locationPermissionTitle": "위치 권한",
-    "locationPermissionBody": "주변 흡연구역을 표시하려면 위치 권한이 필요합니다.",
-    "added": "흡연구역이 추가되었습니다.",
-    "addFailed": "흡연구역 추가에 실패했습니다.",
-    "realtime": "실시간 업데이트 활성화됨",
-    "chooseLocation": "위치 선택",
-    "pickOnMap": "지도에서 선택",
-    "exitSelectMode": "선택 종료",
+    "locationPermissionBody": "주변 흡연구역을 표시하려면 위치 권한이 필요해요.",
+    "added": "흡연구역이 추가됐어요.",
+    "addFailed": "흡연구역 추가에 실패했어요.",
+    "chooseLocation": "어디에 추가할까요?",
+    "pickOnMap": "지도에서 고르기",
     "confirmCenter": "여기로 선택",
-    "viewZones": "흡연구역 보기",
+    "viewZones": "흡연구역 목록 보기",
     "zonesList": "흡연구역 목록",
-    "centerHere": "여기로 중심 이동",
+    "centerHere": "지도에서 보기",
     "edit": "수정",
     "delete": "삭제",
     "deleteTitle": "흡연구역 삭제",
-    "deleteConfirm": "이 흡연구역을 정말 삭제하시겠습니까?"
-  },
-  "history": {
-    "title": "📊 통계",
-    "subtitle": "시간에 따른 진행 상황을 확인하세요.",
-    "progressOverview": "진행 상황 개요",
-    "weekly": "📊 주간",
-    "monthly": "📈 월간",
-    "stats": {
-      "total": "총계",
-      "avgPerDay": "일평균",
-      "trend": "추세",
-      "dayStreak": "연속 일수"
+    "deleteConfirm": "이 흡연구역을 정말 삭제하시겠습니까?",
+    "kind": {
+      "booth": "흡연부스",
+      "open": "개방형 흡연구역",
+      "unknown": "종류 확인 안 됨"
     },
-    "titles": {
-      "week": "이번 주 진행 상황",
-      "weekRed": "이번 주 전투 기록",
-      "month": "월간 추세",
-      "monthRed": "월간 전투 추세"
-    },
-    "change": {
-      "increase": "증가",
-      "decrease": "감소",
-      "better": "개선",
-      "worse": "악화"
-    },
-    "calendar": {
-      "title": "캘린더 기록",
-      "titleRed": "전투 달력"
-    },
-    "units": {
-      "cigarettes": "{{count}}개비"
-    },
-    "legend": {
-      "smokeFree": "금연",
-      "light": "적음 (1-3개비)",
-      "heavy": "많음 (4개비 이상)",
-      "strong": "강함",
-      "weak": "약함",
-      "failed": "실패"
-    },
-    "summary": {
-      "title": "진행 상황 요약",
-      "titleRed": "전투 통계",
-      "days": "흡연 기록 없는 날",
-      "daysRed": "흡연 기록 없는 날",
-      "trackedDays": "기록 시작 후 완료된 날",
-      "smokingDays": "흡연 기록이 있는 날",
-      "money": "절약한 금액",
-      "moneyRed": "낭비하지 않은 금액",
-      "cigs": "피우지 않은 담배",
-      "cigsRed": "피할 수 없었던 담배"
-    },
-    "encouragement": {
-      "zero": "선택한 날에는 흡연 기록이 없습니다.",
-      "low": "잘하고 있어요. 계속 이어가세요! 💪",
-      "high": "모든 걸음이 의미 있어요. 내일은 더 잘할 수 있어요! 🌟"
-    },
-    "reports": {
-      "title": "패턴 분석",
-      "weekday": "요일별",
-      "hourly": "시간대별",
-      "goalVsActual": {
-        "title": "목표 대비 실적",
-        "today": "오늘",
-        "target": "목표"
-      },
-      "trend": {
-        "title": "추세 (최근 2주 vs 직전 2주)",
-        "increase": "이전 대비 +{{percent}}%",
-        "decrease": "이전 대비 -{{percent}}%"
-      }
+    "verifiedOn": "정보 기준일 {{date}}",
+    "newZone": "새 흡연구역",
+    "loadFailed": "흡연구역을 불러오지 못했어요. 인터넷 연결을 확인하고 지도를 조금 움직여 보세요.",
+    "mapFailed": "지도를 불러오지 못했어요. 인터넷 연결을 확인하세요.",
+    "required": "(꼭 써 주세요)",
+    "publicNotice": "저장하면 다른 회원에게도 보여요. 집처럼 알리고 싶지 않은 곳은 등록하지 마세요.",
+    "positionFailed": "지금 위치를 찾지 못했어요. 휴대폰의 위치 기능이 켜져 있는지 확인해 주세요.",
+    "away": "내 위치에서 약 {{distance}} (직선거리)",
+    "memberNote": "회원이 쓴 설명: {{note}}",
+    "directions": "지도 앱에서 길찾기",
+    "noMapApp": "길을 찾을 지도 앱이 없어요.",
+    "goToMe": "내 위치로 이동",
+    "list": "목록",
+    "add": "추가",
+    "here": "지금 있는 곳",
+    "pickHint": "지도를 움직여 십자 표시를 맞춰 주세요.",
+    "report": {
+      "open": "정보가 달라요",
+      "title": "무엇이 다른가요?",
+      "gone": "없어졌어요",
+      "moved": "위치가 달라요",
+      "no_smoking": "여기는 금연이에요",
+      "other": "기타",
+      "note": "더 알려 주실 내용 (선택)",
+      "about": "관리자가 확인한 뒤 지도를 고쳐요. 바로 바뀌지는 않아요.",
+      "send": "보내기",
+      "sent": "알려 주셔서 고마워요. 확인해 볼게요.",
+      "already": "이 흡연구역은 이미 알려 주셨어요.",
+      "failed": "보내지 못했어요."
     }
   },
+  "history": {
+    "chart": {
+      "week": "이번 주 기록은 {{total}}개비예요.",
+      "month": "최근 6개월 기록은 {{total}}개비예요.",
+      "all": "지금까지 기록은 {{total}}개비예요.",
+      "peak": "가장 많은 때는 {{names}}, {{max}}개비예요."
+    },
+    "title": "통계",
+    "weekly": "주간",
+    "monthly": "월간",
+    "stats": {
+      "total": "지금까지 모두",
+      "avgPerDay": "하루 평균",
+      "trend": "최근 2주와 그 전 2주 비교 (오늘 제외)",
+      "noTrend": "비교할 기록이 없어요",
+      "sameTrend": "변화 없음",
+      "dayStreak": "어제까지 기록 없이 이어진 날"
+    },
+    "titles": {
+      "week": "이번 주",
+      "month": "최근 6개월"
+    },
+    "change": {
+      "increase": "늘었어요",
+      "decrease": "줄었어요"
+    },
+    "summary": {
+      "days": "기록 없는 날 (오늘 제외)",
+      "smokingDays": "기록한 날"
+    },
+    "reports": {
+      "title": "언제 많이 피우나요?",
+      "weekday": "요일별",
+      "hourly": "시간대별 (3시간 단위)"
+    },
+    "byPeriod": "기간별 기록",
+    "allTime": "전체 기록",
+    "todayLimit": "오늘과 하루 한도",
+    "days_one": "{{count}}일",
+    "days_other": "{{count}}일"
+  },
   "goals": {
-    "title": "🎯 목표",
-    "titleRed": "⚔️ 나의 임무",
-    "manualOnly": "이전 버전 목표: 자동 진행률을 계산할 정보가 없어 직접 완료할 수 있습니다.",
-    "redMean": {
-      "noActive": "활성화된 목표가 없습니다. 지금 시작하세요.",
-      "activeNoFailures": "{{count}}개의 목표를 진행 중입니다. 오늘은 완벽했습니다!",
-      "activeWithFailures": "{{active}}개 목표 진행 중. 오늘 {{failures}}번 실패했습니다."
-    },
-    "motivation": {
-      "startJourney": "금연 여정을 시작할 준비가 되셨나요? 첫 목표를 설정하세요!",
-      "activeNoFailures": "{{count}}개 목표 진행 중. 오늘 완벽했습니다! 🎉",
-      "activeKeepGoing": "{{count}}개 목표 진행 중. 계속 가세요!",
-      "completed": "{{count}}개의 목표를 달성했습니다! 새로운 목표를 세우고 계속 나아가세요."
-    },
-    "alerts": {
-      "activatedTitleRed": "목표 활성화됨",
-      "successTitle": "성공!",
-      "activatedBodyRed": "{{count}}개의 목표가 활성화되었습니다. 자신을 밀어붙일 시간입니다.",
-      "addedBody": "{{count}}개의 목표가 추가되었습니다!",
-      "failedTitleRed": "목표 추가 실패",
-      "failedBodyRed": "목표 활성화에 실패했습니다. 다시 시도해주세요.",
-      "failedBody": "목표 추가에 실패했습니다. 다시 시도해주세요."
-    },
-    "status": {
-      "activeRed": "⚔️ 진행 중",
-      "active": "🔥 진행 중"
-    },
-    "completedRed": "완료된 목표",
-    "completed": "완료",
+    "title": "목표",
+    "manualOnly": "이전 버전에서 만든 목표라 진행 상황을 계산할 수 없어요.",
     "empty": {
-      "noActiveRed": "진행 중인 임무 없음",
-      "noActive": "진행 중인 목표 없음",
-      "noCompletedRed": "아직 완료한 임무가 없습니다.",
-      "noCompleted": "완료한 목표가 없습니다.",
-      "selectMissionsRed": "임무를 선택하고 금연에 도전하세요.",
-      "chooseGoals": "제안된 목표 중에서 선택하여 금연 여정을 시작하세요.",
-      "allMissionsTriedRed": "모든 임무를 시도했습니다. 어떤 것을 완료했는지 확인하세요.",
-      "allGoalsTried": "좋습니다! 모든 목표를 시도했네요.",
-      "completeToSeeRed": "임무를 완료하면 여기에 표시됩니다.",
-      "completeToSee": "목표를 완료하면 여기에 표시됩니다!"
-    },
-    "buttons": {
-      "selectMissions": "임무 선택",
-      "chooseGoals": "목표 선택",
-      "retreat": "취소",
-      "adding": "추가 중...",
-      "activating": "활성화 중...",
-      "activateN": "{{count}}개 활성화",
-      "addN": "{{count}}개 목표 추가",
-      "addMoreMissions": "임무 추가",
-      "addAnotherGoal": "목표 추가"
+      "active": "진행 중인 목표가 없어요",
+      "body": "목표를 고르면 진행 상황이 여기에 보여요.",
+      "ended": "끝낸 목표가 없어요"
     },
     "tabs": {
-      "activeRed": "진행 중",
       "active": "진행 중",
-      "completedRed": "완료",
-      "completed": "완료"
-    },
-    "units": {
-      "percent": "%",
-      "days": "일",
-      "daysPerWeek": "일/주",
-      "limit": "제한"
-    },
-    "select": {
-      "title": "🎯 목표 선택",
-      "titleRed": "⚔️ 임무 선택",
-      "subtitle": "금연 여정에 맞는 목표를 선택하세요.",
-      "subtitleRed": "임무를 선택하고 금연에 도전하세요."
+      "completed": "끝낸 목표"
     },
     "templates": {
       "reduce_half": {
         "title": "절반으로 줄이기",
-        "redMeanTitle": "흡연량 감소",
-        "description": "하루 흡연량을 50% 줄이세요",
-        "redMeanDescription": "흡연량을 절반으로 줄이세요. 변명은 없습니다."
+        "description": "하루 흡연량을 절반으로 줄여요."
       },
       "daily_limit_3": {
         "title": "하루 3개비 제한",
-        "redMeanTitle": "엄격한 통제",
-        "description": "하루에 최대 3개비만 피우세요",
-        "redMeanDescription": "하루 3개비가 한계입니다. 자제하세요."
+        "description": "하루에 3개비까지만 피워요."
       },
       "daily_limit_1": {
         "title": "하루 1개비",
-        "redMeanTitle": "최소 흡연",
-        "description": "하루에 딱 1개비만 피우세요",
-        "redMeanDescription": "하루 1개비만 허용됩니다. 그 이상은 안 됩니다."
+        "description": "하루에 1개비까지만 피워요."
       },
       "weekend_warrior": {
         "title": "주말 금연",
-        "redMeanTitle": "주말 훈련소",
-        "description": "주말에는 절대 담배를 피우지 마세요",
-        "redMeanDescription": "주말에는 완전히 금연하세요. 진정한 의지력이 필요합니다."
+        "description": "토요일과 일요일에 피우지 않아요."
       },
       "workday_clean": {
         "title": "근무 중 금연",
-        "redMeanTitle": "근무 규율",
-        "description": "근무 시간에는 담배를 피우지 마세요",
-        "redMeanDescription": "근무 중에는 절대 담배를 피우지 마세요. 예외는 없습니다."
+        "description": "일하는 시간에 피우지 않아요."
       },
       "week_streak": {
-        "title": "7일 연속",
-        "redMeanTitle": "7일 챌린지",
-        "description": "기록상 흡연이 없는 날을 7일 연속 이어가세요",
-        "redMeanDescription": "기록상 흡연이 없는 날을 7일 연속 이어가세요."
+        "title": "7일 연속 안 피우기",
+        "description": "담배 기록 없이 하루가 지날 때마다 1일씩 늘어요. 기록한 날이 있으면 그다음 날 0일부터 다시 세요."
       },
       "month_champion": {
-        "title": "30일 챔피언",
-        "redMeanTitle": "30일 챌린지",
-        "description": "기록상 흡연이 없는 날을 30일 연속 이어가세요",
-        "redMeanDescription": "기록상 흡연이 없는 날을 30일 연속 이어가세요."
+        "title": "30일 연속 안 피우기",
+        "description": "담배 기록 없이 하루가 지날 때마다 1일씩 늘어요. 기록한 날이 있으면 그다음 날 0일부터 다시 세요."
       },
       "morning_control": {
         "title": "아침 금연",
-        "redMeanTitle": "아침 규율",
-        "description": "오후 12시 전에는 담배를 피우지 마세요",
-        "redMeanDescription": "아침에는 절대 담배를 피우지 마세요. 규율을 보여주세요."
+        "description": "낮 12시 전에 피우지 않아요."
       }
-    }
+    },
+    "choose": "목표 고르기",
+    "saveFailed": "목표를 저장하지 못했어요. 다시 시도해 주세요.",
+    "endedOn": "{{date}}에 끝냄",
+    "end": {
+      "button": "목표 끝내기",
+      "title": "이 목표를 끝낼까요?",
+      "body": "끝낸 목표로 옮겨져요. 흡연 기록은 그대로예요.",
+      "confirm": "끝내기"
+    },
+    "delete": {
+      "button": "목표 삭제",
+      "title": "이 목표를 삭제할까요?",
+      "body": "목표만 지워지고 흡연 기록은 남아요.",
+      "confirm": "삭제"
+    },
+    "add": "이 목표 추가",
+    "added": "추가됨",
+    "limit": {
+      "title": "하루 한도 정하기",
+      "label": "하루 한도",
+      "name": "하루 {{count}}개비 이하",
+      "start": "이 한도로 시작",
+      "change": "한도 바꾸기"
+    },
+    "days_one": "지금까지 {{current}}일 / {{count}}일",
+    "days_other": "지금까지 {{current}}일 / {{count}}일"
   },
   "settings": {
-    "title": "⚙️ 설정",
-    "subtitle": "앱 사용 방식을 조정하세요.",
-    "appearance": "모양",
-    "theme": "테마",
-    "light": "라이트 모드",
-    "dark": "다크 모드",
-    "redMean": "하드 모드",
-    "themeDesc": {
-      "light": "라이트 모드: 계속 힘내세요!",
-      "dark": "다크 모드: 흔들리지 마세요.",
-      "redMean": "하드 모드: 집중을 유지하세요!"
+    "groups": {
+      "account": "내 계정",
+      "records": "머문 장소 감지",
+      "notifications": "알림",
+      "display": "화면",
+      "manage": "계정 관리"
     },
-    "notifications": "알림",
-    "enableLocal": "로컬 알림 활성화",
-    "enableLocalDescOn": "동기부여 메시지를 받게 됩니다.",
-    "enableLocalDescOff": "유용한 알림을 받으려면 활성화하세요.",
-    "dailyReminderTime": "일일 알림 시간",
-    "firstReminderAt": "이 시간에 첫 번째 알림이 발송됩니다.",
+    "title": "설정",
+    "theme": "화면 밝기",
+    "light": "밝은 화면",
+    "dark": "어두운 화면",
+    "notifications": "응원 알림",
+    "enableLocal": "알림 받기",
+    "enableLocalDescOn": "정한 시간에 응원 문구를 보내요.",
+    "enableLocalDescOff": "켜면 받을 시간과 하루 횟수를 고를 수 있어요.",
+    "dailyReminderTime": "첫 알림 시간",
+    "firstReminderAt": "하루의 첫 알림이 이 시간에 와요.",
     "local": {
-      "enabledTitle": "알림이 활성화되었습니다",
-      "enabledBody": "하루 {{count}}회, {{time}}부터 알림을 받습니다.",
-      "permissionTitle": "권한 필요",
-      "permissionBody": "디바이스 설정에서 알림 권한을 허용해주세요."
+      "enabledTitle": "알림을 켰어요",
+      "permissionTitle": "알림 권한이 필요해요",
+      "permissionBody": "휴대폰 설정에서 이 앱의 알림을 허용해 주세요.",
+      "webOnly": "알림은 휴대폰 앱에서만 와요. 웹에서는 설정만 저장돼요."
     },
-    "reminderSet": {
-      "title": "알림 시간 설정",
-      "body": "선호하는 알림 시간을 선택하세요"
-    },
-    "enabled": "활성화",
-    "enabledRed": "활성화됨",
-    "languageCurrent": "현재 언어",
     "profile": "프로필",
     "nickname": "닉네임",
-    "nicknameDesc": "계정에 표시될 이름을 설정하세요.",
-    "nicknamePromptTitle": "닉네임 수정",
+    "nicknameDesc": "홈 화면에 보이는 이름이에요.",
+    "nicknameSaved": "닉네임을 저장했어요.",
     "account": "계정",
+    "signOutDesc": "이 기기의 기록은 그대로 남아요.",
+    "signOutConfirm": "이 계정에서 로그아웃할까요?",
     "deleteAccount": "계정 삭제",
-    "deleteAccountDesc": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
-    "deleteConfirmTitle": "계정을 삭제하시겠습니까?",
-    "deleteConfirmBody": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
+    "deleteAccountDesc": "계정을 없애요. 이 기기에 저장된 기록은 남아요.",
     "deleteWarnTitle": "계정을 삭제하시겠습니까?",
-    "deleteWarnBody": "서버 계정을 삭제합니다. 이 기기에 저장된 기록은 남습니다.",
-    "deleteWarnBodyActive": "진행 중인 목표 {{count}}개가 있습니다. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남습니다.",
+    "deleteWarnBody": "서버 계정을 삭제해요. 이 기기에 저장된 기록은 남아요.",
+    "deleteWarnBodyActive_one": "진행 중인 목표 {{count}}개가 있어요. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남아요.",
+    "deleteWarnBodyActive_other": "진행 중인 목표 {{count}}개가 있어요. 서버 계정을 삭제해도 이 기기에 저장된 기록은 남아요.",
     "deleteConfirmYes": "계정 삭제",
     "deleteConfirmNo": "취소",
-    "deleting": "삭제 중...",
-    "deleted": "계정이 삭제되었습니다.",
+    "deleted": "계정이 삭제됐어요.",
+    "motivation": {
+      "title": "알림 말투",
+      "gentle": "부드럽게",
+      "firm": "단호하게",
+      "tough": "강하게"
+    },
+    "progress": {
+      "title": "주간 알림",
+      "body": "일요일 저녁 8시에 이번 주 기록을 보라고 알려요."
+    },
     "reminders": {
-      "title": "알림",
-      "daily": "일일 알림",
-      "dailyRed": "일일 체크인",
-      "dailyDesc": "하루 종일 금연을 유지하도록 도와주는 알림입니다.",
-      "dailyDescRed": "하루에 몇 번의 알림을 받으시겠습니까?",
+      "daily": "하루 알림 횟수",
+      "dailyDesc": "0으로 하면 응원 알림이 오지 않아요.",
       "weekend": "주말 알림",
-      "weekendRed": "주말 부스트 알림",
-      "weekendDesc": "주말과 휴일에 금연을 유지하도록 도와주는 알림입니다.",
-      "weekendDescRed": "주말에 자신을 통제하세요.",
+      "weekendDesc": "토요일과 일요일에 받을 횟수예요.",
       "weekendDialog": {
-        "title": "주말 알림 설정",
-        "titleRed": "주말 모드 설정",
-        "message": "주말에 어떻게 지원해드릴까요?",
-        "messageRed": "주말 알림 수준을 선택하세요.",
-        "same": "평일과 동일",
-        "sameRed": "평일과 동일",
-        "fewer": "더 적은 알림",
-        "fewerRed": "더 적은 알림",
-        "none": "알림 없음",
-        "noneRed": "주말 알림 없음"
-      }
+        "same": "평일과 같게",
+        "fewer": "더 적게",
+        "none": "받지 않기"
+      },
+      "times": "알림 시간: {{times}}",
+      "timesWeekday": "평일: {{times}}",
+      "timesWeekend": "주말: {{times}}",
+      "timesNoWeekend": "주말: 받지 않음",
+      "noNight": "밤 10시가 넘으면 보내지 않아서, 고른 횟수보다 적게 와요."
     },
     "language": "언어",
-    "languageDesc": "선호하는 언어를 선택하세요.",
-    "korean": "한국어",
-    "english": "English",
     "smart": {
-      "title": "스마트 알림",
-      "enable": "스마트 알림 사용",
-      "desc": "최근 패턴을 분석해 취약 시간대에 자동으로 알림을 예약합니다.",
-      "permissionTitle": "권한 필요",
-      "permissionBody": "디바이스 설정에서 알림 권한을 활성화해야 스마트 알림을 사용할 수 있습니다.",
-      "enabledTitle": "스마트 알림 활성화",
-      "enabledBody": "다음 시간에 안내해 드릴게요: {{times}}",
-      "optimizeNow": "최적화 실행 (최적 시간 재계산)",
-      "optimizedTitle": "스케줄이 업데이트되었습니다",
-      "optimizedBody": "새 알림 시간: {{times}}"
+      "title": "자주 피우는 시간에 알림",
+      "desc": "최근 30일 동안 많이 피운 시간에 하루 최대 3번 알려요.",
+      "permissionTitle": "알림 권한이 필요해요",
+      "permissionBody": "휴대폰 설정에서 이 앱의 알림을 허용해 주세요.",
+      "enabledTitle": "알림을 켰어요",
+      "enabledBody": "이 시간에 알려요: {{times}}",
+      "optimizeNow": "최근 기록으로 알림 시간 다시 맞추기",
+      "optimizedTitle": "알림 시간을 바꿨어요"
     },
-    "dailyGoal": {
-      "title": "일일 목표",
-      "label": "일일 제한 설정",
-      "desc": "현실적인 일일 개비 제한을 설정해 목표를 유지하세요.",
-      "promptTitle": "일일 목표",
-      "promptBody": "일일 담배 제한(0-20)을 입력하세요",
-      "invalid": "0에서 20 사이의 올바른 숫자를 입력하세요."
-    },
-    "background": {
-      "title": "백그라운드 위치",
-      "enable": "백그라운드 추적 사용",
-      "desc": "앱이 백그라운드여도 구역 및 체류 시간을 계속 추적합니다.",
-      "permissionTitle": "백그라운드 권한 필요",
-      "permissionBody": "이 기능을 사용하려면 시스템 설정에서 백그라운드 위치 권한을 허용하세요."
+    "detection": {
+      "title": "머문 장소에서 기록하기",
+      "off": "끄기",
+      "offDesc": "기록하지도, 묻지도 않아요. 머문 시간 알림은 장소 탭에서 따로 꺼요.",
+      "confirm": "확인 후 기록 (기본)",
+      "confirmDesc": "홈에서 확인한 뒤에만 기록해요. 24시간 안에 확인하지 않으면 사라져요.",
+      "auto": "자동 기록",
+      "autoDesc": "한 번 머물면 묻지 않고 1개비로 기록해요. 담배를 안 피웠어도 기록될 수 있어요."
     },
     "geofence": {
-      "title": "지오펜스 자동 카운트",
-      "enable": "흡연구역 체류 시 자동 기록",
-      "desc": "저장된 흡연 구역 반경 안에 설정한 시간 이상 머무르면 경고 알림과 함께 흡연 기록이 자동으로 추가됩니다.",
-      "dwellTitle": "흡연 구역 체류 설정",
       "dwell": {
-        "minutesLabel": "체류 시간(분)",
-        "minutesDesc": "이 시간보다 오래 같은 위치에 머무르면 자동 기록/알림이 동작합니다.",
-        "notifModeLabel": "알림 방식",
+        "minutesLabel": "몇 분 머물면 알릴까요?",
+        "minutesDesc": "이 장소에만 써요. 지도의 흡연구역은 늘 3분이에요.",
+        "notifModeLabel": "몇 번 알릴까요?",
         "once": "한 번만",
-        "everyBlock": "매 분마다"
+        "everyBlock": "{{count}}분마다",
+        "minutesValue": "{{count}}분"
       }
-    },
-    "wearable": {
-      "title": "웨어러블 감지",
-      "enable": "웨어러블(SpO2 + 모션)로 감지",
-      "desc": "흡연 전/중 산소포화도와 손-입 모션 패턴을 비교해 흡연 이벤트를 추정합니다.",
-      "unavailable": "웨어러블 센서를 사용할 수 없습니다. (expo-sensors가 설치되지 않았거나 미지원 장치)"
-    },
-    "audio": {
-      "title": "오디오 감지",
-      "enable": "라이터/흡입 소리로 감지",
-      "desc": "웨어러블이 없을 때 라이터 클릭/흡입과 같은 특징적인 소리 패턴을 감지해 경고 및 자동 기록합니다.",
-      "unavailable": "오디오 감지를 사용할 수 없습니다. (expo-av가 설치되지 않았거나 권한 거부)"
-    },
-    "cost": {
-      "title": "비용 추적",
-      "packCost": "한 갑 가격",
-      "packCostDesc": "담배 한 갑의 가격은 얼마인가요?",
-      "packCostPromptTitle": "한 갑 가격",
-      "packCostPromptBody": "담배 한 갑의 가격을 입력하세요.",
-      "cigsPerPack": "한 갑 개비 수",
-      "cigsPerPackDesc": "한 갑에 몇 개비가 들어있나요?",
-      "cigsPerPackPromptTitle": "한 갑 개비 수",
-      "cigsPerPackPromptBody": "한 갑에 들어있는 담배 개비 수를 선택하세요."
     }
   },
-"notifications": {
-  "reminderTitle": "🚭 금연 여정 알림",
-  "encouragementTitle": "💪 포기하지 마세요!",
-  "goalTitlePrefix": "🎯 목표 업데이트: ",
-  "messages": [
-      "목표를 기억하세요. 피우지 않은 담배 하나하나가 승리입니다. 🏆",
-      "당신은 흡연 욕구보다 강합니다. 계속 나아가세요. 💪",
-      "담배를 피우지 않아 절약한 돈을 생각해보세요. 💰",
-      "당신의 폐가 지금 고마워하고 있습니다. 계속하세요. 🫁",
-      "흡연 욕구는 일시적이지만, 더 나은 건강은 영구적입니다. ✨",
-      "이미 많이 왔습니다. 지금 포기하지 마세요. 🌟",
-      "금연하는 매 시간이 건강을 지킵니다. ⏰",
-      "미래의 당신이 오늘의 노력에 감사할 것입니다. 🙏",
-      "금연은 단순히 무언가를 포기하는 것이 아닙니다. 더 나은 삶을 선택하는 것입니다. ❤️",
-      "흡연 욕구는 사라지지만, 당신의 진전은 계속됩니다. 📈"
+  "notifications": {
+    "reminderTitle": "오늘 목표 알림",
+    "encouragementTitle": "잠깐 멈춰 볼까요?",
+    "goalTitlePrefix": "목표: ",
+    "goalReached": "'{{title}}' 목표에 도달했어요.",
+    "progressTitle": "주간 돌아보기",
+    "progressBody": "이번 주 기록을 확인해 보세요.",
+    "messagesFirm": [
+      "오늘 정한 한도를 지키세요. 예외는 없어요.",
+      "흡연 욕구는 몇 분이면 약해져요. 버티세요.",
+      "정한 한도를 넘기지 마세요.",
+      "핑계는 접어 두세요. 오늘 계획대로 하세요.",
+      "기록을 확인하고 계획대로 하루를 마무리하세요."
     ],
-    "redMeanMessages": [
-      "약한 것은 선택입니다. 강해지기로 선택하세요.",
-      "피우는 담배 하나하나가 패배입니다.",
-      "변명을 그만하세요. 진전을 만드세요.",
-      "중독이 당신을 소유하는 게 아닙니다. 당신이 중독을 소유합니다.",
-      "금연은 승자의 선택입니다. 흡연은 패자의 선택입니다.",
-      "최악의 욕구보다 나은 사람이 되세요.",
-      "자제력이 욕망을 이깁니다. 언제나.",
-      "당신은 담배 한 대보다 강합니다. 증명하세요.",
-      "자신을 해치는 것을 멈추세요. 자신을 존중하기 시작하세요.",
-      "승자는 변명을 만들지 않습니다. 승자는 진전을 만듭니다."
-    ]
+    "messagesTough": [
+      "지금은 피우지 마세요. 오늘 한도를 먼저 확인하세요.",
+      "이번 한 개비는 건너뛰세요. 계획은 이미 세웠잖아요.",
+      "\"한 개비만\"은 없어요. 손대지 마세요.",
+      "직접 정한 목표예요. 스스로 어기지 마세요.",
+      "욕구에 지지 마세요. 몇 분만 버티세요."
+    ],
+    "messages": [
+      "오늘 정한 만큼만 지키면 돼요.",
+      "잠깐 자리를 옮겨 보세요.",
+      "물을 한 잔 마셔 보세요.",
+      "천천히 심호흡을 몇 번 해 보세요.",
+      "흡연 욕구는 잠깐이에요. 몇 분만 기다려 보세요.",
+      "다음 한 개비를 10분만 미뤄 보세요.",
+      "한 시간씩만 넘겨 보세요.",
+      "오늘 몇 개비를 피웠는지 확인해 보세요.",
+      "손이 심심하면 껌이나 물병을 들어 보세요.",
+      "피웠다면 기록해 두세요. 언제 피우는지 보여요."
+    ],
+    "channelName": "알림"
+  },
+  "stayAlert": {
+    "serviceTitle": "머문 시간 재는 중",
+    "serviceBody": "정한 장소에 머문 시간을 재고 있어요.",
+    "onceTitle": "정한 장소에 오래 머무르고 있어요",
+    "onceBody": "정한 시간보다 오래 머물렀어요. 잠시 자리를 옮겨 보세요.",
+    "blockTitle": "정한 장소에 계속 머무르고 있어요",
+    "blockBody": "{{minutes}}분 단위 {{block}}번째 알림이에요. 잠시 자리를 옮겨 보세요.",
+    "permissionTitle": "권한 필요",
+    "permissionBody": "앱 설정에서 위치/알림 권한을 허용해야 이 기능을 쓸 수 있어요.",
+    "backgroundTitle": "앱을 닫아도 위치를 확인해요",
+    "backgroundBody": "머문 시간을 재려면 앱을 닫았거나 쓰지 않을 때도 위치가 필요해요. 위치는 이 휴대폰 안에서만 써요. 다음 화면에서 '항상 허용'을 골라 주세요.",
+    "backgroundLater": "나중에",
+    "backgroundNext": "다음"
+  },
+  "place": {
+    "dwellCheck": "흡연 중이신가요?",
+    "segmentZones": "흡연구역",
+    "segmentStay": "머문 시간 알림",
+    "stayWebOnly": "머문 시간 재기와 알림은 휴대폰 앱에서만 돼요.",
+    "nearZone": "흡연구역 근처예요."
+  },
+  "home": {
+    "todayTitle": "오늘",
+    "todayZero": "오늘은 아직 흡연 기록이 없어요",
+    "unit_one": "개비",
+    "unit_other": "개비",
+    "quickLog": "1개비 기록",
+    "details": "자세히 기록",
+    "undo": "되돌리기",
+    "logFailed": "기록하지 못했어요. 다시 시도해 주세요.",
+    "undoFailed": "되돌리지 못했어요. 다시 시도해 주세요.",
+    "limitUsed": "오늘 {{used}} / 한도 {{limit}}개비",
+    "limitOver": "한도보다 {{count}}개비 많아요",
+    "weekTitle": "이번 주",
+    "goalProgress": "{{current}} / {{target}} · {{percent}}%",
+    "detect": {
+      "zone": "{{time}}, 흡연구역에 머문 것으로 추정돼요. 흡연했다면 기록할까요?",
+      "stay": "{{time}}, 저장한 장소에 머문 것으로 추정돼요. 흡연했다면 기록할까요?",
+      "legacy": "이전 버전에서 머문 기록이 있어요(시간은 알 수 없어요). 피웠다면 기록할까요?",
+      "yesterday": "어제 {{time}}",
+      "more": "확인할 기록 {{count}}건 더",
+      "log": "{{count}}개비 기록",
+      "skip": "안 피웠어요",
+      "yes": "네, 피웠어요"
+    },
+    "week_one": "{{count}}개비",
+    "week_other": "{{count}}개비",
+    "weekFewer": "지난주 이맘때보다 {{count}}개비 적어요",
+    "weekMore": "지난주 이맘때보다 {{count}}개비 많아요",
+    "weekSame": "지난주 이맘때와 같아요",
+    "moreGoals_one": "목표 {{count}}개 더 있어요",
+    "moreGoals_other": "목표 {{count}}개 더 있어요",
+    "logged_one": "{{count}}개비를 기록했어요",
+    "logged_other": "{{count}}개비를 기록했어요"
+  },
+  "info": {
+    "title": "정보",
+    "version": "앱 버전",
+    "privacy": {
+      "title": "개인정보 처리방침",
+      "sections": [
+        {
+          "title": "이 방침이 다루는 것",
+          "body": [
+            "이 앱이 어떤 정보를 왜 쓰고, 어디에 두고, 언제 지우는지 적었어요.",
+            "2026년 12월 28일부터 적용해요."
+          ]
+        },
+        {
+          "title": "모으는 정보와 이유",
+          "body": [
+            "계정: 이메일, 비밀번호, 닉네임(선택). 로그인하고 내 기록을 구분하는 데 써요. 비밀번호는 알아볼 수 없는 형태로 바꿔 보관해요.",
+            "흡연 기록: 날짜와 시각, 개비 수, 직접 적은 기분·상황·장소. 기록과 통계를 보여 주는 데 써요.",
+            "목표: 목표 종류, 한도, 진행 상황. 목표 화면을 보여 주는 데 써요.",
+            "직접 등록한 흡연구역: 이름, 설명, 위치. 다른 회원에게도 보여요. 등록한 회원을 구분하는 임의 번호도 함께 전달되지만 이메일과 닉네임은 전달되지 않아요. 집처럼 알리고 싶지 않은 곳은 등록하지 마세요.",
+            "흡연구역 제보('정보가 달라요'): 어느 흡연구역인지, 고른 이유, 덧붙인 말, 보낸 시각, 보낸 회원을 구분하는 임의 번호. 틀린 정보를 고치는 데 써요. 관리자만 볼 수 있어요."
+          ]
+        },
+        {
+          "title": "위치 정보",
+          "body": [
+            "지도를 열면 현재 위치로 주변 흡연구역을 보여 줘요. 이때 보고 있는 지도와 그 주변 범위가 서버로 전송돼 그 안의 흡연구역을 찾아요.",
+            "현재 위치와 이동 경로는 서버에 저장하지 않아요. 직접 등록한 흡연구역의 위치만 저장해요.",
+            "머문 시간 알림을 켜면 앱을 쓰지 않을 때도 휴대폰 안에서 위치를 확인해요. 앱에서 끄거나 휴대폰 설정에서 위치 권한을 끄면 멈춰요.",
+            "머문 장소에서 기록을 남기면 기록에 장소 이름이나 자동 기록 표시가 함께 저장될 수 있어요."
+          ]
+        },
+        {
+          "title": "두는 곳과 기간",
+          "body": [
+            "기록과 목표는 휴대폰과 서버에 함께 저장해요.",
+            "서버는 Supabase가 운영하는 싱가포르 데이터베이스를 써요. 앱을 쓰는 동안 인터넷으로 전송돼요. 전송되는 것은 위에 적은 계정, 기록, 목표, 등록한 흡연구역, 제보예요.",
+            "계정을 삭제할 때까지 보관해요. 제보는 확인이 끝나면 그 전에 지울 수 있어요."
+          ]
+        },
+        {
+          "title": "다른 곳에 주는 정보",
+          "body": [
+            "광고나 이용 분석 도구를 쓰지 않고, 정보를 팔지 않아요.",
+            "지도 그림을 받아 올 때 IP 주소와 보고 있는 지도 영역이 지도 제공자에게 전달돼요. 웹은 OpenStreetMap, iPhone은 Apple 지도, Android는 OpenFreeMap이에요."
+          ]
+        },
+        {
+          "title": "지우기",
+          "body": [
+            "기록은 기록 탭에서, 목표는 목표 탭에서, 직접 등록한 흡연구역은 장소 탭의 목록에서 지울 수 있어요. 기록은 눌러서 고칠 수도 있어요.",
+            "설정의 '계정 삭제'를 누르면 서버에 있는 계정, 기록, 목표, 직접 등록한 흡연구역, 제보를 지워요.",
+            "휴대폰에 저장된 기록은 계정을 삭제해도 남아요. 없애려면 앱을 삭제하거나 앱 데이터를 지워 주세요."
+          ]
+        },
+        {
+          "title": "내가 할 수 있는 것",
+          "body": [
+            "내 정보를 보고, 고치고, 지울 수 있어요. 앱에서 바로 할 수 있는 방법은 '지우기'에 적었어요.",
+            "위치와 알림 권한은 휴대폰 설정에서 언제든 끌 수 있어요. 꺼도 직접 기록하는 기능은 그대로 쓸 수 있어요."
+          ]
+        },
+        {
+          "title": "지키는 방법",
+          "body": [
+            "서버와 주고받는 내용은 암호화된 연결(HTTPS)로 보내요.",
+            "회원은 자기 기록과 목표만 볼 수 있도록 서버에서 막고 있어요."
+          ]
+        }
+      ]
+    },
+    "guide": {
+      "title": "흡연구역·통계 안내",
+      "sections": [
+        {
+          "title": "흡연구역 정보",
+          "body": [
+            "지도의 흡연구역은 공개된 정보를 모아 정리한 거예요. 현장에서는 없어지거나 옮겨졌을 수 있어요.",
+            "'정보 기준일'은 그 정보가 언제 것인지 알려 줘요. 현장에서 확인한 날짜는 아니에요.",
+            "지도에 없다고 피워도 되는 곳은 아니에요. 현장의 금연 표지판을 먼저 따라 주세요.",
+            "회원이 등록한 곳은 확인하지 않은 정보일 수 있어요."
+          ]
+        },
+        {
+          "title": "머문 시간",
+          "body": [
+            "흡연구역 근처에 머물렀다고 꼭 담배를 피운 것은 아니에요. 버스를 기다리거나 지나가도 감지될 수 있어요.",
+            "기본 설정에서는 먼저 물어보고, 확인한 것만 기록해요."
+          ]
+        },
+        {
+          "title": "통계와 건강",
+          "body": [
+            "통계는 직접 남긴 기록으로만 계산해요. 기록하지 않은 담배는 들어가지 않아요.",
+            "이 앱은 진단이나 치료를 하지 않아요. 건강이 걱정되거나 금연 치료가 필요하면 병원이나 보건소에 상담해 주세요."
+          ]
+        }
+      ]
+    },
+    "licenses": {
+      "title": "오픈소스와 지도 저작권",
+      "sections": [
+        {
+          "title": "지도",
+          "body": [
+            "웹·Android 지도와 일부 흡연구역 위치: © OpenStreetMap contributors (openstreetmap.org/copyright)",
+            "Android 지도: OpenFreeMap © OpenMapTiles"
+          ]
+        },
+        {
+          "title": "오픈소스",
+          "body": [
+            "Expo, React Native, React, React Navigation, React Native Maps, React Native Calendars, Supabase JS, i18next, react-i18next, MapLibre React Native: MIT License",
+            "MapLibre Native: BSD 2-Clause License",
+            "Lucide: ISC License",
+            "Leaflet: BSD 2-Clause License",
+            "React Leaflet: Hippocratic License 2.1"
+          ]
+        }
+      ]
+    }
   }
 }

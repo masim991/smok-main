@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { errorMessage } from '@/lib/errorMessage';
 import { supabase } from '@/lib/supabase';
 
 // 인증된 사용자 최소 정보 모델
@@ -53,7 +54,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const u = data.session?.user ?? null;
         setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
       } catch (error) {
-        if (mounted) setAuthError(error instanceof Error ? error.message : String(error));
+        if (mounted) setAuthError(errorMessage(error));
       } finally {
         if (mounted) setLoading(false);
       }
@@ -75,14 +76,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signIn = async (email: string, password: string) => {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return { error: error.message };
+      if (error) return { error: errorMessage(error) };
       return {};
     } catch (e: any) {
-      return { error: e?.message || 'Sign-in failed' };
+      return { error: errorMessage(e) };
     }
   };
 
-  // 회원가입: user_metadata에 닉네임 저장 + profiles 테이블 upsert
+  // 회원가입: user_metadata에 닉네임 저장
   const signUp = async (
     email: string,
     password: string,
@@ -90,7 +91,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   ): Promise<{ error?: string; emailSent?: boolean }> => {
     setLoading(true);
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -103,28 +104,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       });
 
       if (signUpError) {
-        return { error: signUpError.message };
+        return { error: errorMessage(signUpError) };
       }
 
-      // 회원가입 성공 시 profiles 테이블에 추가 정보 저장
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .upsert({
-            id: data.user.id,
-            email: data.user.email,
-            nickname: nickname ?? null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-
-        if (profileError) return { error: `Account created, but profile save failed: ${profileError.message}` };
-      }
-
+      // The database trigger handle_new_user creates the profile row. Before e-mail confirmation there is no session to write it with.
       return { emailSent: true };
     } catch (e: any) {
       console.error('회원가입 오류:', e);
-      return { error: e?.message || '회원가입 중 오류가 발생했습니다.' };
+      return { error: errorMessage(e) };
     } finally {
       setLoading(false);
     }
@@ -140,12 +127,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const updateNickname = async (nickname: string) => {
     try {
       const { error, data } = await supabase.auth.updateUser({ data: { nickname } });
-      if (error) return { error: error.message };
+      if (error) return { error: errorMessage(error) };
       const u = data.user;
       setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
       return {};
     } catch (e: any) {
-      return { error: e?.message || 'Update failed' };
+      return { error: errorMessage(e) };
     }
   };
 
@@ -153,11 +140,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const deleteAccount = async (): Promise<{ error?: string }> => {
     try {
       const { data, error: getUserError } = await supabase.auth.getUser();
-      if (getUserError) return { error: getUserError.message };
+      if (getUserError) return { error: errorMessage(getUserError) };
       const uid = data.user?.id;
       if (!uid) return { error: 'Not authenticated' };
       const result = await supabase.functions.invoke('delete-user', { body: {} });
-      if (result.error) return { error: result.error.message };
+      if (result.error) return { error: errorMessage(result.error) };
       if (result.data?.deleted !== true || result.data?.userId !== uid) {
         return { error: 'Server did not confirm account deletion' };
       }
@@ -166,7 +153,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setUser(null);
       return {};
     } catch (e: any) {
-      return { error: e?.message || 'Delete failed' };
+      return { error: errorMessage(e) };
     }
   };
 

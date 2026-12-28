@@ -33,7 +33,7 @@ flowchart TD
   Tabs --> Background[components/services/location/BackgroundLocation.ts]
 ```
 
-Expo Router는 `app/`을 라우트 루트로 사용합니다. `app/index.tsx`는 인증 상태에 따라 로그인 또는 대시보드로 이동하며, `app/(tabs)/_layout.tsx`에 대시보드·기록·목표·히스토리·지도·설정 탭이 있습니다. `app/(tabs)/map.tsx`가 플랫폼별 지도 컴포넌트를 참조합니다. 참조와 번들 검증을 거친 복제 `components/app/` 라우트는 Phase 2에서 정리했습니다. `components/contexts/DataContext.tsx`는 루트와 여러 화면에서 직접 사용합니다.
+Expo Router는 `app/`을 라우트 루트로 사용합니다. `app/index.tsx`는 인증 상태에 따라 로그인 또는 대시보드로 이동하며, `app/(tabs)/_layout.tsx`에 대시보드·기록·목표·히스토리·지도·설정 탭이 있습니다. `app/(tabs)/map.tsx`가 플랫폼별 지도 컴포넌트를 참조합니다. 참조와 번들 검증을 거친 복제 `components/app/` 라우트는 Phase 2에서 정리했습니다. 같은 `/dashboard` 경로를 쓰던 `app/dashboard.tsx`와 미사용 복제 Context·훅·이미지는 Phase 4 S1에서 삭제했고, 로그아웃은 설정 화면의 계정 섹션으로 옮겼습니다. `components/contexts/DataContext.tsx`는 루트와 여러 화면에서 직접 사용합니다.
 
 기존 로컬 키 `@SmokeTracker:entries`, `@SmokeTracker:goals`와 인증 키 `@SmokeTracker:supabase-auth`는 유지합니다. Phase 1은 계정별 스냅샷을 별도 키에 저장하며 기존 로컬 기록은 설정에서 명시적으로 가져올 수 있습니다. 동기화 및 서버 검증 조건은 [Phase 1 결과](docs/phase1-safety.md)와 [서버 계약](docs/server-contract.md)에 있습니다.
 
@@ -52,7 +52,7 @@ npm start
 
 현재 `npm test`는 38개 테스트가 통과합니다. 기기와 실제 서버 검증은 아직 필요합니다.
 
-Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. 위치·알림·오디오 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
+Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macOS의 iOS 시뮬레이터에서는 `npm run ios`를 사용합니다. `android/`와 `ios/` 폴더는 `app.json`에서 만들어지므로 git에 넣지 않습니다. Android 지도는 MapLibre와 OpenFreeMap을 쓰므로 키가 필요 없고, iOS는 Apple 지도를 씁니다. 위치·알림 권한 검증에는 실제 기기가 필요할 수 있습니다. `build:web`은 정적 웹 번들 확인이며 네이티브 빌드를 대신하지 않습니다.
 
 ## Android/iOS 수동 검증표
 
@@ -64,11 +64,11 @@ Android 에뮬레이터 또는 연결된 기기에서는 `npm run android`, macO
 | 통계 | 빈 기록, 주·월 경계, 같은 날 여러 건, 선택일과 차트 수치 |
 | 동기화 | 두 기기에서 순차 및 동시 수정, 네트워크 오류 시 로컬 기록 보존 |
 | 위치 | 전경/백그라운드 권한 거부·허용, 체류 알림, 배터리 소비와 오탐 |
-| 알림·감지 | 알림·마이크 권한 거부·허용, 오디오·웨어러블 자동 기록의 오탐과 중복 |
+| 알림·감지 | 알림 권한 거부·허용, 자동 기록의 오탐과 중복 |
 | 지도 | 위치 권한 및 구역 조회·등록·편집·삭제. 서버 RLS 확인 전에는 테스트 계정 사용 |
 
 ## 웹 지원 범위
 
-웹용 지도 화면은 Android/iOS 전용 기능이라는 안내만 표시하며 지도/구역 저장 조작을 제공하지 않습니다. 위치 백그라운드 작업, 네이티브 알림, 오디오 및 웨어러블 감지는 웹 지원으로 확인되지 않았습니다. Phase 2에서 `npm run build:web`은 통과했지만 브라우저 실사용 검증은 아직 필요합니다. 조사와 검증 결과는 [Phase 0 조사](docs/phase0-baseline.md)에 기록합니다.
+웹용 지도 화면은 Android/iOS 전용 기능이라는 안내만 표시하며 지도/구역 저장 조작을 제공하지 않습니다. 위치 백그라운드 작업, 네이티브 알림은 웹 지원으로 확인되지 않았습니다. Phase 2에서 `npm run build:web`은 통과했지만 브라우저 실사용 검증은 아직 필요합니다. 조사와 검증 결과는 [Phase 0 조사](docs/phase0-baseline.md)에 기록합니다.
 
 단계별 결과: [Phase 1 정확성·안전](docs/phase1-safety.md) · [Phase 2 구조·성능](docs/phase2-structure-performance.md) · [Phase 3 UX 제안](docs/phase3-ux-proposal.md). 서버 변경 전 검증 조건은 [서버 계약](docs/server-contract.md), 원격 삭제 충돌 처리안은 [동기화 정책 제안](docs/remote-deletion-policy-proposal.md)을 참고하세요.

@@ -1,19 +1,42 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, Platform, useWindowDimensions, View } from 'react-native';
+import { useData } from '@/components/contexts/DataContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { authGate } from '@/lib/authGate';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Calendar, Target, ChartBar as BarChart3, Settings, Home } from 'lucide-react-native';
-import { useColorScheme } from 'react-native';
+import { Calendar, Target, ChartBar as BarChart3, Settings, Home, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SyncBanner } from '@/components/SyncBanner';
+import { useSyncRetry } from '@/components/useSyncRetry';
+import { useLegacyReminderMigration } from '@/components/settings/useLegacyReminderMigration';
 
 export default function TabLayout() {
-  const { colors } = useTheme();
-  const colorScheme = useColorScheme();
+  const { colors, theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const { loading, isAuthenticated } = useAuth();
+  const gate = authGate({ loading, isAuthenticated });
+  useLegacyReminderMigration();
+  useSyncRetry();
+  const { ready, syncError } = useData();
+  // Six labels share the width, so they grow with the phone's text size only up to 1.15.
+  const labelScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.15);
+
+  // Until this device's records are read, Home would claim zero cigarettes and no goal. A failed read shows its error instead.
+  if (gate === 'wait' || (gate !== 'login' && !ready && !syncError)) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('common.loading')} />
+      </View>
+    );
+  }
+  // Guest records stay in their global keys; they are only hidden, not removed.
+  if (gate === 'login') return <Redirect href={{ pathname: '/auth/login' } as any} />;
 
   return (
-    <>
+    // One top inset for the banner and every screen header below it.
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.surface }}>
     <SyncBanner />
     <Tabs
       screenOptions={{
@@ -22,9 +45,10 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: 60 + insets.bottom, // adapt to safe area
+          // Icon (28) and label (16) need 44 inside the item; less than that hides the label.
+          height: 48 + 16 * labelScale + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingTop: 8,
+          paddingTop: 4,
           elevation: 10,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: -2 },
@@ -32,36 +56,36 @@ export default function TabLayout() {
           shadowRadius: 4,
         },
         tabBarItemStyle: {
-          marginVertical: 4,
-          marginHorizontal: 0,
-          paddingVertical: 4,
-          borderRadius: 0,
+          // On the web this padding is outside the link and would shrink the tap area.
+          paddingVertical: Platform.OS === 'web' ? 0 : 4,
         },
         tabBarActiveBackgroundColor:
-          colorScheme === 'dark'
+          theme === 'dark'
             ? 'rgba(255, 255, 255, 0.05)'
             : 'rgba(0, 0, 0, 0.05)',
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 12 * labelScale,
+          marginHorizontal: -5, // with maxWidth: use the tab button's padding too, or "Settings" is cut
+          maxWidth: 60,
           fontWeight: '600',
-          marginTop: 4,
         },
       }}
     >
       <Tabs.Screen
-        name="dashboard"
+        name="home"
         options={{
-          title: t('tabs.dashboard'),
+          title: t('tabs.home'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
             <Home size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="log"
         options={{
           title: t('tabs.log'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
@@ -92,7 +116,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.map'),
           tabBarIcon: ({ size, color }: { size: number; color: string }) => (
-            <Calendar size={size} color={color} />
+            <MapPin size={size} color={color} />
           ),
         }}
       />
@@ -106,6 +130,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
-    </>
+    </View>
   );
 }

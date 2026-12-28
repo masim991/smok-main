@@ -55,6 +55,21 @@ export function weekSummary(entries: readonly DatedEntry[], now: Date) {
   })
 }
 
+// This week up to now against last week up to the same moment; null when last week has nothing to compare with.
+export function weekToDateChange(entries: readonly DatedEntry[], now: Date): number | null {
+  const at = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
+  const sum = (end: Date) => {
+    const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - end.getDay())
+    return entries.reduce((total, { date, count }) => {
+      // Old records hold only a day.
+      const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00`) : new Date(date)
+      return when >= start && when <= end && Number.isFinite(count) ? total + count : total
+    }, 0)
+  }
+  const last = sum(at(-7))
+  return last > 0 ? sum(now) - last : null
+}
+
 export function monthTrend(entries: readonly DatedEntry[], now: Date) {
   const totals = dailyCounts(entries)
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
@@ -74,16 +89,18 @@ export function monthTrend(entries: readonly DatedEntry[], now: Date) {
   return result
 }
 
+// False when progress is not recomputed from entries: manual legacy goals and percentage targets (no stored baseline).
+export function isDerivedProgress(goal: TrackedGoal): boolean {
+  return !isManualOnlyGoal(goal) && !(goal.type === 'reduction' && goal.target > 10)
+}
+
 export function goalCurrent(goal: TrackedGoal, entries: readonly DatedEntry[], now: Date): number {
-  if (isManualOnlyGoal(goal)) return goal.currentValue
+  if (!isDerivedProgress(goal)) return goal.currentValue
   const totals = dailyCounts(entries)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const start = entryDayKey(goal.startDate)
   if (!start) return goal.currentValue
-  if (goal.type === 'reduction') {
-    if (goal.target > 10) return goal.currentValue // A percentage target needs a stored baseline.
-    return Math.max(0, goal.target - (totals.get(localDayKey(today)) ?? 0))
-  }
+  if (goal.type === 'reduction') return Math.max(0, goal.target - (totals.get(localDayKey(today)) ?? 0))
   if (goal.type === 'smoke_free_days') {
     const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay())
     let count = 0
@@ -111,4 +128,12 @@ export function goalProgress(goal: TrackedGoal, entries: readonly DatedEntry[], 
     return { current, target, progress: count <= target ? 100 : 0 }
   }
   return { current, target, progress: Math.round(Math.min(100, Math.max(0, current / target * 100))) }
+}
+
+// How much of a daily cigarette limit is used today; null for goals that are not a daily limit.
+// goalProgress reports 100 while under the limit, which reads as success, so screens show usage instead.
+export function dailyLimitUsage(goal: TrackedGoal, entries: readonly DatedEntry[], now: Date) {
+  if (goal.type !== 'reduction' || goal.target <= 0 || goal.target > 10 || isManualOnlyGoal(goal)) return null
+  const used = dailyCounts(entries).get(localDayKey(now)) ?? 0
+  return { used, limit: goal.target, over: Math.max(0, used - goal.target), percent: Math.min(100, Math.round(used / goal.target * 100)) }
 }

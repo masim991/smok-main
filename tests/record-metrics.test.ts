@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, monthTrend, weekSummary } from '../lib/recordMetrics'
+import { dailyLimitUsage, entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, monthTrend, weekSummary, weekToDateChange } from '../lib/recordMetrics'
 
 process.env.TZ = 'Asia/Seoul'
 
@@ -36,5 +36,37 @@ describe('local calendar metrics from UTC timestamps', () => {
       expect(isManualOnlyGoal(goal)).toBe(true)
       expect(goalCurrent(goal, [], new Date(2026, 9, 14))).toBe(2)
     }
+  })
+})
+
+describe('dailyLimitUsage', () => {
+  const now = new Date(2026, 11, 22, 12)
+  const limit = { type: 'reduction' as const, target: 3, startDate: '2026-12-01', currentValue: 0 }
+  const smoked = (count: number) => [{ date: new Date(2026, 11, 22, 9).toISOString(), count }]
+  it('reports usage of the limit rather than success', () => {
+    expect(dailyLimitUsage(limit, [], now)).toEqual({ used: 0, limit: 3, over: 0, percent: 0 })
+    expect(dailyLimitUsage(limit, smoked(3), now)).toEqual({ used: 3, limit: 3, over: 0, percent: 100 })
+    expect(dailyLimitUsage(limit, smoked(5), now)).toEqual({ used: 5, limit: 3, over: 2, percent: 100 })
+  })
+  it('ignores goals that are not a daily limit', () => {
+    expect(dailyLimitUsage({ ...limit, type: 'streak' }, [], now)).toBeNull()
+    expect(dailyLimitUsage({ ...limit, target: 50 }, [], now)).toBeNull()
+  })
+})
+
+describe('weekToDateChange', () => {
+  const at = (month: number, day: number, hour: number, count = 1) => ({ date: new Date(2026, month, day, hour).toISOString(), count })
+  const tuesday = new Date(2026, 11, 22, 11) // the week starts on Sunday the 20th
+  it('compares up to the same moment last week, not the whole day', () => {
+    const entries = [at(11, 13, 9, 2), at(11, 15, 11, 1), at(11, 15, 12, 5), at(11, 18, 9, 5), at(11, 20, 0, 1), at(11, 22, 10, 1)]
+    expect(weekToDateChange(entries, tuesday)).toBe(-1)
+    expect(weekToDateChange([...entries, at(11, 22, 11, 3)], tuesday)).toBe(2)
+  })
+  it('crosses a new year and starts over on Sunday', () => {
+    expect(weekToDateChange([at(11, 27, 8, 4), { date: new Date(2027, 0, 3, 8).toISOString(), count: 1 }], new Date(2027, 0, 3, 9))).toBe(-3)
+  })
+  it('is null without logs last week and counts day-only records', () => {
+    expect(weekToDateChange([at(11, 21, 9)], tuesday)).toBeNull()
+    expect(weekToDateChange([{ date: '2026-12-15', count: 2 }, { date: '2026-12-22', count: 2 }], tuesday)).toBe(0)
   })
 })

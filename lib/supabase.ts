@@ -30,9 +30,15 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 export type SmokingZone = {
   id: string;
   title: string;
+  // Official areas only, set by the administrator.
+  title_en?: string | null;
   description?: string | null;
   latitude: number;
   longitude: number;
   created_at: string;
   created_by?: string | null;
+  kind: 'booth' | 'open' | 'unknown';
+  address?: string | null;
+  // Date of the information, set by the administrator only.
+  verified_on?: string | null;
 };

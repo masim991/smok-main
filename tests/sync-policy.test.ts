@@ -23,6 +23,20 @@ describe('account-scoped conservative sync', () => {
     const remote = { count: 1, notes: null, date: one.date, id: 'one' }
     expect(reconcileRemote([one], [remote], [], 'entries').conflicts).toEqual([])
   })
+  it.each([
+    ['2026-10-14T01:00:00.120Z', '2026-10-14T01:00:00.12+00:00'],
+    ['2026-10-14T01:00:00.000Z', '2026-10-14T01:00:00+00:00'],
+    ['2026-10-14', '2026-10-14T00:00:00+00:00'],
+  ])('treats %s and the server spelling %s as the same instant, and keeps the local value', (local, server) => {
+    const mine = { ...one, date: local, startDate: local, completedAt: local }
+    const pending = [{ table: 'entries' as const, kind: 'upsert' as const, id: one.id, value: mine }]
+    expect(reconcileRemote([mine], [{ ...mine, date: server, startDate: server, completedAt: server }], pending, 'entries'))
+      .toEqual({ records: [mine], conflicts: [], acknowledged: ['one'] })
+  })
+  it('still reports a different instant or an unreadable date', () => {
+    expect(reconcileRemote([one], [{ ...one, date: '2026-10-14T01:00:01+00:00' }], [], 'entries').conflicts).toEqual(['one'])
+    expect(reconcileRemote([{ ...one, date: 'x' }], [{ ...one, date: 'y' }], [], 'entries').conflicts).toEqual(['one'])
+  })
   it('deduplicates repeat operations and keeps deletes as tombstones', () => {
     const first = { table: 'entries' as const, kind: 'upsert' as const, id: one.id, value: one }
     const second = { table: 'entries' as const, kind: 'delete' as const, id: one.id }

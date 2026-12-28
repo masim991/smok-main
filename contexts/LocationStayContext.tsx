@@ -1,12 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
+import { notify } from '@/components/ui/dialogs';
+import i18n from '@/i18n';
+import { notificationService, scheduleLocal } from '@/components/services/notifications/LocalNotifications';
 import { isInsideRadius, LatLng } from '@/utils/location';
-import { useData } from '@/components/contexts/DataContext';
-import { flushStayPendingCount, parsePendingCount, STAY_PENDING_COUNT_KEY } from '@/lib/stayPendingCount';
+import { appendStayEvent, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, parseEvents } from '@/lib/detectionCandidates';
 
 export const LOCATION_STAY_TASK = 'location-stay-monitor-task';
 
@@ -27,9 +28,15 @@ type RuntimeState = {
   elapsedMs: number;
   hasNotifiedForCurrentStay: boolean;
   startTime: number | null;
-  lastCountedIndex?: number; // minutes blocks counted since threshold
+  // Set once the stay has been reported to the detection queue; cleared on leaving the area.
+  eventRecordedForStay?: boolean;
   lastNotifiedIndex?: number; // minutes blocks notified since threshold
+  lastSeenAt?: number; // time of the latest update
 };
+
+// Updates come about every minute. After a longer silence the phone was off or the app was stopped, so nobody knows
+// where the user was: that time is left out. Long enough for a restart or a few updates the phone held back.
+const MAX_SILENCE_MS = 15 * 60_000;
 
 const DEFAULT_SETTINGS: StaySettings = {
   latitude: null,
@@ -48,17 +55,18 @@ const STORAGE_KEYS = {
   settings: 'stay_monitor_settings',
   runtime: 'stay_monitor_runtime',
   enabled: 'stay_monitor_enabled',
-  pendingCount: STAY_PENDING_COUNT_KEY,
 } as const;
 
 export type LocationStayContextValue = {
   settings: StaySettings;
   setSettings: (s: Partial<StaySettings>) => Promise<void>;
   enabled: boolean;
-  toggleEnabled: (on: boolean) => Promise<void>;
+  // Resolves to whether the feature ended up on.
+  toggleEnabled: (on: boolean) => Promise<boolean>;
   permissions: PermissionState;
   runtime: RuntimeState;
-  setFromCurrentLocation: () => Promise<void>;
+  // Resolves to the saved point, or null when permission or the position read failed.
+  setFromCurrentLocation: () => Promise<{ latitude: number; longitude: number } | null>;
   requestAllPermissions: () => Promise<boolean>;
 };
 
@@ -89,49 +97,53 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   // Load configurable behavior from SettingsContext storage
   const savedStayMinutes = await AsyncStorage.getItem('stayMinutes');
   const savedNotifMode = await AsyncStorage.getItem('stayNotificationMode');
-  const savedAutoCount = await AsyncStorage.getItem('geofenceAutoCount');
+  const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
   const stayMinutes = Math.max(1, parseInt(savedStayMinutes || '2', 10));
   const notificationMode: 'once' | 'every_block' = savedNotifMode === 'every_block' ? 'every_block' : 'once';
-  const autoCountEnabled = savedAutoCount === 'true';
 
   for (const loc of locations) {
     const current: LatLng = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
     const inside = isInsideRadius(current, center, radius);
+    const at = (loc.timestamp as number) ?? Date.now();
+    const silence = at - (runtime.lastSeenAt ?? at);
+    runtime.lastSeenAt = Math.max(runtime.lastSeenAt ?? at, at); // an old cached position can arrive late
 
     if (inside) {
       if (!runtime.inside) {
         runtime.inside = true;
-        runtime.startTime = (loc.timestamp as number) ?? Date.now();
+        runtime.startTime = at;
         runtime.elapsedMs = 0;
         runtime.hasNotifiedForCurrentStay = false;
       } else {
-        const start = runtime.startTime ?? Date.now();
-        runtime.elapsedMs = Math.max(runtime.elapsedMs, ((loc.timestamp as number) ?? Date.now()) - start);
+        // Moving the start keeps the same stay, so it is neither alerted nor recorded a second time.
+        const start = (runtime.startTime ?? at) + (silence > MAX_SILENCE_MS ? silence : 0);
+        runtime.startTime = start;
+        runtime.elapsedMs = Math.max(runtime.elapsedMs, at - start);
       }
 
       const thresholdMs = stayMinutes * 60 * 1000;
       if (runtime.elapsedMs >= thresholdMs) {
         // Count per threshold block: floor(elapsed / threshold)
         const blocks = Math.floor(runtime.elapsedMs / thresholdMs); // 1..N
-        if (autoCountEnabled) {
-          const lastIdx = runtime.lastCountedIndex ?? 0;
-          const newBlocks = Math.max(0, blocks - lastIdx);
-          if (newBlocks > 0) {
-            const rawPending = await AsyncStorage.getItem(STORAGE_KEYS.pendingCount);
-            const pending = parsePendingCount(rawPending);
-            await AsyncStorage.setItem(STORAGE_KEYS.pendingCount, String(pending + newBlocks));
-            runtime.lastCountedIndex = blocks;
+        // One event per stay for the detection queue. Signed out (no owner) it is discarded, as decided.
+        if (mode !== 'off' && !runtime.eventRecordedForStay) {
+          const owner = await AsyncStorage.getItem(DETECTION_OWNER_KEY);
+          if (owner) {
+            const events = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
+            await AsyncStorage.setItem(DETECTION_EVENTS_KEY, JSON.stringify(appendStayEvent(events, owner, runtime.startTime ?? at, at)));
           }
+          runtime.eventRecordedForStay = true;
         }
 
-        // Notifications
+        // Notifications. The app may be closed, so SettingsProvider has not applied the saved language to i18n.
+        const t = i18n.getFixedT((await AsyncStorage.getItem('language')) ?? i18n.language);
         if (notificationMode === 'once') {
           if (!runtime.hasNotifiedForCurrentStay) {
             try {
-              await Notifications.scheduleNotificationAsync({
+              await scheduleLocal({
                 content: {
-                  title: '흡연 구역에 오래 머무르고 있어요',
-                  body: '설정한 시간 이상 같은 위치에 머무르고 있습니다. 흡연을 줄이는 데 도움이 되도록 잠시 자리를 옮겨보는 건 어떨까요?',
+                  title: t('stayAlert.onceTitle'),
+                  body: t('stayAlert.onceBody'),
                   sound: true,
                 },
                 trigger: null,
@@ -146,10 +158,10 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
           const lastN = runtime.lastNotifiedIndex ?? 0;
           if (blocks > lastN) {
             try {
-              await Notifications.scheduleNotificationAsync({
+              await scheduleLocal({
                 content: {
-                  title: '흡연 구역 체류 중 알림',
-                  body: `${stayMinutes}분 단위 ${blocks}번째 체류 구간입니다. 잠시 자리를 옮겨보는 건 어떨까요?`,
+                  title: t('stayAlert.blockTitle'),
+                  body: t('stayAlert.blockBody', { minutes: stayMinutes, block: blocks }),
                   sound: false,
                 },
                 trigger: null,
@@ -166,12 +178,19 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
       runtime.startTime = null;
       runtime.elapsedMs = 0;
       runtime.hasNotifiedForCurrentStay = false;
-      runtime.lastCountedIndex = 0;
+      runtime.eventRecordedForStay = false;
       runtime.lastNotifiedIndex = 0;
     }
   }
 
   await AsyncStorage.setItem(STORAGE_KEYS.runtime, JSON.stringify(runtime));
+});
+
+const explainBackground = () => Platform.OS === 'web' ? Promise.resolve(false) : new Promise<boolean>(resolve => {
+  Alert.alert(i18n.t('stayAlert.backgroundTitle'), i18n.t('stayAlert.backgroundBody'), [
+    { text: i18n.t('stayAlert.backgroundLater'), style: 'cancel', onPress: () => resolve(false) },
+    { text: i18n.t('stayAlert.backgroundNext'), onPress: () => resolve(true) },
+  ], { cancelable: false });
 });
 
 export function LocationStayProvider({ children }: { children: React.ReactNode }) {
@@ -184,11 +203,6 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   });
   const [runtime, setRuntime] = useState<RuntimeState>(DEFAULT_RUNTIME);
   const appState = useRef<AppStateStatus>(AppState.currentState);
-  const { addEntry } = useData();
-  // The polling effect below lives for the whole session; read the latest addEntry so writes target the loaded account.
-  const addEntryRef = useRef(addEntry);
-  addEntryRef.current = addEntry;
-  const flushingPending = useRef(false);
 
   // Load persisted state
   useEffect(() => {
@@ -216,6 +230,9 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         try {
           const rawR = await AsyncStorage.getItem(STORAGE_KEYS.runtime);
           if (rawR) setRuntime(JSON.parse(rawR));
+          // The user may be back from the phone's settings.
+          const [fg, bg] = await Promise.all([Location.getForegroundPermissionsAsync(), Location.getBackgroundPermissionsAsync()]);
+          setPermissions(current => ({ ...current, locationGranted: fg.granted, backgroundLocationGranted: bg.granted }));
         } catch {}
       }
     });
@@ -224,16 +241,6 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
         const rawR = await AsyncStorage.getItem(STORAGE_KEYS.runtime);
         if (rawR) setRuntime(JSON.parse(rawR));
       } catch {}
-      // Flush pending auto-counts into the active account; the value stays stored until the write succeeds.
-      if (flushingPending.current) return;
-      flushingPending.current = true;
-      try {
-        await flushStayPendingCount(AsyncStorage, count => addEntryRef.current(count, '[#geofence] dwell'));
-      } catch (e) {
-        console.warn('Geofence auto-count kept for retry', e);
-      } finally {
-        flushingPending.current = false;
-      }
     }, 5000);
     return () => {
       sub.remove();
@@ -249,19 +256,22 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     });
   }, []);
 
-  const requestAllPermissions = useCallback(async (): Promise<boolean> => {
+  // `askBackground` only on the user's own tap: on Android 11+ that question opens the phone's settings.
+  const checkPermissions = useCallback(async (askBackground: boolean): Promise<boolean> => {
     try {
       const { status: fg } = await Location.requestForegroundPermissionsAsync();
       const locationGranted = fg === Location.PermissionStatus.GRANTED;
 
       let backgroundLocationGranted = false;
       if (locationGranted) {
-        const bg = await Location.requestBackgroundPermissionsAsync();
+        // Both stores want the reason shown before the background question, which on Android is a settings screen.
+        const now = await Location.getBackgroundPermissionsAsync();
+        const ask = askBackground && !now.granted && now.canAskAgain && await explainBackground();
+        const bg = await (ask ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
         backgroundLocationGranted = bg.status === Location.PermissionStatus.GRANTED;
       }
 
-      const notif = await Notifications.requestPermissionsAsync();
-      const notificationGranted = !!notif.granted;
+      const notificationGranted = await notificationService.requestPermissions();
 
       setPermissions({ locationGranted, backgroundLocationGranted, notificationGranted });
 
@@ -275,28 +285,36 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  const startBackgroundUpdates = useCallback(async () => {
+  const requestAllPermissions = useCallback(() => checkPermissions(true), [checkPermissions]);
+
+  const accuracyInUse = useRef<Location.Accuracy | null>(null);
+  // `onlyIfChanged`: GPS costs far more battery, so it is given up again once the phone has network location.
+  const startBackgroundUpdates = useCallback(async (onlyIfChanged = false) => {
     const targetSet = settings.latitude != null && settings.longitude != null;
     if (!targetSet) return;
-    const has = await Location.hasStartedLocationUpdatesAsync(LOCATION_STAY_TASK);
-    if (has) return;
-
+    // With Google's location accuracy off, Balanced never turns GPS on and keeps reporting the old place.
+    const { networkAvailable } = await Location.getProviderStatusAsync();
+    const accuracy = networkAvailable === false ? Location.Accuracy.High : Location.Accuracy.Balanced;
+    if (onlyIfChanged && accuracy === accuracyInUse.current) return;
+    // Also when it already runs: the phone keeps the options of the version that started it.
     await Location.startLocationUpdatesAsync(LOCATION_STAY_TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      // Reduce battery: either time or distance interval triggers updates
-      timeInterval: 30_000,
-      distanceInterval: 30,
-      pausesUpdatesAutomatically: true,
+      accuracy,
+      // The time spent is measured only when an update arrives, so someone sitting still must get them too:
+      // no distance condition (iOS has no time interval) and no automatic pause.
+      timeInterval: 60_000,
+      distanceInterval: 0,
+      pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: '흡연 구역 체류 감지 중',
-        notificationBody: '설정된 영역 체류 시간을 측정하고 있어요.',
+        notificationTitle: i18n.t('stayAlert.serviceTitle'),
+        notificationBody: i18n.t('stayAlert.serviceBody'),
       },
       activityType: Location.ActivityType.Other,
+      // No deferredUpdatesDistance: in the background both platforms would then wait for that much movement.
       deferredUpdatesInterval: 60_000,
-      deferredUpdatesDistance: 50,
       mayShowUserSettingsDialog: true,
     });
+    accuracyInUse.current = accuracy;
   }, [settings.latitude, settings.longitude]);
 
   const stopBackgroundUpdates = useCallback(async () => {
@@ -308,32 +326,38 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     if (on) {
       const ok = await requestAllPermissions();
       if (!ok) {
-        Alert.alert('권한 필요', '앱 설정에서 위치/알림 권한을 허용해야 기능을 사용할 수 있습니다.');
+        notify(i18n.t('stayAlert.permissionTitle'), i18n.t('stayAlert.permissionBody'));
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
-        return;
+        return false;
       }
-      setEnabled(true);
+      // Whatever was measured before it was turned off belongs to an earlier stay.
+      await AsyncStorage.setItem(STORAGE_KEYS.runtime, JSON.stringify(DEFAULT_RUNTIME));
+      setRuntime(DEFAULT_RUNTIME);
+      setEnabled(true); // the effect below starts the updates
       await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(true));
-      await startBackgroundUpdates();
-    } else {
-      setEnabled(false);
-      await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
-      await stopBackgroundUpdates();
+      return true;
     }
-  }, [requestAllPermissions, startBackgroundUpdates, stopBackgroundUpdates]);
+    setEnabled(false);
+    await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
+    await stopBackgroundUpdates();
+    return false;
+  }, [requestAllPermissions, stopBackgroundUpdates]);
 
   const setFromCurrentLocation = useCallback(async () => {
     try {
       const perm = await Location.getForegroundPermissionsAsync();
       if (perm.status !== Location.PermissionStatus.GRANTED) {
         const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== Location.PermissionStatus.GRANTED) return;
+        if (status !== Location.PermissionStatus.GRANTED) return null;
       }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await setSettings({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false });
+      const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      await setSettings(point);
+      return point;
     } catch (e) {
       console.error('Failed to get current location', e);
+      return null;
     }
   }, [setSettings]);
 
@@ -341,15 +365,24 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     (async () => {
       if (!enabled) return;
-      const ok = await requestAllPermissions();
+      const ok = await checkPermissions(false);
       if (!ok) {
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return;
       }
       await startBackgroundUpdates();
-    })();
-  }, [enabled, startBackgroundUpdates, requestAllPermissions]);
+    })().catch(error => console.error('Failed to start stay updates', error));
+  }, [enabled, startBackgroundUpdates, checkPermissions]);
+
+  // Android cannot change these options in the background, so this is the moment to do it.
+  useEffect(() => {
+    if (!enabled) return;
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'active' && accuracyInUse.current !== null) startBackgroundUpdates(true).catch(error => console.error('Failed to update stay accuracy', error));
+    });
+    return () => sub.remove();
+  }, [enabled, startBackgroundUpdates]);
 
   const value = useMemo<LocationStayContextValue>(() => ({
     settings,

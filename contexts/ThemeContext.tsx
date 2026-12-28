@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { resolveTheme, type ThemeMode } from '@/lib/themePrefs';
 
-export type ThemeMode = 'light' | 'dark' | 'redMean';
+export type { ThemeMode };
 
 export type TrackingGoal = {
   id: string;
@@ -45,7 +46,7 @@ export const TRACKING_GOALS: TrackingGoal[] = [
     id: 'challenge',
     name: '7-Day Challenge',
     description: 'Go 7 days without smoking',
-    theme: 'redMean',
+    theme: 'dark',
     target: 7,
     unit: 'days',
     icon: 'award',
@@ -66,22 +67,33 @@ interface ThemeColors {
   tabBarBackground: string;
   tabBarActive: string;
   tabBarInactive: string;
+  // Text/icons drawn on primary or status fills; values keep WCAG AA (4.5:1).
+  onPrimary: string;
+  onStatus: string;
+  // Focus outline; at least 3:1 against the background.
+  focusRing: string;
+  // Extra highlight (extreme difficulty); text contrast >= 4.5:1 on background and surface.
+  accent: string;
 }
 
 const lightTheme: ThemeColors = {
   background: '#FFFFFF',
   surface: '#F8FAFC',
-  primary: '#3B82F6',
+  primary: '#2563EB',
   secondary: '#64748B',
   text: '#1E293B',
   textSecondary: '#64748B',
   border: '#E2E8F0',
-  success: '#10B981',
-  warning: '#F59E0B',
-  error: '#EF4444',
+  success: '#047857',
+  warning: '#B45309',
+  error: '#DC2626',
   tabBarBackground: '#FFFFFF',
-  tabBarActive: '#3B82F6',
-  tabBarInactive: '#94A3B8',
+  tabBarActive: '#2563EB',
+  tabBarInactive: '#64748B',
+  onPrimary: '#FFFFFF',
+  onStatus: '#FFFFFF',
+  focusRing: '#2563EB',
+  accent: '#7C3AED',
 };
 
 const darkTheme: ThemeColors = {
@@ -97,23 +109,11 @@ const darkTheme: ThemeColors = {
   error: '#F87171',
   tabBarBackground: '#1E293B',
   tabBarActive: '#60A5FA',
-  tabBarInactive: '#64748B',
-};
-
-const redMeanTheme: ThemeColors = {
-  background: '#1A0000',
-  surface: '#450A0A',
-  primary: '#FF0000',
-  secondary: '#DC2626',
-  text: '#FFFFFF',
-  textSecondary: '#FFAAAA',
-  border: '#7F1D1D',
-  success: '#FF0000',
-  warning: '#FF6600',
-  error: '#FFFFFF',
-  tabBarBackground: '#450A0A',
-  tabBarActive: '#FFFFFF',
-  tabBarInactive: '#FFAAAA',
+  tabBarInactive: '#94A3B8',
+  onPrimary: '#0F172A',
+  onStatus: '#0F172A',
+  focusRing: '#60A5FA',
+  accent: '#A78BFA',
 };
 
 interface ThemeContextType {
@@ -121,8 +121,6 @@ interface ThemeContextType {
   colors: ThemeColors;
   trackingGoal: TrackingGoal | null;
   setTheme: (theme: ThemeMode) => void;
-  isRedMeanUnlocked: boolean;
-  unlockRedMean: () => void;
   setTrackingGoal: (goalId: string) => void;
 }
 
@@ -143,7 +141,6 @@ interface ThemeProviderProps {
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [trackingGoal, setTrackingGoalState] = useState<TrackingGoal | null>(null);
-  const [isRedMeanUnlocked, setIsRedMeanUnlocked] = useState(false);
 
   useEffect(() => {
     const loadThemeAndGoal = async () => {
@@ -153,13 +150,11 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
           AsyncStorage.getItem('@trackingGoal')
         ]);
 
-        if (savedTheme) {
-          setThemeState(savedTheme as ThemeMode);
-        }
+        setThemeState(resolveTheme(savedTheme));
 
         if (savedGoal) {
           const parsedGoal = JSON.parse(savedGoal);
-          setTrackingGoalState(parsedGoal);
+          setTrackingGoalState({ ...parsedGoal, theme: resolveTheme(parsedGoal?.theme) });
         } else {
           // Set default goal if none is selected
           setTrackingGoalState(TRACKING_GOALS[0]);
@@ -173,7 +168,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, []);
 
   const setTheme = (newTheme: ThemeMode) => {
-    if (newTheme === 'redMean' && !isRedMeanUnlocked) return;
     setThemeState(newTheme);
     AsyncStorage.setItem('@theme', newTheme);
   };
@@ -187,24 +181,13 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
   };
 
-  const unlockRedMean = async () => {
-    try {
-      setIsRedMeanUnlocked(true);
-      await AsyncStorage.setItem('@redMeanUnlocked', 'true');
-    } catch (error) {
-      console.error('Error unlocking red mean mode:', error);
-    }
-  };
-
-  const currentColors = theme === 'dark' ? darkTheme : theme === 'redMean' ? redMeanTheme : lightTheme;
+  const currentColors = theme === 'dark' ? darkTheme : lightTheme;
 
   const value = {
     theme,
     colors: currentColors,
     trackingGoal,
     setTheme,
-    isRedMeanUnlocked,
-    unlockRedMean,
     setTrackingGoal,
   };
 

@@ -21,28 +21,36 @@ describe('stay pending count', () => {
   it('records the pending count and clears it after success', async () => {
     const store = memoryStore('2');
     const recorded: number[] = [];
-    await expect(flushStayPendingCount(store, async count => { recorded.push(count); })).resolves.toBe(2);
+    await expect(flushStayPendingCount(store, async count => { recorded.push(count); }, true)).resolves.toBe(2);
     expect(recorded).toEqual([2]);
     expect(store.data.get(STAY_PENDING_COUNT_KEY)).toBe('0');
   });
 
   it('keeps the pending count when the write fails', async () => {
     const store = memoryStore('2');
-    await expect(flushStayPendingCount(store, async () => { throw new Error('Data is still loading'); })).rejects.toThrow();
+    await expect(flushStayPendingCount(store, async () => { throw new Error('Data is still loading'); }, true)).rejects.toThrow();
     expect(store.data.get(STAY_PENDING_COUNT_KEY)).toBe('2');
   });
 
   it('preserves counts added while the write is in progress', async () => {
     const store = memoryStore('2');
-    await flushStayPendingCount(store, async () => { store.data.set(STAY_PENDING_COUNT_KEY, '3'); });
+    await flushStayPendingCount(store, async () => { store.data.set(STAY_PENDING_COUNT_KEY, '3'); }, true);
     expect(store.data.get(STAY_PENDING_COUNT_KEY)).toBe('1');
   });
 
   it('does nothing without a pending count', async () => {
     const store = memoryStore();
     let calls = 0;
-    await expect(flushStayPendingCount(store, async () => { calls += 1; })).resolves.toBe(0);
+    await expect(flushStayPendingCount(store, async () => { calls += 1; }, true)).resolves.toBe(0);
     expect(calls).toBe(0);
     expect(store.data.has(STAY_PENDING_COUNT_KEY)).toBe(false);
+  });
+
+  it('keeps the pending count and writes nothing while signed out', async () => {
+    const store = memoryStore('2');
+    const recorded: number[] = [];
+    await expect(flushStayPendingCount(store, async count => { recorded.push(count); }, false)).resolves.toBe(0);
+    expect(recorded).toEqual([]);
+    expect(store.data.get(STAY_PENDING_COUNT_KEY)).toBe('2');
   });
 });

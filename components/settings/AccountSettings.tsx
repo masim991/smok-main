@@ -1,0 +1,186 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput } from 'react-native';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { useData } from '@/components/contexts/DataContext';
+import { SettingsSection } from '@/components/settings/SettingsParts';
+import { Button } from '@/components/ui/Button';
+import { confirmAction, notify } from '@/components/ui/dialogs';
+import type { SettingsStyles } from '@/components/settings/settingsStyles';
+
+// Sync status and profile. Moved verbatim from the settings screen.
+export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
+  const { t } = useTranslation();
+  const { user, updateNickname } = useAuth();
+  const { syncError, retrySync, legacyDataAvailable, importLegacyData } = useData();
+  return (
+    <>
+        {(syncError || legacyDataAvailable) && (
+          <SettingsSection title={t('sync.title')}>
+            {syncError && (
+              <View style={styles.settingCard}>
+                <Text accessibilityRole="alert" style={styles.settingDescription}>{t('sync.problem')} {syncError}</Text>
+                <Button label={t('sync.retry')} variant="secondary" onPress={() => { void retrySync(); }} />
+              </View>
+            )}
+            {legacyDataAvailable && user && (
+              <View style={styles.settingCard}>
+                <Text style={styles.settingDescription}>{t('sync.legacy')}</Text>
+                <Button label={t('sync.import')} variant="secondary" onPress={() => {
+                  confirmAction({
+                    title: t('sync.import'),
+                    message: t('sync.importConfirm'),
+                    confirmLabel: t('sync.import'),
+                    cancelLabel: t('common.cancel'),
+                    onConfirm: async () => {
+                      try { await importLegacyData(); notify(t('sync.imported')); }
+                      catch (error) { notify(t('common.error'), String(error)); }
+                    },
+                  });
+                }} />
+              </View>
+            )}
+          </SettingsSection>
+        )}
+        <SettingsSection
+          title={t('settings.profile')}
+        >
+          <View style={styles.settingCard}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingText}>
+                <Text style={styles.settingLabel}>{t('settings.nickname')}</Text>
+                <Text style={styles.settingDescription}>{t('settings.nicknameDesc')}</Text>
+              </View>
+            </View>
+            <NicknameField styles={styles} current={user?.nickname || ''} save={updateNickname} />
+          </View>
+        </SettingsSection>
+    </>
+  );
+}
+
+// Sign-out and account deletion. Moved verbatim from the settings screen with the sign-out handler.
+export function AccountSection({ styles }: { styles: SettingsStyles }) {
+  const { t } = useTranslation();
+  const { deleteAccount, signOut } = useAuth();
+  const { getActiveGoals } = useData();
+
+  const handleSignOut = () => confirmAction({
+    title: t('dashboard.signOut'),
+    message: t('settings.signOutConfirm'),
+    confirmLabel: t('dashboard.signOut'),
+    cancelLabel: t('common.cancel'),
+    onConfirm: async () => {
+      try {
+        await signOut();
+        router.replace({ pathname: '/auth/login' } as any);
+      } catch (e: any) {
+        notify(t('common.error'), e?.message ?? String(e));
+      }
+    },
+  });
+  return (
+        <SettingsSection
+          title={t('settings.account')}
+        >
+          <View style={styles.settingCard}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingText}>
+                <Text style={styles.settingDescription}>{t('settings.signOutDesc')}</Text>
+              </View>
+              <Button label={t('dashboard.signOut')} variant="secondary" onPress={handleSignOut} />
+            </View>
+          </View>
+          <View style={styles.settingCard}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingText}>
+                <Text style={styles.settingDescription}>{t('settings.deleteAccountDesc')}</Text>
+              </View>
+              <Button
+                label={t('settings.deleteAccount')}
+                variant="danger"
+                onPress={() => {
+                  const activeCount = getActiveGoals().length;
+                  const message = activeCount > 0
+                    ? t('settings.deleteWarnBodyActive', { count: activeCount })
+                    : t('settings.deleteWarnBody');
+                  confirmAction({
+                    title: t('settings.deleteWarnTitle'),
+                    message,
+                    confirmLabel: t('settings.deleteConfirmYes'),
+                    cancelLabel: t('settings.deleteConfirmNo'),
+                    destructive: true,
+                    onConfirm: async () => {
+                      const res = await deleteAccount();
+                      if (res.error) notify(t('common.error'), res.error);
+                      else notify(t('settings.deleted'));
+                    },
+                  });
+                }}
+              />
+            </View>
+          </View>
+        </SettingsSection>
+  );
+}
+
+// Inline nickname editor; replaces the iOS-only Alert.prompt so Android and web can edit it too.
+function NicknameField({ styles, current, save }: {
+  styles: SettingsStyles
+  current: string
+  save: (nickname: string) => Promise<{ error?: string | null }>
+}) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<'saved' | 'error' | null>(null);
+  const [errorText, setErrorText] = useState('');
+  useEffect(() => { setDraft(current); }, [current]);
+  const value = draft.trim();
+  const submit = async () => {
+    if (!value || value === current || saving) return;
+    setSaving(true);
+    setStatus(null);
+    try {
+      const { error } = await save(value);
+      if (error) { setErrorText(error); setStatus('error'); }
+      else setStatus('saved');
+    } catch (e) {
+      setErrorText(String(e));
+      setStatus('error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <TextInput
+        value={draft}
+        onChangeText={(text) => { setDraft(text); setStatus(null); }}
+        onSubmitEditing={() => { void submit(); }}
+        accessibilityLabel={t('settings.nickname')}
+        placeholder={t('settings.nickname')}
+        placeholderTextColor={colors.textSecondary}
+        maxLength={30}
+        autoCapitalize="none"
+        returnKeyType="done"
+        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.textSecondary, backgroundColor: colors.background }]}
+      />
+      <Button
+        label={t('common.save')}
+        onPress={() => { void submit(); }}
+        disabled={!value || value === current}
+        loading={saving}
+      />
+      {status === 'saved' ? (
+        <Text accessibilityLiveRegion="polite" style={styles.settingDescription}>{t('settings.nicknameSaved')}</Text>
+      ) : null}
+      {status === 'error' ? (
+        <Text accessibilityRole="alert" style={[styles.settingDescription, { color: colors.error }]}>{t('common.error')}: {errorText}</Text>
+      ) : null}
+    </View>
+  );
+}

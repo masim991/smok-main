@@ -35,5 +35,7 @@ declare module 'react-native-calendars' {
     [key: string]: any;
   }
 
+  export const LocaleConfig: { locales: Record<string, Record<string, string | string[]>>; defaultLocale: string };
+
   export class Calendar extends React.Component<CalendarProps> {}
 }

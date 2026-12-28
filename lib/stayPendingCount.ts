@@ -1,4 +1,3 @@
-// Background stay task accumulates auto-counts under a legacy global key; the foreground drains it.
 export const STAY_PENDING_COUNT_KEY = 'stay_monitor_pending_count';
 
 type CountStore = {
@@ -11,9 +10,11 @@ export function parsePendingCount(raw: string | null): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-// Clears only what was recorded, after the write succeeds. A failed write keeps the value for the next attempt,
-// and counts added by the background task during the write are preserved.
-export async function flushStayPendingCount(store: CountStore, addEntry: (count: number) => Promise<void>): Promise<number> {
+// Old versions counted stays under this global key. The detection queue moves it into a confirm-only candidate:
+// the value is cleared only after that save succeeds, and counts added meanwhile are preserved.
+// Signed out, nothing moves; the count waits for a sign-in.
+export async function flushStayPendingCount(store: CountStore, addEntry: (count: number) => Promise<void>, signedIn: boolean): Promise<number> {
+  if (!signedIn) return 0;
   const pending = parsePendingCount(await store.getItem(STAY_PENDING_COUNT_KEY));
   if (pending === 0) return 0;
   await addEntry(pending);
