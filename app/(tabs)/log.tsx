@@ -2,7 +2,6 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Pencil, X } from 'lucide-react-native';
 import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-calendars';
 import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { fontSize, minTouch, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, minTouch, space } from '@/components/ui/tokens';
 import type { SmokeEntry } from '@/lib/dataTypes';
 import { noteLines } from '@/lib/entryNotes';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
@@ -68,8 +67,8 @@ export default function LogTab() {
 
   // A ring for a light day and a solid fill for a heavy one, so the two do not differ by color alone.
   const dayMarks = useMemo(() => ({
-    light: { backgroundColor: theme === 'dark' ? '#451A03' : '#FEF3C7', borderWidth: 2, borderColor: colors.warning },
-    heavy: { backgroundColor: colors.error, borderWidth: 2, borderColor: colors.error },
+    light: { backgroundColor: theme === 'dark' ? '#451A03' : '#FEF3C7', borderWidth: 1, borderColor: colors.warning },
+    heavy: { backgroundColor: colors.warning, borderWidth: 1, borderColor: colors.warning },
   }), [theme, colors]);
 
   const markedDates = useMemo(() => {
@@ -134,12 +133,14 @@ export default function LogTab() {
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    entryRow: { flex: 1, minHeight: minTouch, flexDirection: 'row', alignItems: 'center', marginRight: space.sm },
+    entryRow: { flex: 1, minHeight: minTouch, flexDirection: 'row', alignItems: 'center' },
     entryBody: { flex: 1, gap: space.xs, marginRight: space.md },
     entryText: { color: colors.text, fontSize: fontSize.bodyLarge },
-    entryDetail: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 },
-    noEntries: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 },
-    deleteButton: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
+    entryDetail: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine },
+    noEntries: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine },
+    editText: { color: colors.primary, fontSize: fontSize.body, fontWeight: '600' },
+    add: { marginVertical: space.xs },
+    notice: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
   });
 
   return (
@@ -167,7 +168,7 @@ export default function LogTab() {
               selectedDayTextColor: colors.onPrimary,
               todayTextColor: colors.primary,
               dayTextColor: colors.text,
-              textDisabledColor: colors.textSecondary,
+              textDisabledColor: colors.placeholder,
               dotColor: colors.primary,
               selectedDotColor: colors.onPrimary,
               arrowColor: colors.primary,
@@ -175,16 +176,16 @@ export default function LogTab() {
               textDayFontWeight: '500',
               textMonthFontWeight: 'bold',
               textDayHeaderFontWeight: '500',
-              textDayFontSize: 14 * dayScale,
+              textDayFontSize: 16 * dayScale,
               textMonthFontSize: 16 * dayScale,
-              textDayHeaderFontSize: 12 * dayScale,
+              textDayHeaderFontSize: 14 * dayScale,
               todayBackgroundColor: colors.surface,
               todayButtonTextColor: colors.primary,
               weekVerticalMargin: 2,
               // 44 high; the width follows the column, which is narrower than 44 on small phones.
               'stylesheet.day.basic': {
                 base: { width: '100%', maxWidth: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
-                text: { fontSize: 14 * dayScale, fontWeight: '500', color: colors.text },
+                text: { fontSize: 16 * dayScale, fontWeight: '500', color: colors.text },
               },
             } as any}
           />
@@ -207,14 +208,9 @@ export default function LogTab() {
             day: 'numeric',
           })}
         >
-          {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
-          {deleted.length > 0 ? (
-            <Banner
-              tone="info"
-              message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: dayAndTime(deleted[0].date) })}
-              actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
-            />
-          ) : null}
+          <View style={styles.add}>
+            <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setSaved(null); setShowAddModal(true); }} />
+          </View>
           {selectedDateEntries.length === 0 ? (
             <Text style={styles.noEntries}>{t(selectedDate > today ? 'log.futureDay' : 'log.noEntries')}</Text>
           ) : (
@@ -232,25 +228,29 @@ export default function LogTab() {
                   </Text>
                   {noteLines(entry.notes, t).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
                 </View>
-                <Pencil size={18} color={colors.textSecondary} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => { void attempt(() => { setSaved(null); return remove(entry); }, 'log.removeError'); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${entryTime(entry.date)} ${t('log.deleteEntry', { count: entry.count })}`}
-                  style={styles.deleteButton}
-                >
-                  <X size={20} color={colors.error} />
+                <Text style={styles.editText}>{t('log.edit')}</Text>
                 </TouchableOpacity>
               </View>
             ))
           )}
-          <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setSaved(null); setShowAddModal(true); }} />
         </Card>
       </ScrollView>
+      {/* Below the list, so it is in view for every row and does not move them. */}
+      {saved || deleted.length > 0 ? (
+        <View style={styles.notice}>
+        {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
+        {deleted.length > 0 ? (
+          <Banner
+            tone="info"
+            message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: dayAndTime(deleted[0].date) })}
+            actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
+          />
+        ) : null}
+        </View>
+      ) : null}
 
       <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} onSaved={(count, date) => setSaved({ count, date })} />
-      {editing ? <AddEntryForm visible day={localDayKey(new Date(editing.date))} entry={editing} onClose={() => setEditing(null)} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}
+      {editing ? <AddEntryForm visible day={localDayKey(new Date(editing.date))} entry={editing} onClose={() => setEditing(null)} onDelete={() => { setEditing(null); setSaved(null); void attempt(() => remove(editing), 'log.removeError'); }} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}
     </View>
   );
 }

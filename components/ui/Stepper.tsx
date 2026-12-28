@@ -44,13 +44,13 @@ export function Stepper({ label, value, min, max, onChange, valueText }: Stepper
           const { pressed, focused } = state as { pressed: boolean; focused?: boolean }
           return [
             styles.button,
-            { backgroundColor: colors.primary },
+            { borderColor: colors.control },
             focused && focusOutline(colors),
             (pressed || disabled) && styles.dimmed,
           ]
         }}
       >
-        {delta < 0 ? <Minus size={18} color={colors.onPrimary} /> : <Plus size={18} color={colors.onPrimary} />}
+        {delta < 0 ? <Minus size={18} color={colors.text} /> : <Plus size={18} color={colors.text} />}
       </Pressable>
     )
   }
@@ -75,7 +75,7 @@ export function Stepper({ label, value, min, max, onChange, valueText }: Stepper
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  button: { width: minTouch, height: minTouch, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  button: { width: minTouch, height: minTouch, borderWidth: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   dimmed: { opacity: 0.4 },
   value: { minWidth: 48, textAlign: 'center', fontSize: fontSize.bodyLarge, fontWeight: '600' },
 })

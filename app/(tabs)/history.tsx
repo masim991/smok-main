@@ -10,7 +10,7 @@ import { BarChart } from '@/components/history/BarChart'
 import { Card } from '@/components/ui/Card'
 import { ScreenHeader } from '@/components/ui/ScreenHeader'
 import { Segmented } from '@/components/ui/Segmented'
-import { fontSize, space } from '@/components/ui/tokens'
+import { bodyLine, fontSize, space } from '@/components/ui/tokens'
 
 export default function HistoryTab() {
   const { colors } = useTheme()
@@ -29,13 +29,14 @@ export default function HistoryTab() {
     const day = new Date(`${date}-15T12:00:00`)
     return { label: day.toLocaleDateString(lang, { month: 'short' }), name: day.toLocaleDateString(lang, { year: 'numeric', month: 'long' }), value: cigarettes }
   }
-  // "오후 3시" / "3 PM", like every other time in the app; under a bar the two parts sit on two lines.
-  const hourText = (hour: number) => new Date(2023, 0, 1, hour).toLocaleTimeString(lang, { hour: 'numeric' })
+  // "오후 3시" / "3 PM"; under a bar the two parts sit on two lines. "오전 12시" does not say whether it is night, so 12 has its own words.
+  const hourText = (hour: number) => hour % 12 === 0 ? t(hour % 24 === 0 ? 'history.midnight' : 'history.noon') : new Date(2023, 0, 1, hour).toLocaleTimeString(lang, { hour: 'numeric' })
   const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, entries, new Date()) ?? [])
   const dailyLimit = limits.length ? Math.min(...limits.map(usage => usage.limit)) : null
+  const trendPercent = Math.round(Math.abs(stats.trend ?? 0))
   const trend = stats.trend === null ? t('history.stats.noTrend')
-    : stats.trend === 0 ? t('history.stats.sameTrend')
-    : `${Math.abs(stats.trend)}% ${t(stats.trend > 0 ? 'history.change.increase' : 'history.change.decrease')}`
+    : trendPercent === 0 ? t('history.stats.sameTrend')
+    : `${trendPercent}% ${t(stats.trend > 0 ? 'history.change.increase' : 'history.change.decrease')}`
 
   const rows = (items: [string, string | number][]) => items.map(([label, value]) => (
     <View key={label} style={styles.row}>
@@ -74,12 +75,13 @@ export default function HistoryTab() {
         <Card title={t('history.allTime')}>
           {rows([
             [t('history.stats.total'), t('log.cigarettesCount', { count: stats.total })],
-            [t('history.stats.avgPerDay'), stats.average],
+            [t('history.stats.avgPerDay'), t('log.cigarettesCount', { count: stats.average })],
             [t('history.stats.trend'), trend],
             [t('history.stats.dayStreak'), t('history.days', { count: stats.streak })],
             [t('history.summary.smokingDays'), t('history.days', { count: stats.smokingDays })],
             [t('history.summary.days'), t('history.days', { count: stats.smokeFreeDays })],
           ])}
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('history.stats.note')}</Text>
         </Card>
 
         {dailyLimit === null ? null : (
@@ -129,6 +131,6 @@ const styles = StyleSheet.create({
   groupTitle: { fontSize: fontSize.body, fontWeight: '700' },
   // The value drops under a long label instead of squeezing it.
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md, paddingVertical: space.xs },
-  label: { flexShrink: 1, fontSize: fontSize.body, lineHeight: 20 },
+  label: { flexShrink: 1, fontSize: fontSize.body, lineHeight: bodyLine },
   value: { fontSize: fontSize.bodyLarge, fontWeight: '600' },
 })

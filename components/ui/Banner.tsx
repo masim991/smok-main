@@ -36,7 +36,8 @@ export function Banner({ tone, message, actions }: BannerProps) {
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderLeftWidth: 4, borderRadius: radius.sm, padding: space.md, gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  message: { flex: 1, fontSize: fontSize.body },
-  actions: { flexDirection: 'row', gap: space.sm },
-  action: { flex: 1 },
+  message: { flex: 1, fontSize: fontSize.bodyLarge, lineHeight: 24 },
+  // Large text puts the second button on its own row instead of breaking its label.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1, maxWidth: '100%' },
 })

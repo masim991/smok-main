@@ -12,7 +12,7 @@ export function ProgressBar({ percent, over }: { percent: number; over?: boolean
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.track, { backgroundColor: colors.border, borderColor: colors.textSecondary }]}
+      style={[styles.track, { backgroundColor: colors.border, borderColor: colors.control }]}
     >
       <View style={[styles.fill, { width: `${now}%`, backgroundColor: over ? colors.error : colors.primary }]} />
     </View>

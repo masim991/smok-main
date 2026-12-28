@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { notify } from '@/components/ui/dialogs';
 import { Stepper } from '@/components/ui/Stepper';
-import { fontSize, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 import { AVAILABLE_GOAL_TEMPLATES, DAILY_LIMIT_KEY } from '@/lib/goalTemplates';
 import { dailyLimitUsage } from '@/lib/recordMetrics';
 
@@ -40,7 +40,7 @@ export function GoalSelection({ onClose }: { onClose: () => void }) {
     return current ? updateGoal(current.id, values) : addGoal({ ...values, type: 'reduction', difficulty: 'medium', icon: '' });
   };
 
-  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 };
+  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine };
   return (
     <ScrollView contentContainerStyle={styles.list}>
       <Card title={t('goals.limit.title')}>

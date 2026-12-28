@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '@/lib/errorMessage';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, Linking, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, AppState, Linking, Modal } from 'react-native';
 import * as Location from 'expo-location';
 import AppMap from './AppMap';
 import type { AppMapHandle, Point, Region } from './AppMap.types';
@@ -14,7 +14,7 @@ import { List, LocateFixed, Plus } from 'lucide-react-native';
 import { useBackToClose } from '@/components/useBackToClose';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
-import { radius } from '@/components/ui/tokens';
+import { fontSize, radius } from '@/components/ui/tokens';
 import { notify } from '@/components/ui/dialogs';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +27,7 @@ import { notificationService } from '@/components/services/notifications/LocalNo
 
 // Shown when the phone does not give a position, so the zones can still be browsed: Seoul City Hall.
 const FALLBACK_REGION: Region = { latitude: 37.5663, longitude: 126.9779, latitudeDelta: 0.03, longitudeDelta: 0.03 };
+const SLOW_FIX_MS = 8000; // indoors a position can take very long; the map must not wait for it
 const MAX_FIX_ERROR_M = 30; // half the radius that counts as being at a zone
 
 export default function SmokingZonesMap() {
@@ -36,6 +37,8 @@ export default function SmokingZonesMap() {
   const mapRef = useRef<AppMapHandle | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [myLocation, setMyLocation] = useState<Point | null>(null);
+  // Why there is no position yet.
+  const [noPosition, setNoPosition] = useState<'finding' | 'denied' | 'failed'>('finding');
   const [zones, setZones] = useState<SmokingZone[]>([]);
   const pins = useMemo(() => zones.map(z => ({ id: z.id, point: { latitude: z.latitude, longitude: z.longitude }, title: zoneNames(z, i18n.language)[0], kind: z.kind })), [zones, i18n.language]);
   const { checkZoneEntry, autoRecordError } = useZoneVisits(zones);
@@ -65,7 +68,7 @@ export default function SmokingZonesMap() {
 
   const chooseUseMyLocation = () => {
     setLocationChoiceVisible(false);
-    if (!myLocation) return askForLocation(); // never save the middle of the map as "my location"
+    if (!myLocation) return explainNoPosition(); // never save the middle of the map as "my location"
     setPendingCoord(myLocation);
     setSelectingOnMap(false);
   };
@@ -123,6 +126,8 @@ export default function SmokingZonesMap() {
     { text: t('common.openPhoneSettings'), onPress: () => { void Linking.openSettings(); } },
   ]);
 
+  const explainNoPosition = () => noPosition === 'denied' ? askForLocation() : notify(t(noPosition === 'finding' ? 'map.finding' : 'map.positionFailed'));
+
   latestRef.current = { region, fetchZones, checkZoneEntry };
 
   useEffect(() => {
@@ -150,11 +155,13 @@ export default function SmokingZonesMap() {
       await latestRef.current?.fetchZones(FALLBACK_REGION);
     };
 
+    const slow = setTimeout(() => { void showFallback(); }, SLOW_FIX_MS);
     const start = async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (disposed) return;
         if (status !== 'granted') {
+          setNoPosition('denied');
           askForLocation();
           await showFallback();
           return;
@@ -167,9 +174,12 @@ export default function SmokingZonesMap() {
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         };
-        setRegion(initialRegion);
+        // A map already shown while waiting goes to the position, unless the user has moved it.
+        const shown = latestRef.current?.region;
+        if (!shown) setRegion(initialRegion);
+        else if (Math.abs(shown.latitude - FALLBACK_REGION.latitude) < 0.001 && Math.abs(shown.longitude - FALLBACK_REGION.longitude) < 0.001) mapRef.current?.animateToRegion(initialRegion, 500);
         setMyLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-        await latestRef.current?.fetchZones(initialRegion);
+        if (!shown) await latestRef.current?.fetchZones(initialRegion);
         if (disposed) return;
         try { await notificationService.requestPermissions(); } catch {}
         if (disposed) return;
@@ -181,6 +191,7 @@ export default function SmokingZonesMap() {
         else locationSubscription = subscription;
       } catch (error) {
         if (!disposed) {
+          setNoPosition('failed');
           await showFallback();
           console.warn('[zones] position failed', error);
           setMapError(t('map.positionFailed'));
@@ -190,6 +201,7 @@ export default function SmokingZonesMap() {
     void start();
     return () => {
       disposed = true;
+      clearTimeout(slow);
       clearInterval(dwellTimer);
       appState.remove();
       locationSubscription?.remove();
@@ -197,7 +209,7 @@ export default function SmokingZonesMap() {
   }, []);
 
   const centerOnMe = async () => {
-    if (!myLocation) return askForLocation();
+    if (!myLocation) return explainNoPosition();
     if (!mapRef.current) return;
     mapRef.current.animateToRegion({
       latitude: myLocation.latitude,
@@ -231,6 +243,12 @@ export default function SmokingZonesMap() {
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
       </View>}
       <View style={{ flex: 1 }}>
+        {region ? null : (
+          <View style={styles.finding} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('map.finding')}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{t('map.finding')}</Text>
+          </View>
+        )}
         {region && (
           <AppMap
             ref={mapRef}
@@ -345,6 +363,7 @@ export default function SmokingZonesMap() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  finding: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   header: { paddingTop: 16, paddingHorizontal: 24, paddingBottom: 16 },
   controls: { position: 'absolute', bottom: 16, left: 16, right: 16, gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -20,7 +20,7 @@ const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.context
 
 // `day` is the local day (YYYY-MM-DD) the log goes to; it is shown in the title and never a future day.
 // With `entry` it changes that log instead; mount it anew for each one.
-export function AddEntryForm({ visible, day, entry, onClose, onSaved }: { visible: boolean; day: string; entry?: SmokeEntry; onClose: () => void; onSaved: (count: number, date: string) => void }) {
+export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }: { visible: boolean; day: string; entry?: SmokeEntry; onClose: () => void; onSaved: (count: number, date: string) => void; onDelete?: () => void }) {
   const { colors } = useTheme();
   const { entries, addEntry, updateEntry } = useData();
   const { t, i18n } = useTranslation();
@@ -82,7 +82,7 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved }: { visibl
             </Pressable>
           </View>
           {/* Taps on the button must work while the keyboard is open. */}
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+          <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
             <View style={styles.countRow}>
               <Text style={[label, styles.countLabel]}>{t('log.howMany')}</Text>
               <Stepper label={t('log.howMany')} value={count} min={1} max={99} onChange={setCount} />
@@ -119,16 +119,19 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved }: { visibl
                 <Text style={label}>{t(`triggers.${kind}`)}</Text>
                 <TextInput
                   accessibilityLabel={t(`triggers.${kind}`)}
-                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.textSecondary, color: colors.text }]}
+                  style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.control, color: colors.text }]}
                   value={tags[kind]}
                   onChangeText={value => setTags(prev => ({ ...prev, [kind]: value }))}
                   placeholder={t(placeholder)}
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.placeholder}
                 />
               </View>
             ))}
-            <Button label={t('log.logEntry')} loading={saving} onPress={() => { void submit(); }} />
           </ScrollView>
+          <View style={styles.footer}>
+            {entry && onDelete ? <Button label={t('log.delete')} accessibilityLabel={t('log.deleteEntry', { count: entry.count })} variant="danger" disabled={saving} onPress={onDelete} /> : null}
+            <View style={styles.save}><Button label={t('log.logEntry')} loading={saving} onPress={() => { void submit(); }} /></View>
+          </View>
         </View>
       </KeyboardAvoider>
     </Modal>
@@ -142,6 +145,9 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: fontSize.title, fontWeight: '600' },
   close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   form: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg },
+  save: { flexGrow: 1 },
   countRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   countLabel: { flexShrink: 1 },
   field: { gap: space.sm },

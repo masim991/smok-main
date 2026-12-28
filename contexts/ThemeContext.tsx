@@ -9,6 +9,10 @@ interface ThemeColors {
   text: string;
   textSecondary: string;
   border: string;
+  // Edge of anything to press or type in, and switches that are off; at least 3:1 on a card.
+  control: string;
+  // Hints in empty fields and days outside the month; must not look like entered text.
+  placeholder: string;
   success: string;
   warning: string;
   error: string;
@@ -23,15 +27,17 @@ interface ThemeColors {
 }
 
 const lightTheme: ThemeColors = {
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
+  background: '#F1F5F9',
+  surface: '#FFFFFF',
   primary: '#2563EB',
   text: '#1E293B',
-  textSecondary: '#64748B',
+  textSecondary: '#475569',
   border: '#E2E8F0',
+  control: '#64748B',
+  placeholder: '#64748B',
   success: '#047857',
   warning: '#B45309',
-  error: '#DC2626',
+  error: '#B91C1C',
   tabBarBackground: '#FFFFFF',
   tabBarActive: '#2563EB',
   tabBarInactive: '#64748B',
@@ -45,8 +51,10 @@ const darkTheme: ThemeColors = {
   surface: '#1E293B',
   primary: '#60A5FA',
   text: '#F1F5F9',
-  textSecondary: '#94A3B8',
+  textSecondary: '#CBD5E1',
   border: '#334155',
+  control: '#64748B',
+  placeholder: '#94A3B8',
   success: '#34D399',
   warning: '#FBBF24',
   error: '#F87171',

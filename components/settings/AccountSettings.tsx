@@ -10,14 +10,13 @@ import { Button } from '@/components/ui/Button';
 import { confirmAction, notify } from '@/components/ui/dialogs';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
-// Sync status and profile. Moved verbatim from the settings screen.
-export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
+// Sync problems and data from before sign-in; nothing when there is neither.
+export function SyncSection({ styles }: { styles: SettingsStyles }) {
   const { t } = useTranslation();
-  const { user, updateNickname } = useAuth();
+  const { user } = useAuth();
   const { syncError, retrySync, legacyDataAvailable, importLegacyData } = useData();
+  if (!syncError && !legacyDataAvailable) return null;
   return (
-    <>
-        {(syncError || legacyDataAvailable) && (
           <SettingsSection title={t('sync.title')}>
             {syncError && (
               <View style={styles.settingCard}>
@@ -43,7 +42,13 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
               </View>
             )}
           </SettingsSection>
-        )}
+  );
+}
+
+export function ProfileSection({ styles }: { styles: SettingsStyles }) {
+  const { t } = useTranslation();
+  const { user, updateNickname } = useAuth();
+  return (
         <SettingsSection
           title={t('settings.profile')}
         >
@@ -57,7 +62,6 @@ export function SyncProfileSections({ styles }: { styles: SettingsStyles }) {
             <NicknameField styles={styles} current={user?.nickname || ''} save={updateNickname} />
           </View>
         </SettingsSection>
-    </>
   );
 }
 
@@ -163,11 +167,11 @@ function NicknameField({ styles, current, save }: {
         onSubmitEditing={() => { void submit(); }}
         accessibilityLabel={t('settings.nickname')}
         placeholder={t('settings.nickname')}
-        placeholderTextColor={colors.textSecondary}
+        placeholderTextColor={colors.placeholder}
         maxLength={30}
         autoCapitalize="none"
         returnKeyType="done"
-        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.textSecondary, backgroundColor: colors.background }]}
+        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.control, backgroundColor: colors.surface }]}
       />
       <Button
         label={t('common.save')}

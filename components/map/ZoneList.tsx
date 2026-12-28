@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, Image, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { fontSize } from '@/components/ui/tokens';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { haversineDistance } from '@/lib/location';
@@ -33,39 +34,39 @@ export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete 
           <Text style={[modalStyles.title, { color: colors.text }]}>{t('map.zonesList')}</Text>
           <ScrollView style={{ marginTop: 12 }}>
             {zones.length === 0 ? (
-              <Text style={{ color: colors.textSecondary }}>{t('map.noZones')}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: fontSize.body }}>{t('map.noZones')}</Text>
             ) : (
               listed.map(({ zone: z, away }) => {
                 const isMine = !!user && z.created_by === user.id;
                 return (
                   <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
                     {zoneNames(z, i18n.language).map((name, n) => (
-                      <Text key={name} style={n ? { color: colors.textSecondary } : { color: colors.text, fontWeight: '600' }}>{name}</Text>
+                      <Text key={name} style={n ? { color: colors.textSecondary, fontSize: fontSize.body } : { color: colors.text, fontSize: fontSize.bodyLarge, fontWeight: '600' }}>{name}</Text>
                     ))}
-                    {away == null ? null : <Text style={{ color: colors.text }}>{t('map.away', { distance: distanceText(away) })}</Text>}
+                    {away == null ? null : <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.away', { distance: distanceText(away) })}</Text>}
                     {zoneLines(z, t).map((line, i) => (
                       <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         {i === 0 ? <Image source={ZONE_PINS[z.kind]} style={{ width: 18, height: 22 }} accessible={false} /> : null}
-                        <Text style={{ color: colors.textSecondary, flex: 1 }}>{line}</Text>
+                        <Text style={{ color: colors.textSecondary, fontSize: fontSize.body, flex: 1 }}>{line}</Text>
                       </View>
                     ))}
                     <View style={{ flexDirection: 'row', marginTop: 8 }}>
                       <TouchableOpacity
-                        style={[modalStyles.modalBtn, { borderColor: colors.border }]}
+                        style={[modalStyles.modalBtn, { borderColor: colors.control }]}
                         onPress={() => onShow(z)}
                       >
-                        <Text style={{ color: colors.text }}>{t('map.centerHere')}</Text>
+                        <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.centerHere')}</Text>
                       </TouchableOpacity>
                       {isMine && (
                         <>
                           <TouchableOpacity
-                            style={[modalStyles.modalBtn, { borderColor: colors.border, marginLeft: 8 }]}
+                            style={[modalStyles.modalBtn, { borderColor: colors.control, marginLeft: 8 }]}
                             onPress={() => onEdit(z)}
                           >
-                            <Text style={{ color: colors.text }}>{t('map.edit')}</Text>
+                            <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.edit')}</Text>
                           </TouchableOpacity>
                           <TouchableOpacity
-                            style={[modalStyles.modalBtn, { backgroundColor: colors.error, marginLeft: 8 }]}
+                            style={[modalStyles.modalBtn, { borderColor: colors.control, marginLeft: 8 }]}
                             onPress={() => {
                               Alert.alert(t('map.deleteTitle'), t('map.deleteConfirm'), [
                                 { text: t('common.cancel'), style: 'cancel' },
@@ -73,7 +74,7 @@ export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete 
                               ]);
                             }}
                           >
-                            <Text style={{ color: colors.onStatus }}>{t('map.delete')}</Text>
+                            <Text style={{ color: colors.error, fontSize: fontSize.body }}>{t('map.delete')}</Text>
                           </TouchableOpacity>
                         </>
                       )}
@@ -84,8 +85,8 @@ export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete 
             )}
           </ScrollView>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
-            <TouchableOpacity onPress={onClose} style={[modalStyles.modalBtn, { borderColor: colors.border }]}>
-              <Text style={{ color: colors.text }}>{t('common.close')}</Text>
+            <TouchableOpacity onPress={onClose} style={[modalStyles.modalBtn, { borderColor: colors.control }]}>
+              <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('common.close')}</Text>
             </TouchableOpacity>
           </View>
         </View>

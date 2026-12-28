@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { Segmented } from '@/components/ui/Segmented';
 import { Stepper } from '@/components/ui/Stepper';
-import { fontSize, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 import { useLocationStay } from '@/contexts/LocationStayContext';
 import { useSettings } from '@/contexts/SettingsContext';
 
@@ -54,11 +54,11 @@ export function StaySettingsCard() {
 
   const styles = StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
-    sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 8 },
+    sectionTitle: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text, marginBottom: 8 },
     inputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    input: { flex: 1, borderWidth: 1, borderColor: colors.textSecondary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, backgroundColor: colors.background },
+    input: { flex: 1, borderWidth: 1, borderColor: colors.control, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, fontSize: fontSize.bodyLarge, backgroundColor: colors.surface },
     unit: { alignSelf: 'center', color: colors.text, fontSize: 16 },
-    label: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
+    body: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine },
     // The stepper drops under the text when both no longer fit.
     when: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.md, marginTop: space.lg },
     whenText: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
@@ -71,21 +71,21 @@ export function StaySettingsCard() {
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{t('dashboardStay.sectionTitle')}</Text>
       <View style={styles.rowBetween}>
-        <Text style={{ color: colors.textSecondary }}>{t('dashboardStay.featureLabel')}</Text>
-        <Switch trackColor={{ false: colors.textSecondary, true: colors.primary }} thumbColor="#FFFFFF" accessibilityLabel={t('dashboardStay.featureLabel')} value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
+        <Text style={styles.body}>{t('dashboardStay.featureLabel')}</Text>
+        <Switch trackColor={{ false: colors.control, true: colors.primary }} thumbColor="#FFFFFF" accessibilityLabel={t('dashboardStay.featureLabel')} value={stayEnabled} onValueChange={(v) => { void handleToggle(v); }} />
       </View>
       {stayEnabled && permissions.locationGranted && !permissions.backgroundLocationGranted ? (
         <View style={{ marginTop: 8 }}>
           <Banner tone="warning" message={t('dashboardStay.backgroundOff')} actions={[{ label: t('common.openPhoneSettings'), variant: 'secondary', onPress: () => { void Linking.openSettings(); } }]} />
         </View>
       ) : null}
-      <Text style={styles.label}>{t('dashboardStay.targetAutoLabel')}</Text>
+      <Text style={[styles.body, { marginTop: 8 }]}>{t('dashboardStay.targetAutoLabel')}</Text>
       <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
           accessibilityLabel={t('dashboardStay.radiusPlaceholder')}
           placeholder={t('dashboardStay.radiusPlaceholder')}
-          placeholderTextColor={colors.textSecondary}
+          placeholderTextColor={colors.placeholder}
           keyboardType="numeric"
           value={radiusText ?? String(staySettings.radius ?? 50)}
           onChangeText={(txt) => {
@@ -100,7 +100,7 @@ export function StaySettingsCard() {
       <View style={styles.when}>
         <View style={styles.whenText}>
           <Text style={styles.whenLabel}>{t('settings.geofence.dwell.minutesLabel')}</Text>
-          <Text style={{ color: colors.textSecondary }}>{t('settings.geofence.dwell.minutesDesc')}</Text>
+          <Text style={styles.body}>{t('settings.geofence.dwell.minutesDesc')}</Text>
         </View>
         <Stepper
           label={t('settings.geofence.dwell.minutesLabel')}
@@ -147,7 +147,7 @@ export function StaySettingsCard() {
         </View>
       ) : null}
       {stayEnabled || staySettings.latitude == null ? <View style={{ marginTop: 12 }}>
-        <Text style={{ color: colors.textSecondary }}>
+        <Text style={styles.body}>
           {staySettings.latitude == null ? t('dashboardStay.noPlace') : <>{t('dashboardStay.statusPrefix')}: {runtime.inside ? t('dashboardStay.statusInside') : t('dashboardStay.statusOutside')} · {t('dashboardStay.statusElapsed')}: {minutes >= 60 ? `${Math.floor(minutes / 60)}${t('dashboardStay.statusHours')} ` : ''}{minutes % 60}{t('dashboardStay.statusMinutes')} · {runtime.hasNotifiedForCurrentStay ? t('dashboardStay.statusNotifiedYes') : t('dashboardStay.statusNotifiedNo')}</>}
         </Text>
       </View> : null}

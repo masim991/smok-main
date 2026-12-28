@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { View, Text, Pressable, Switch, Platform } from 'react-native';
+import { View, Text, Pressable, Switch, Platform, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -20,6 +20,7 @@ const WEEKEND_MODES: WeekendReminderMode[] = ['same', 'fewer', 'none'];
 export function NotificationSections({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
+  const { fontScale } = useWindowDimensions();
   const {
     remindersPerDay,
     setRemindersPerDay,
@@ -108,7 +109,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
   };
 
   // One row of mutually exclusive choices (radio semantics; aria-checked for react-native-web).
-  const choices = <T extends string>(label: string, options: T[], selected: T, text: (o: T) => string, pick: (o: T) => void) => (
+  const choices = <T extends string>(label: string, options: T[], selected: T, text: (o: T) => string, pick: (o: T) => void, columns?: number) => (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map(o => {
         const checked = o === selected;
@@ -122,7 +123,8 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
             onPress={() => pick(o)}
             style={state => [
               styles.choice,
-              { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.primary : colors.background },
+              columns ? { flexGrow: 0, flexBasis: columns === 3 ? '31%' : '48%', paddingHorizontal: 4 } : null,
+              { borderColor: checked ? colors.primary : colors.control, backgroundColor: checked ? colors.primary : colors.surface },
               (state as { focused?: boolean }).focused && styles.radioFocus,
             ]}
           >
@@ -150,7 +152,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 value={notificationsEnabled}
                 accessibilityLabel={t('settings.enableLocal')}
                 onValueChange={toggleNotifications}
-                trackColor={{ false: colors.textSecondary, true: colors.primary }}
+                trackColor={{ false: colors.control, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -160,7 +162,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                 <View>
                   <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.dailyReminderTime')}</Text>
                   {choices(t('settings.dailyReminderTime'), REMINDER_TIMES, notificationTime, o => clockText(o, i18n.language),
-                    o => { void update(setNotificationTimeContext, 'reminderTime', o); })}
+                    o => { void update(setNotificationTimeContext, 'reminderTime', o); }, fontScale > 1.15 ? 2 : 3)}
                   <Text style={[styles.settingDescription, { marginTop: 8 }]}>
                     {t('settings.firstReminderAt')}
                   </Text>
@@ -212,7 +214,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
                     value={progressAlertsEnabled}
                     onValueChange={v => { void update(setProgressAlertsEnabled, 'progressAlerts', v); }}
                     accessibilityLabel={t('settings.progress.title')}
-                    trackColor={{ false: colors.textSecondary, true: colors.primary }}
+                    trackColor={{ false: colors.control, true: colors.primary }}
                     thumbColor="#FFFFFF"
                   />
                 </View>

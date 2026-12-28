@@ -37,6 +37,6 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.sm },
-  title: { fontSize: fontSize.bodyLarge, fontWeight: '600' },
+  title: { fontSize: fontSize.heading, fontWeight: '700' },
   pressed: { opacity: 0.8 },
 })

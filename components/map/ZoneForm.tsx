@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
+import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { errorMessage } from '@/lib/errorMessage';
@@ -45,23 +47,13 @@ export function ZoneForm({ zone, point, onClose, onSaved }: { zone: SmokingZone 
         <View style={[modalStyles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text accessibilityRole="header" style={[modalStyles.title, { color: colors.text, marginBottom: 12 }]}>{t(zone ? 'map.edit' : 'map.addZone')}</Text>
           <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')} {t('map.required')}</Text>
-          <TextInput value={title} onChangeText={setTitle} maxLength={100} accessibilityLabel={`${t('map.zoneTitle')} ${t('map.required')}`} style={[styles.input, { borderColor: colors.textSecondary, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+          <TextInput value={title} onChangeText={setTitle} maxLength={100} accessibilityLabel={`${t('map.zoneTitle')} ${t('map.required')}`} style={[styles.input, { borderColor: colors.control, color: colors.text }]} placeholderTextColor={colors.placeholder} />
           <Text style={[styles.inputLabel, { color: colors.text, marginTop: 12 }]}>{t('map.zoneDescription')}</Text>
-          <TextInput value={description} onChangeText={setDescription} maxLength={300} style={[styles.input, { borderColor: colors.textSecondary, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
-          <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 12 }}>{t('map.publicNotice')}</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
-            <TouchableOpacity onPress={onClose} style={[modalStyles.modalBtn, { borderColor: colors.border }]}>
-              <Text style={{ color: colors.text }}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !title.trim() }}
-              disabled={!title.trim()}
-              onPress={() => { void save(); }}
-              style={[modalStyles.modalBtn, { backgroundColor: colors.primary, marginLeft: 8, opacity: title.trim() ? 1 : 0.5 }]}
-            >
-              <Text style={{ color: colors.onPrimary }}>{t('common.save')}</Text>
-            </TouchableOpacity>
+          <TextInput value={description} onChangeText={setDescription} maxLength={300} style={[styles.input, { borderColor: colors.control, color: colors.text }]} placeholderTextColor={colors.placeholder} />
+          <Text style={{ color: colors.text, fontSize: fontSize.body, lineHeight: bodyLine, marginTop: 12 }}>{t('map.publicNotice')}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm, marginTop: 16 }}>
+            <Button variant="secondary" label={t('common.cancel')} onPress={onClose} />
+            <Button label={t('common.save')} disabled={!title.trim()} onPress={() => { void save(); }} />
           </View>
         </View>
       </KeyboardAvoider>
@@ -70,6 +62,6 @@ export function ZoneForm({ zone, point, onClose, onSaved }: { zone: SmokingZone 
 }
 
 const styles = StyleSheet.create({
-  inputLabel: { fontSize: 14, fontWeight: '600' },
-  input: { borderWidth: 1, borderRadius: 8, padding: 10, marginTop: 6 },
+  inputLabel: { fontSize: fontSize.body, fontWeight: '600' },
+  input: { borderWidth: 1, borderRadius: 8, padding: 10, marginTop: 6, fontSize: fontSize.bodyLarge },
 });

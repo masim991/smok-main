@@ -106,8 +106,7 @@
   },
   "dashboard": {
     "noActive": "No active goal",
-    "signOut": "Sign out",
-    "guest": "Guest"
+    "signOut": "Sign out"
   },
   "dashboardStay": {
     "mapNativeOnly": "On the web you can only set the place. Stay detection and alerts work only in the phone app.",
@@ -149,7 +148,7 @@
     "loggedToday_other": "You logged {{count}} cigarettes today",
     "addError": "Couldn't save the log. Please try again.",
     "removeError": "Couldn't delete the log. Please try again.",
-    "noEntries": "No logs for this date. Tap 'Add log' below to add one.",
+    "noEntries": "No logs for this date. Tap 'Add log' to add one.",
     "cigarettesCount_one": "{{count}} cigarette",
     "cigarettesCount_other": "{{count}} cigarettes",
     "addButton": "Add log",
@@ -176,7 +175,8 @@
     "editError": "Couldn't change the log. Please try again.",
     "edited_one": "Changed to {{count}} cigarette for {{when}}",
     "edited_other": "Changed to {{count}} cigarettes for {{when}}",
-    "editGone": "This log was already deleted."
+    "editGone": "This log was already deleted.",
+    "delete": "Delete"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -238,7 +238,8 @@
       "sent": "Thank you. We will check it.",
       "already": "You already told us about this place.",
       "failed": "Could not send it."
-    }
+    },
+    "finding": "Finding your location"
   },
   "history": {
     "chart": {
@@ -253,10 +254,11 @@
     "stats": {
       "total": "Total",
       "avgPerDay": "Daily average",
-      "trend": "Last 14 days vs the 14 before (excluding today)",
+      "trend": "Last 2 weeks",
       "noTrend": "Not enough data to compare",
       "sameTrend": "No change",
-      "dayStreak": "Days in a row without a log, up to yesterday"
+      "dayStreak": "Days in a row without a log, up to yesterday",
+      "note": "\"Last 2 weeks\" is compared with the 2 weeks before. It and \"Days without a log\" leave out today."
     },
     "titles": {
       "week": "This week",
@@ -267,7 +269,7 @@
       "decrease": "fewer"
     },
     "summary": {
-      "days": "Days without a log (not today)",
+      "days": "Days without a log",
       "smokingDays": "Days logged"
     },
     "reports": {
@@ -279,7 +281,9 @@
     "allTime": "All time",
     "todayLimit": "Today and your limit",
     "days_one": "{{count}} day",
-    "days_other": "{{count}} days"
+    "days_other": "{{count}} days",
+    "midnight": "12 AM",
+    "noon": "12 PM"
   },
   "goals": {
     "title": "Goals",
@@ -356,7 +360,6 @@
   },
   "settings": {
     "groups": {
-      "account": "My account",
       "records": "Stay detection",
       "notifications": "Notifications",
       "display": "Display",
@@ -530,14 +533,14 @@
     "undo": "Undo",
     "logFailed": "Couldn't save the log. Please try again.",
     "undoFailed": "Couldn't undo. Please try again.",
-    "limitUsed": "{{used}} of {{limit}} today",
+    "limitUsed": "{{used}} today, limit {{limit}}",
     "limitOver": "{{count}} over the limit",
     "weekTitle": "This week",
     "goalProgress": "{{current}} / {{target}} · {{percent}}%",
     "detect": {
-      "zone": "Looks like you stayed at a smoking area around {{time}}. If you smoked, add it to your log?",
-      "stay": "Looks like you stayed at your saved place around {{time}}. If you smoked, add it to your log?",
-      "legacy": "An earlier version detected a stay (time unknown). If you smoked, add it to your log?",
+      "zone": "Looks like you stayed at a smoking area around {{time}}. Did you smoke?",
+      "stay": "Looks like you stayed at your saved place around {{time}}. Did you smoke?",
+      "legacy": "An earlier version detected a stay (time unknown). Did you smoke?",
       "yesterday": "Yesterday {{time}}",
       "more": "{{count}} more to review",
       "log": "Log {{count}}",
