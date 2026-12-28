@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { describeNote, formatTags, parseTags } from '../lib/entryNotes'
+import { describeNote, formatTags, parseTags, withTags } from '../lib/entryNotes'
 import { historyReports } from '../lib/historyMetrics'
 
 const tags = (emotion = '', context = '', place = '') => ({ emotion, context, place })
 
 describe('entry notes', () => {
+  it('changes tags without losing how the log was made or an older text', () => {
+    expect(withTags('[#geo] zone=Park; dwell>=3m [trg] e=stress', tags('', 'lunch'))).toBe('[#geo] zone=Park; dwell>=3m [trg] c=lunch')
+    expect(withTags('old text', tags())).toBe('old text')
+    expect(withTags('[trg] e=stress', tags())).toBeUndefined()
+    expect(withTags(undefined, tags('calm'))).toBe('[trg] e=calm')
+  })
+
   it('keeps the stored format', () => {
     expect(formatTags(tags(' stress ', 'lunch', 'office'))).toBe('[trg] e=stress;c=lunch;p=office')
     expect(formatTags(tags('', 'lunch'))).toBe('[trg] c=lunch')

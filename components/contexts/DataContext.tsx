@@ -8,6 +8,7 @@ import { notificationService } from "@/components/services/notifications/LocalNo
 import { entriesOnDay, weekSummary, monthTrend, goalProgress } from "@/lib/recordMetrics"
 import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
 import { useAccountStore, type SyncConflict } from "@/components/contexts/useAccountStore"
+import { sameRecord } from "@/lib/syncPolicy"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 export type { Goal, GoalType, SmokeEntry } from "@/lib/dataTypes"
 
@@ -17,6 +18,8 @@ interface DataContextType {
   goals: Goal[]
   // opts.id makes the write idempotent (a repeat with the same id is a no-op); opts.date backdates it.
   addEntry: (count: number, notes?: string, opts?: { id?: string; date?: string }) => Promise<void>
+  // Throws when the log is no longer there.
+  updateEntry: (id: string, changes: Pick<SmokeEntry, 'date' | 'count' | 'notes'>) => Promise<void>
   removeEntry: (id: string) => Promise<void>
   addGoal: (goal: Omit<Goal, "id" | "status" | "startDate" | "completedAt">) => Promise<Goal>
   updateGoal: (id: string, updates: Partial<Goal>) => Promise<Goal | undefined>
@@ -97,6 +100,30 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       )
     } catch (error) {
       console.error("Error adding entry:", error)
+      throw error
+    }
+  }
+
+  const updateEntry = async (id: string, changes: Pick<SmokeEntry, 'date' | 'count' | 'notes'>) => {
+    try {
+      let found = false
+      let changed: SmokeEntry | undefined
+      await saveLocal(
+        current => {
+          const before = current.find(entry => entry.id === id)
+          found = !!before
+          if (!before) return current
+          const after = { ...before, ...changes }
+          if (sameRecord(before, after)) return current
+          changed = after
+          return current.map(entry => (entry.id === id ? after : entry))
+        },
+        current => current,
+        () => changed ? [{ table: 'entries', kind: 'upsert', id, value: changed }] : [],
+      )
+      if (!found) throw new Error('Log not found')
+    } catch (error) {
+      console.error("Error updating entry:", error)
       throw error
     }
   }
@@ -232,6 +259,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     entries: visibleEntries,
     goals: visibleGoals,
     addEntry,
+    updateEntry,
     removeEntry,
     addGoal,
     updateGoal,

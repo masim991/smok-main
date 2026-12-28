@@ -184,7 +184,13 @@
     "deletedMany": "기록 {{n}}개를 지웠어요",
     "undoAll": "모두 되돌리기",
     "saved_one": "{{when}}, {{count}}개비를 기록했어요",
-    "saved_other": "{{when}}, {{count}}개비를 기록했어요"
+    "saved_other": "{{when}}, {{count}}개비를 기록했어요",
+    "edit": "고치기",
+    "editFor": "{{date}} 기록 고치기",
+    "editError": "기록을 고치지 못했어요. 다시 시도해 주세요.",
+    "edited_one": "{{when}}, {{count}}개비로 고쳤어요",
+    "edited_other": "{{when}}, {{count}}개비로 고쳤어요",
+    "editGone": "이미 지워진 기록이에요."
   },
   "map": {
     "autoRecordFailed": "자동 기록에 실패했어요. 직접 기록해 주세요",
@@ -304,35 +310,35 @@
     "templates": {
       "reduce_half": {
         "title": "절반으로 줄이기",
-        "description": "하루 흡연량을 50% 줄이세요"
+        "description": "하루 흡연량을 절반으로 줄여요."
       },
       "daily_limit_3": {
         "title": "하루 3개비 제한",
-        "description": "하루에 최대 3개비만 피우세요"
+        "description": "하루에 3개비까지만 피워요."
       },
       "daily_limit_1": {
         "title": "하루 1개비",
-        "description": "하루에 딱 1개비만 피우세요"
+        "description": "하루에 1개비까지만 피워요."
       },
       "weekend_warrior": {
         "title": "주말 금연",
-        "description": "주말에는 절대 담배를 피우지 마세요"
+        "description": "토요일과 일요일에 피우지 않아요."
       },
       "workday_clean": {
         "title": "근무 중 금연",
-        "description": "근무 시간에는 담배를 피우지 마세요"
+        "description": "일하는 시간에 피우지 않아요."
       },
       "week_streak": {
         "title": "7일 연속 안 피우기",
-        "description": "기록 없는 날을 7일 이어가요."
+        "description": "담배 기록 없이 하루가 지날 때마다 1일씩 늘어요. 기록한 날이 있으면 그다음 날 0일부터 다시 세요."
       },
       "month_champion": {
         "title": "30일 연속 안 피우기",
-        "description": "기록 없는 날을 30일 이어가요."
+        "description": "담배 기록 없이 하루가 지날 때마다 1일씩 늘어요. 기록한 날이 있으면 그다음 날 0일부터 다시 세요."
       },
       "morning_control": {
         "title": "아침 금연",
-        "description": "오후 12시 전에는 담배를 피우지 마세요"
+        "description": "낮 12시 전에 피우지 않아요."
       }
     },
     "choose": "목표 고르기",
@@ -358,7 +364,9 @@
       "name": "하루 {{count}}개비 이하",
       "start": "이 한도로 시작",
       "change": "한도 바꾸기"
-    }
+    },
+    "days_one": "지금까지 {{current}}일 / {{count}}일",
+    "days_other": "지금까지 {{current}}일 / {{count}}일"
   },
   "settings": {
     "groups": {
@@ -597,7 +605,7 @@
         {
           "title": "지우기",
           "body": [
-            "기록은 기록 탭에서, 목표는 목표 탭에서, 직접 등록한 흡연구역은 장소 탭의 목록에서 지울 수 있어요.",
+            "기록은 기록 탭에서, 목표는 목표 탭에서, 직접 등록한 흡연구역은 장소 탭의 목록에서 지울 수 있어요. 기록은 눌러서 고칠 수도 있어요.",
             "설정의 '계정 삭제'를 누르면 서버에 있는 계정, 기록, 목표, 직접 등록한 흡연구역, 제보를 지워요.",
             "휴대폰에 저장된 기록은 계정을 삭제해도 남아요. 없애려면 앱을 삭제하거나 앱 데이터를 지워 주세요."
           ]

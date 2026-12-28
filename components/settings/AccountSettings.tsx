@@ -167,7 +167,7 @@ function NicknameField({ styles, current, save }: {
         maxLength={30}
         autoCapitalize="none"
         returnKeyType="done"
-        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+        style={[styles.nicknameInput, { color: colors.text, borderColor: colors.textSecondary, backgroundColor: colors.background }]}
       />
       <Button
         label={t('common.save')}

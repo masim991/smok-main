@@ -15,6 +15,7 @@ export function useGoalProgress() {
       return { percent: limit.percent, over: limit.over > 0, text: [t('home.limitUsed', { used: limit.used, limit: limit.limit }), over].filter(Boolean).join(' · ') };
     }
     const { current, target, progress } = getGoalProgress(goal);
+    if (goal.type === 'streak' || goal.type === 'smoke_free_days') return { percent: progress, text: t('goals.days', { current, count: target }) };
     return { percent: progress, text: t('home.goalProgress', { current, target, percent: Math.round(progress) }) };
   };
 }

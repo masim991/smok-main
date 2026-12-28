@@ -8,6 +8,11 @@ export function formatTags(tags: Record<TagKind, string>): string | undefined {
   return parts.length ? `[trg] ${parts.join(';')}` : undefined
 }
 
+// The same notes with other tags: how a log was made, or an older free text, stays in front.
+export function withTags(notes: string | undefined, tags: Record<TagKind, string>): string | undefined {
+  return [notes?.replace(/\[trg\][^]*$/, '').trim(), formatTags(tags)].filter(Boolean).join(' ') || undefined
+}
+
 // Used by both the entry list and the statistics, so they always agree.
 // Splits only before a known key, so ";" and "=" inside what the user typed stay in the value.
 export function parseTags(notes?: string | null): EntryTag[] {

@@ -12,7 +12,8 @@ import { entryToRemote, goalProgressToRemote, goalToRemote, remoteToGoal } from 
 import { readAccountData, readLegacyData, writeAccountData, type AccountMutation, type AccountSnapshot } from "@/lib/accountStorage"
 import type { Goal, SmokeEntry } from "@/lib/dataTypes"
 
-const isGoalEdit = (item: AccountMutation) => item.table === 'goals' && item.kind === 'upsert' && !item.derived
+// A new log has no `base` and its id is its own, so it can always be sent; a changed one may differ on the account by now.
+const isEdit = (item: AccountMutation) => item.kind === 'upsert' && !item.derived && (item.table === 'goals' || !!item.base)
 
 type StoredConflict = RemoteConflict<SmokeEntry | Goal>
 export type SyncConflict =
@@ -55,7 +56,7 @@ export function useAccountStore(storage?: IStorage) {
   const flushInFlight = useRef<Promise<boolean> | null>(null)
   const retryInFlight = useRef<{ sync: () => Promise<void>; run: Promise<void> } | null>(null)
   const blockedMutations = useRef(new Set<string>())
-  // Edits of goals the account already has. Another device may have edited or deleted the goal since,
+  // Edits of records the account already has. Another device may have edited or deleted the record since,
   // so they are sent only after a sync has compared them with the account.
   const uncheckedEdits = useRef(new Set<string>())
   // When each record last reached the account, as a running number. Tells a sync which rows it read too early.
@@ -132,7 +133,7 @@ export function useAccountStore(storage?: IStorage) {
             }
           })
         } catch (error) {
-          if (isGoalEdit(operation) && scopeRef.current === userId) uncheckedEdits.current.add(key)
+          if (isEdit(operation) && scopeRef.current === userId) uncheckedEdits.current.add(key)
           showNetworkError(i18n.t('sync.uploadFailed', { message: errorMessage(error) }))
           ok = false
         }
@@ -260,7 +261,7 @@ export function useAccountStore(storage?: IStorage) {
       await persist({ ...current, entries: entriesAfter, goals: goalsAfter, pending: nextPending })
       for (const { table, id } of operations) {
         const queued = nextPending.find(item => item.table === table && item.id === id)
-        if (queued?.base && isGoalEdit(queued)) uncheckedEdits.current.add(conflictKey(queued))
+        if (queued?.base && isEdit(queued)) uncheckedEdits.current.add(conflictKey(queued))
       }
       return operations.length > 0
     }).catch(error => {
@@ -324,7 +325,7 @@ export function useAccountStore(storage?: IStorage) {
         snapshot.pending ??= []
         snapshotRef.current = snapshot
         blockedMutations.current = new Set(snapshot.conflicts)
-        uncheckedEdits.current = new Set(snapshot.pending.filter(isGoalEdit).map(conflictKey))
+        uncheckedEdits.current = new Set(snapshot.pending.filter(isEdit).map(conflictKey))
         setEntries(snapshot.entries)
         setGoals(snapshot.goals)
         setPending(snapshot.pending)

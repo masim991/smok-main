@@ -171,7 +171,13 @@
     "deletedMany": "Deleted {{n}} logs",
     "undoAll": "Undo all",
     "saved_one": "Logged {{count}} cigarette for {{when}}",
-    "saved_other": "Logged {{count}} cigarettes for {{when}}"
+    "saved_other": "Logged {{count}} cigarettes for {{when}}",
+    "edit": "Edit",
+    "editFor": "Edit log for {{date}}",
+    "editError": "Couldn't change the log. Please try again.",
+    "edited_one": "Changed to {{count}} cigarette for {{when}}",
+    "edited_other": "Changed to {{count}} cigarettes for {{when}}",
+    "editGone": "This log was already deleted."
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -291,35 +297,35 @@
     "templates": {
       "reduce_half": {
         "title": "Cut in half",
-        "description": "Cut your daily cigarettes by 50%"
+        "description": "Smoke half as much each day."
       },
       "daily_limit_3": {
         "title": "Limit to 3 a day",
-        "description": "Smoke at most 3 cigarettes per day"
+        "description": "Smoke 3 a day at most."
       },
       "daily_limit_1": {
         "title": "1 cigarette a day",
-        "description": "Smoke only 1 cigarette per day"
+        "description": "Smoke 1 a day at most."
       },
       "weekend_warrior": {
         "title": "Smoke-free weekends",
-        "description": "Do not smoke at all on weekends"
+        "description": "No smoking on Saturday and Sunday."
       },
       "workday_clean": {
         "title": "No smoking during work",
-        "description": "Do not smoke during working hours"
+        "description": "No smoking during working hours."
       },
       "week_streak": {
         "title": "7 days without smoking",
-        "description": "Go 7 days in a row without a log."
+        "description": "Each full day with no cigarette logged adds one day. After a day with a log, the count starts again from 0 the next day."
       },
       "month_champion": {
         "title": "30 days without smoking",
-        "description": "Go 30 days in a row without a log."
+        "description": "Each full day with no cigarette logged adds one day. After a day with a log, the count starts again from 0 the next day."
       },
       "morning_control": {
         "title": "No smoking in the morning",
-        "description": "Do not smoke before 12:00 PM"
+        "description": "No smoking before noon."
       }
     },
     "choose": "Choose a goal",
@@ -345,7 +351,9 @@
       "name": "{{count}} or fewer a day",
       "start": "Start with this limit",
       "change": "Change limit"
-    }
+    },
+    "days_one": "{{current}} of {{count}} day so far",
+    "days_other": "{{current}} of {{count}} days so far"
   },
   "settings": {
     "groups": {
@@ -597,7 +605,7 @@
         {
           "title": "Deleting",
           "body": [
-            "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab.",
+            "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab. Tap a log to change it.",
             "Delete account in Settings removes your account, logs, goals, reports and the smoking areas you added from the server.",
             "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
           ]

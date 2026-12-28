@@ -433,9 +433,9 @@ export default function SmokingZonesMap() {
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.text, marginBottom: 12 }]}>{t(editTarget ? 'map.edit' : 'map.addZone')}</Text>
             <Text style={[styles.inputLabel, { color: colors.text }]}>{t('map.zoneTitle')} {t('map.required')}</Text>
-            <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} accessibilityLabel={`${t('map.zoneTitle')} ${t('map.required')}`} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <TextInput value={newTitle} onChangeText={setNewTitle} maxLength={100} accessibilityLabel={`${t('map.zoneTitle')} ${t('map.required')}`} style={[styles.input, { borderColor: colors.textSecondary, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
             <Text style={[styles.inputLabel, { color: colors.text, marginTop: 12 }]}>{t('map.zoneDescription')}</Text>
-            <TextInput value={newDesc} onChangeText={setNewDesc} maxLength={300} style={[styles.input, { borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
+            <TextInput value={newDesc} onChangeText={setNewDesc} maxLength={300} style={[styles.input, { borderColor: colors.textSecondary, color: colors.text }]} placeholderTextColor={colors.textSecondary} />
             <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 12 }}>{t('map.publicNotice')}</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 }}>
               <TouchableOpacity onPress={closeForm} style={[styles.modalBtn, { borderColor: colors.border }]}>

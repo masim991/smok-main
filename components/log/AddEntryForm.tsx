@@ -10,7 +10,8 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Stepper } from '@/components/ui/Stepper';
 import { notify } from '@/components/ui/dialogs';
 import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
-import { formatTags, type TagKind } from '@/lib/entryNotes';
+import type { SmokeEntry } from '@/lib/dataTypes';
+import { parseTags, withTags, type TagKind } from '@/lib/entryNotes';
 import { entryInstant, type PickedTime } from '@/lib/entryTime';
 import { localDayKey } from '@/lib/recordMetrics';
 
@@ -18,18 +19,19 @@ const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
 const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
 
 // `day` is the local day (YYYY-MM-DD) the log goes to; it is shown in the title and never a future day.
-export function AddEntryForm({ visible, day, onClose, onSaved }: { visible: boolean; day: string; onClose: () => void; onSaved: (count: number, date: string) => void }) {
+// With `entry` it changes that log instead; mount it anew for each one.
+export function AddEntryForm({ visible, day, entry, onClose, onSaved }: { visible: boolean; day: string; entry?: SmokeEntry; onClose: () => void; onSaved: (count: number, date: string) => void }) {
   const { colors } = useTheme();
-  const { addEntry } = useData();
+  const { entries, addEntry, updateEntry } = useData();
   const { t, i18n } = useTranslation();
-  const [count, setCount] = useState(1);
-  const [tags, setTags] = useState(EMPTY);
+  const [count, setCount] = useState(entry?.count ?? 1);
+  const [tags, setTags] = useState(() => parseTags(entry?.notes).reduce((all, { kind, value }) => ({ ...all, [kind]: value }), EMPTY));
   const [saving, setSaving] = useState(false);
-  // null until the user changes it: today then saves the moment of the tap.
+  // null until the user changes it: today then saves the moment of the tap, and a changed log keeps its exact time.
   const [picked, setPicked] = useState<PickedTime | null>(null);
   useEffect(() => { if (visible) setPicked(null); }, [visible, day]);
   const now = new Date();
-  const at = entryInstant(day, now, picked);
+  const at = entry && !picked ? new Date(entry.date) : entryInstant(day, now, picked);
   const isToday = day === localDayKey(now);
   const lastHour = isToday ? now.getHours() : 23;
   const noon = at.getHours() < 12 ? 0 : 12;
@@ -40,17 +42,25 @@ export function AddEntryForm({ visible, day, onClose, onSaved }: { visible: bool
 
   const submit = async () => {
     if (lock.current) return;
+    // Deleted meanwhile, on another device: trying again cannot help.
+    if (entry && !entries.some(item => item.id === entry.id)) {
+      onClose();
+      notify(t('log.editGone'));
+      return;
+    }
     lock.current = true;
     setSaving(true);
-    const date = entryInstant(day, new Date(), picked).toISOString();
+    const date = entry && !picked ? entry.date : entryInstant(day, new Date(), picked).toISOString();
+    const notes = withTags(entry?.notes, tags);
+    const same = entry?.count === count && entry.date === date && (entry.notes || undefined) === notes;
     try {
-      await addEntry(count, formatTags(tags), { date });
+      if (!same) await (entry ? updateEntry(entry.id, { count, date, notes }) : addEntry(count, notes, { date }));
       setCount(1);
       setTags(EMPTY);
       onClose();
-      onSaved(count, date);
+      if (!same) onSaved(count, date);
     } catch {
-      notify(t('common.error'), t('log.addError'));
+      notify(t('common.error'), t(entry ? 'log.editError' : 'log.addError'));
     } finally {
       lock.current = false;
       setSaving(false);
@@ -65,7 +75,7 @@ export function AddEntryForm({ visible, day, onClose, onSaved }: { visible: bool
         <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
             <Text accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.text }]}>
-              {t('log.addFor', { date: at.toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'short' }) })}
+              {t(entry ? 'log.editFor' : 'log.addFor', { date: at.toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'short' }) })}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.close}>
               <X size={24} color={colors.text} />
@@ -109,7 +119,7 @@ export function AddEntryForm({ visible, day, onClose, onSaved }: { visible: bool
                 <Text style={label}>{t(`triggers.${kind}`)}</Text>
                 <TextInput
                   accessibilityLabel={t(`triggers.${kind}`)}
-                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.textSecondary, color: colors.text }]}
                   value={tags[kind]}
                   onChangeText={value => setTags(prev => ({ ...prev, [kind]: value }))}
                   placeholder={t(placeholder)}

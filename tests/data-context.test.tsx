@@ -180,6 +180,64 @@ describe('Phase 0 record regressions', () => {
     expect(mocks.writes).toHaveLength(2);
   });
 
+  describe('changing a log', () => {
+    const log = { id: 'log', date: '2026-10-14T10:00:00.000Z', count: 2 };
+    const edit = (count: number) => act(async () => { await model.updateEntry('log', { date: log.date, count, notes: undefined }); });
+    const onAccount = () => mocks.remoteEntries.map(entry => entry.count);
+
+    it('sends the change, once', async () => {
+      mocks.remoteEntries = [log];
+      await mount([log], { id: 'account-a' });
+      await edit(3);
+      expect(model.entries.map(entry => entry.count)).toEqual([3]);
+      expect(onAccount()).toEqual([3]);
+      await edit(3);
+      expect(mocks.writes).toHaveLength(1);
+      expect(model.conflicts).toEqual([]);
+    });
+
+    it('asks instead of overwriting what another device changed or deleted meanwhile', async () => {
+      mocks.remoteEntries = [log];
+      await mount([log], { id: 'account-a' });
+      mocks.remoteEntries = [{ ...log, count: 9 }];
+      await edit(3);
+      expect(onAccount()).toEqual([9]);
+      expect(model.conflicts.map(item => item.id)).toEqual(['log']);
+      mocks.remoteEntries = [];
+      await edit(4);
+      expect(onAccount()).toEqual([]);
+      expect(model.conflicts.map(item => item.id)).toEqual(['log']);
+    });
+
+    it('keeps a change made offline and compares it first when back online', async () => {
+      mocks.remoteEntries = [log];
+      await mount([log], { id: 'account-a' });
+      mocks.readError = mocks.writeError = 'offline';
+      await edit(3);
+      expect(model.entries.map(entry => entry.count)).toEqual([3]);
+      mocks.readError = mocks.writeError = null;
+      await act(async () => { await model.retrySync(); });
+      expect(onAccount()).toEqual([3]);
+    });
+
+    it('sends a new log changed before its first upload', async () => {
+      await mount([], { id: 'account-a' });
+      mocks.readError = mocks.writeError = 'offline';
+      await act(async () => { await model.addEntry(2, undefined, { id: 'log', date: log.date }); });
+      await edit(5);
+      mocks.readError = mocks.writeError = null;
+      await act(async () => { await model.retrySync(); });
+      expect(onAccount()).toEqual([5]);
+      expect(model.conflicts).toEqual([]);
+    });
+
+    it('fails when the log is gone', async () => {
+      await mount([log]);
+      await expect(model.updateEntry('other', { date: log.date, count: 1, notes: undefined })).rejects.toThrow('Log not found');
+      expect(model.syncError).toBeNull();
+    });
+  });
+
   it('keeps two rapid records instead of replacing the first one', async () => {
     await mount([], { id: 'account-a' });
     await act(async () => { await Promise.all([model.addEntry(1), model.addEntry(2)]); });

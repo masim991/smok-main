@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
-import { X } from 'lucide-react-native';
+import { Pencil, X } from 'lucide-react-native';
 import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-calendars';
 import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/Card';
 import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { fontSize, minTouch, space } from '@/components/ui/tokens';
+import type { SmokeEntry } from '@/lib/dataTypes';
 import { noteLines } from '@/lib/entryNotes';
 import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
 
@@ -33,7 +34,8 @@ export default function LogTab() {
   const { colors, theme } = useTheme();
   const { entries } = useData();
   const { deleted, dismiss, remove, undo } = useDeleteUndo();
-  const [saved, setSaved] = useState<{ count: number; date: string } | null>(null);
+  const [saved, setSaved] = useState<{ count: number; date: string; edited?: boolean } | null>(null);
+  const [editing, setEditing] = useState<SmokeEntry | null>(null);
   // The calendar ignores the phone's text size; seven columns leave room for 1.3 at most.
   const dayScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.3);
   const { t, i18n } = useTranslation();
@@ -132,6 +134,7 @@ export default function LogTab() {
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
+    entryRow: { flex: 1, minHeight: minTouch, flexDirection: 'row', alignItems: 'center', marginRight: space.sm },
     entryBody: { flex: 1, gap: space.xs, marginRight: space.md },
     entryText: { color: colors.text, fontSize: fontSize.bodyLarge },
     entryDetail: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 },
@@ -204,7 +207,7 @@ export default function LogTab() {
             day: 'numeric',
           })}
         >
-          {saved ? <Banner tone="info" message={t('log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
+          {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
           {deleted.length > 0 ? (
             <Banner
               tone="info"
@@ -217,12 +220,20 @@ export default function LogTab() {
           ) : (
             selectedDateEntries.map(entry => (
               <View key={entry.id} style={styles.entryItem}>
+                <TouchableOpacity
+                  style={styles.entryRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={[`${t('log.cigarettesCount', { count: entry.count })}, ${entryTime(entry.date)}`, ...noteLines(entry.notes, t), t('log.edit')].join(', ')}
+                  onPress={() => { setSaved(null); setEditing(entry); }}
+                >
                 <View style={styles.entryBody}>
                   <Text style={styles.entryText}>
                     {t('log.cigarettesCount', { count: entry.count })} · {entryTime(entry.date)}
                   </Text>
                   {noteLines(entry.notes, t).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
                 </View>
+                <Pencil size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => { void attempt(() => { setSaved(null); return remove(entry); }, 'log.removeError'); }}
                   accessibilityRole="button"
@@ -239,6 +250,7 @@ export default function LogTab() {
       </ScrollView>
 
       <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} onSaved={(count, date) => setSaved({ count, date })} />
+      {editing ? <AddEntryForm visible day={localDayKey(new Date(editing.date))} entry={editing} onClose={() => setEditing(null)} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}
     </View>
   );
 }
