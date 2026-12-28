@@ -1,6 +1,6 @@
 import { describe, afterEach, expect, it, vi } from 'vitest';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { directionsUrl, distanceText, zoneLines } from '../lib/zoneText';
+import { directionsUrl, distanceText, zoneLines, zoneNames } from '../lib/zoneText';
 import { circlePolygon, regionAround, regionToBounds, viewToRegion } from '../components/map/mapGeometry';
 import { loadMapStyle, localizeStyle } from '../components/map/mapStyle';
 
@@ -69,4 +69,11 @@ describe('zone details', () => {
     expect(directionsUrl(zone, 'android')).toBe(`geo:37.5,127.1?q=37.5,127.1(${encodeURIComponent('서울역  15번 출구')})`);
     expect(directionsUrl(zone, 'ios')).toBe('https://maps.apple.com/?daddr=37.5,127.1');
   });
+});
+
+it('names an area in English with the Korean name of the sign second, when there is one', () => {
+  const zone = { title: '안양역 흡연부스', title_en: 'Anyang Station smoking booth' };
+  expect(zoneNames(zone, 'en-US')).toEqual([zone.title_en, zone.title]);
+  expect(zoneNames(zone, 'ko')).toEqual([zone.title]);
+  expect(zoneNames({ title: '회사 앞' }, 'en')).toEqual(['회사 앞']);
 });

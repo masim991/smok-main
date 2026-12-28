@@ -3,7 +3,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { errorMessage } from '@/lib/errorMessage';
+import type { SmokingZone } from '@/lib/supabase';
 import { REPORT_REASONS, reportZone, type ReportReason } from '@/lib/zoneReports';
+import { zoneNames } from '@/lib/zoneText';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
@@ -11,9 +13,9 @@ import { TextField } from '@/components/ui/TextField';
 import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 
 /** Tells the administrator what is wrong with a smoking area. Mounted only while open, so it always starts empty. */
-export function ZoneReportForm({ zone, onClose }: { zone: { id: string; title: string }; onClose: () => void }) {
+export function ZoneReportForm({ zone, onClose }: { zone: Pick<SmokingZone, 'id' | 'title' | 'title_en'>; onClose: () => void }) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
@@ -44,7 +46,7 @@ export function ZoneReportForm({ zone, onClose }: { zone: { id: string; title: s
         <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('map.report.title')}</Text>
-            <Text style={[styles.text, { color: colors.textSecondary }]}>{zone.title}</Text>
+            <Text style={[styles.text, { color: colors.textSecondary }]}>{zoneNames(zone, i18n.language).join('\n')}</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel={t('map.report.title')} style={styles.reasons}>
               {REPORT_REASONS.map(value => {
                 const checked = value === reason;

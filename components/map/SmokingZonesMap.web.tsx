@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTranslation } from 'react-i18next'
 import type { SmokingZone } from '@/lib/supabase'
 import { fetchZonesInBounds } from '@/lib/zoneQueries'
-import { zoneLines } from '@/lib/zoneText'
+import { zoneLines, zoneNames } from '@/lib/zoneText'
 import { ZONE_MARKER, ZONE_MARKER_SVGS } from './zoneMarker'
 import { DARK_TILE_CSS, OSM_ATTRIBUTION, OSM_TILE_URL } from './leafletConfig'
 
@@ -31,7 +31,7 @@ function ZoneLoader({ onBounds }: { onBounds: (map: LeafletMap) => void }) {
 
 export default function SmokingZonesMapWeb() {
   const { colors, theme } = useTheme()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const mapRef = useRef<LeafletMap | null>(null)
   const requestId = useRef(0)
@@ -83,8 +83,8 @@ export default function SmokingZonesMapWeb() {
         <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} />
         {user && <ZoneLoader onBounds={loadZones} />}
         {zones?.map(z => (
-          <Marker key={z.id} position={[z.latitude, z.longitude]} icon={ZONE_ICONS[z.kind]} title={z.title} alt={z.title}>
-            <Popup maxWidth={220}><b>{z.title}</b>{zoneLines(z, t).map(line => <div key={line}>{line}</div>)}</Popup>
+          <Marker key={z.id} position={[z.latitude, z.longitude]} icon={ZONE_ICONS[z.kind]} title={zoneNames(z, i18n.language)[0]} alt={zoneNames(z, i18n.language)[0]}>
+            <Popup maxWidth={220}>{zoneNames(z, i18n.language).map((name, i) => <div key={name}>{i ? name : <b>{name}</b>}</div>)}{zoneLines(z, t).map(line => <div key={line}>{line}</div>)}</Popup>
           </Marker>
         ))}
         {myLocation && <CircleMarker center={myLocation} radius={9} pane="tooltipPane" interactive={false} pathOptions={{ color: '#FFFFFF', weight: 3, fillColor: '#2563EB', fillOpacity: 1 }} />}

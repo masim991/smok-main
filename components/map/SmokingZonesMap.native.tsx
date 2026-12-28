@@ -18,7 +18,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { supabase, type SmokingZone } from '@/lib/supabase';
 import { fetchZonesInBounds, forgetZones } from '@/lib/zoneQueries';
-import { distanceText, zoneLines } from '@/lib/zoneText';
+import { distanceText, zoneLines, zoneNames } from '@/lib/zoneText';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -31,7 +31,7 @@ const MAX_FIX_ERROR_M = 30; // half the radius that counts as being at a zone
 
 export default function SmokingZonesMap() {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { detectionMode } = useSettings();
   const { report } = useDetection();
   const { addEntry } = useData();
@@ -40,7 +40,7 @@ export default function SmokingZonesMap() {
   const [region, setRegion] = useState<Region | null>(null);
   const [myLocation, setMyLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [zones, setZones] = useState<SmokingZone[]>([]);
-  const pins = useMemo(() => zones.map(z => ({ id: z.id, point: { latitude: z.latitude, longitude: z.longitude }, title: z.title, kind: z.kind })), [zones]);
+  const pins = useMemo(() => zones.map(z => ({ id: z.id, point: { latitude: z.latitude, longitude: z.longitude }, title: zoneNames(z, i18n.language)[0], kind: z.kind })), [zones, i18n.language]);
   // The zone itself, not its id: the loaded zones change while the map moves.
   const [openZone, setOpenZone] = useState<SmokingZone | null>(null);
   const closeZone = useCallback(() => setOpenZone(null), []);
@@ -480,7 +480,9 @@ export default function SmokingZonesMap() {
                   const isMine = !!user && z.created_by === user.id;
                   return (
                     <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-                      <Text style={{ color: colors.text, fontWeight: '600' }}>{z.title}</Text>
+                      {zoneNames(z, i18n.language).map((name, n) => (
+                        <Text key={name} style={n ? { color: colors.textSecondary } : { color: colors.text, fontWeight: '600' }}>{name}</Text>
+                      ))}
                       {away == null ? null : <Text style={{ color: colors.text }}>{t('map.away', { distance: distanceText(away) })}</Text>}
                       {zoneLines(z, t).map((line, i) => (
                         <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

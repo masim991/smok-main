@@ -4,7 +4,7 @@ import { Navigation, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { SmokingZone } from '@/lib/supabase';
-import { directionsUrl, distanceText, zoneLines } from '@/lib/zoneText';
+import { directionsUrl, distanceText, zoneLines, zoneNames } from '@/lib/zoneText';
 import { useBackToClose } from '@/components/useBackToClose';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
@@ -14,7 +14,7 @@ import { ZONE_PINS } from './zonePins';
 /** Everything known about one smoking area. Not a modal: the map above it stays usable. */
 export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone; away: number | null; onClose: () => void; onReport?: () => void }) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { height } = useWindowDimensions();
   const title = useRef<Text | null>(null);
   useEffect(() => {
@@ -22,17 +22,19 @@ export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone
   }, [zone.id]);
   useBackToClose(onClose);
 
+  const [name, korean] = zoneNames(zone, i18n.language);
   const [kind, ...lines] = zoneLines(zone, t);
   const text = { color: colors.text, fontSize: fontSize.body, lineHeight: 20 };
   return (
     <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: height * 0.5 }]}>
       <View style={styles.top}>
-        <Text ref={title} accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{zone.title}</Text>
+        <Text ref={title} accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{name}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.close}>
           <X size={24} color={colors.text} />
         </Pressable>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        {korean ? <Text style={[text, { color: colors.textSecondary }]}>{korean}</Text> : null}
         {away === null ? null : <Text style={text}>{t('map.away', { distance: distanceText(away) })}</Text>}
         <View style={styles.kind}>
           <Image source={ZONE_PINS[zone.kind]} style={styles.pin} accessible={false} />

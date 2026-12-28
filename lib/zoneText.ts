@@ -2,6 +2,10 @@ import type { SmokingZone } from '@/lib/supabase'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
+// The name to show. In English the Korean one comes second, because the sign at the place is in Korean.
+export const zoneNames = (zone: Pick<SmokingZone, 'title' | 'title_en'>, language: string): string[] =>
+  language.startsWith('en') && zone.title_en ? [zone.title_en, zone.title] : [zone.title]
+
 // Lines under a zone's name: always first what it looks like, where it is, what a member wrote, and how old the information is.
 export function zoneLines(zone: SmokingZone, t: T): string[] {
   return [...new Set([

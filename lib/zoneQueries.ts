@@ -22,7 +22,7 @@ export async function fetchZonesInBounds(b: ZoneBounds): Promise<SmokingZone[]> 
   const bounds = { latMin: b.latMin - lat, latMax: b.latMax + lat, lonMin: b.lonMin - lon, lonMax: b.lonMax + lon }
   const { data, error } = await supabase
     .from('smoking_zones')
-    .select('id,title,description,latitude,longitude,created_at,created_by,kind,address,verified_on')
+    .select('id,title,title_en,description,latitude,longitude,created_at,created_by,kind,address,verified_on')
     .gte('latitude', bounds.latMin)
     .lte('latitude', bounds.latMax)
     .gte('longitude', bounds.lonMin)
