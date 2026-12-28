@@ -12,7 +12,7 @@ import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 import { ZONE_PINS } from './zonePins';
 
 /** Everything known about one smoking area. Not a modal: the map above it stays usable. */
-export function ZoneSheet({ zone, away, onClose }: { zone: SmokingZone; away: number | null; onClose: () => void }) {
+export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone; away: number | null; onClose: () => void; onReport?: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -39,6 +39,11 @@ export function ZoneSheet({ zone, away, onClose }: { zone: SmokingZone; away: nu
           <Text style={[text, styles.kindText]}>{kind}</Text>
         </View>
         {lines.map(line => <Text key={line} style={[text, { color: colors.textSecondary }]}>{line}</Text>)}
+        {onReport ? (
+          <Pressable accessibilityRole="button" onPress={onReport} style={styles.report}>
+            <Text style={{ color: colors.primary, fontSize: fontSize.body, fontWeight: '600' }}>{t('map.report.open')}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
       <Button
         label={t('map.directions')}
@@ -58,5 +63,6 @@ const styles = StyleSheet.create({
   body: { gap: space.xs, paddingBottom: space.xs },
   kind: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   kindText: { flex: 1 },
+  report: { alignSelf: 'flex-start', minHeight: minTouch, justifyContent: 'center' },
   pin: { width: 18, height: 22 },
 });

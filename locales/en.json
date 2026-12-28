@@ -220,7 +220,21 @@
     "list": "List",
     "add": "Add",
     "here": "Where I am now",
-    "pickHint": "Move the map to put the cross on the spot."
+    "pickHint": "Move the map to put the cross on the spot.",
+    "report": {
+      "open": "Something is wrong here",
+      "title": "What is wrong?",
+      "gone": "It is gone",
+      "moved": "The position is wrong",
+      "no_smoking": "Smoking is not allowed here",
+      "other": "Something else",
+      "note": "Anything to add (optional)",
+      "about": "The administrator checks it before changing the map, so nothing changes right away.",
+      "send": "Send",
+      "sent": "Thank you. We will check it.",
+      "already": "You already told us about this place.",
+      "failed": "Could not send it."
+    }
   },
   "history": {
     "chart": {
@@ -543,7 +557,7 @@
           "title": "What this covers",
           "body": [
             "What this app uses, why, where it is kept and when it is deleted.",
-            "In effect from 22 December 2026."
+            "In effect from 28 December 2026."
           ]
         },
         {
@@ -552,7 +566,8 @@
             "Account: email, password and an optional nickname. Used to sign you in and keep your logs apart. The password is stored in a form nobody can read back.",
             "Smoking logs: date and time, number of cigarettes, and any mood, situation or place you write. Used to show your logs and stats.",
             "Goals: type, limit and progress. Used to show your goals.",
-            "Smoking areas you add: name, description and position. Other members can see them. A random number that tells members apart is sent along, but not your email or nickname. Do not add places you want to keep private, such as your home."
+            "Smoking areas you add: name, description and position. Other members can see them. A random number that tells members apart is sent along, but not your email or nickname. Do not add places you want to keep private, such as your home.",
+            "Reports about a smoking area ('Something is wrong here'): which area, the reason you chose, what you add, the time, and a random number that tells members apart. Used to correct wrong information. Only the administrator can see them."
           ]
         },
         {
@@ -568,8 +583,8 @@
           "title": "Where it is kept and for how long",
           "body": [
             "Logs and goals are kept both on your phone and on the server.",
-            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals and smoking areas described above.",
-            "It is kept until you delete your account."
+            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals, smoking areas and reports described above.",
+            "It is kept until you delete your account. Reports may be deleted earlier, once they have been checked."
           ]
         },
         {
@@ -583,7 +598,7 @@
           "title": "Deleting",
           "body": [
             "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab.",
-            "Delete account in Settings removes your account, logs, goals and the smoking areas you added from the server.",
+            "Delete account in Settings removes your account, logs, goals, reports and the smoking areas you added from the server.",
             "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
           ]
         },

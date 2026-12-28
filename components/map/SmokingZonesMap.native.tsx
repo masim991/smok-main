@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import AppMap from './AppMap';
 import type { AppMapHandle, Point, Region } from './AppMap.types';
 import { ZONE_PINS } from './zonePins';
+import { ZoneReportForm } from './ZoneReportForm';
 import { ZoneSheet } from './ZoneSheet';
 import { List, LocateFixed, Plus } from 'lucide-react-native';
 import { useBackToClose } from '@/components/useBackToClose';
@@ -43,6 +44,7 @@ export default function SmokingZonesMap() {
   // The zone itself, not its id: the loaded zones change while the map moves.
   const [openZone, setOpenZone] = useState<SmokingZone | null>(null);
   const closeZone = useCallback(() => setOpenZone(null), []);
+  const [reporting, setReporting] = useState<SmokingZone | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
   const [addModalVisible, setAddModalVisible] = useState(false);
@@ -389,7 +391,13 @@ export default function SmokingZonesMap() {
       </View>
 
       {openZone ? (
-        <ZoneSheet zone={openZone} away={myLocation ? distanceMeters(myLocation, openZone) : null} onClose={closeZone} />
+        <ZoneSheet
+          zone={openZone}
+          away={myLocation ? distanceMeters(myLocation, openZone) : null}
+          onClose={closeZone}
+          // The member who added a place can change or delete it instead.
+          onReport={user && openZone.created_by !== user.id ? () => setReporting(openZone) : undefined}
+        />
       ) : selectingOnMap ? (
         <View pointerEvents="box-none" style={[styles.controls, styles.row]}>
           <View style={[styles.onMap, { backgroundColor: colors.surface }]}>
@@ -417,6 +425,8 @@ export default function SmokingZonesMap() {
           </View>
         </View>
       )}
+
+      {reporting ? <ZoneReportForm zone={reporting} onClose={() => setReporting(null)} /> : null}
 
       <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={closeForm}>
         <KeyboardAvoider style={styles.modalBackdrop}>
