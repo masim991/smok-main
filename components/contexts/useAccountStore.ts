@@ -28,6 +28,10 @@ export function useAccountStore(storage?: IStorage) {
   const [goals, setGoals] = useState<Goal[]>([])
   const [pending, setPending] = useState<AccountMutation[]>([])
   const [syncError, setSyncError] = useState<string | null>(null)
+  // The last error from the connection. While it is the one shown, trying again later can help.
+  const networkError = useRef<string | null>(null)
+  const shownError = useRef(syncError)
+  shownError.current = syncError
   const [storedConflicts, setStoredConflicts] = useState<StoredConflict[]>([])
   const conflictsRef = useRef<StoredConflict[]>([])
   const [legacyDataAvailable, setLegacyDataAvailable] = useState(false)
@@ -48,7 +52,8 @@ export function useAccountStore(storage?: IStorage) {
   const snapshotRef = useRef<AccountSnapshot>({ entries: [], goals: [], pending: [] })
   const writeQueue = useRef(Promise.resolve())
   const localQueue = useRef(Promise.resolve())
-  const flushInFlight = useRef<Promise<void> | null>(null)
+  const flushInFlight = useRef<Promise<boolean> | null>(null)
+  const retryInFlight = useRef<{ sync: () => Promise<void>; run: Promise<void> } | null>(null)
   const blockedMutations = useRef(new Set<string>())
   // Edits of goals the account already has. Another device may have edited or deleted the goal since,
   // so they are sent only after a sync has compared them with the account.
@@ -60,6 +65,11 @@ export function useAccountStore(storage?: IStorage) {
   const showConflicts = useCallback((next: StoredConflict[]) => {
     conflictsRef.current = next
     setStoredConflicts(next)
+  }, [])
+
+  const showNetworkError = useCallback((message: string) => {
+    networkError.current = message
+    setSyncError(message)
   }, [])
 
   const persist = useCallback(async (snapshot: AccountSnapshot) => {
@@ -81,12 +91,14 @@ export function useAccountStore(storage?: IStorage) {
     return task
   }, [])
 
+  // Resolves to false when an upload failed.
   const flushPending = useCallback(async () => {
-    if (!user) return
+    if (!user) return true
     if (flushInFlight.current) return flushInFlight.current
     const userId = user.id
     const task = (async () => {
       const attempted = new Set<AccountMutation>()
+      let ok = true
       while (true) {
         const operation = snapshotRef.current.pending.find(item => !attempted.has(item))
         if (!operation || scopeRef.current !== userId) break
@@ -121,19 +133,22 @@ export function useAccountStore(storage?: IStorage) {
           })
         } catch (error) {
           if (isGoalEdit(operation) && scopeRef.current === userId) uncheckedEdits.current.add(key)
-          setSyncError(i18n.t('sync.uploadFailed', { message: errorMessage(error) }))
+          showNetworkError(i18n.t('sync.uploadFailed', { message: errorMessage(error) }))
+          ok = false
         }
       }
+      return ok
     })()
     flushInFlight.current = task
-    try { await task } finally { flushInFlight.current = null }
-  }, [persist, user?.id, enqueueLocal])
+    try { return await task } finally { flushInFlight.current = null }
+  }, [persist, user?.id, enqueueLocal, showNetworkError])
 
   // Remote data is merged conservatively; local-only and conflicting rows are never overwritten.
   const syncFromSupabase = useCallback(async () => {
     if (!user || loadedScope !== user.id) return
     const userId = user.id
     const startedAt = sent.current.count
+    const errorBefore = shownError.current
     const readTooEarly = (table: 'entries' | 'goals', id: string) => (sent.current.at.get(conflictKey({ table, id })) ?? 0) > startedAt
     try {
       const allEntries = await fetchAll<SmokeEntry>((from, to) => supabase.from('entries')
@@ -176,14 +191,17 @@ export function useAccountStore(storage?: IStorage) {
         await persist(next)
         if (scopeRef.current !== userId) return
         showConflicts(found)
-        setSyncError(null)
       })
       await flushInFlight.current?.catch(() => undefined) // that run may already have passed over edits this sync has just checked
-      await flushPending()
+      // Only now: cleared earlier, the warning would blink and be read out again on every failed retry.
+      // An error of another kind that came up during this sync, such as a full phone, stays.
+      if (await flushPending() && scopeRef.current === userId) {
+        setSyncError(now => (now === errorBefore || now === networkError.current ? null : now))
+      }
     } catch (error) {
-      setSyncError(i18n.t('sync.downloadFailed', { message: errorMessage(error) }))
+      showNetworkError(i18n.t('sync.downloadFailed', { message: errorMessage(error) }))
     }
-  }, [user?.id, loadedScope, persist, flushPending, enqueueLocal, showConflicts])
+  }, [user?.id, loadedScope, persist, flushPending, enqueueLocal, showConflicts, showNetworkError])
 
   // Applies the user's choice. `chosen` is what the screen showed: an item settled or changed on the account since is skipped.
   const resolveConflicts = useCallback(async (chosen: readonly StoredConflict[], keep: 'device' | 'account') => {
@@ -327,8 +345,14 @@ export function useAccountStore(storage?: IStorage) {
 
   // After a failed read there is nothing to sync yet; read the device again.
   const retrySync = useCallback(async () => {
-    if (loadedScope === scope) await syncFromSupabase()
-    else if (!isLoading) setLoadAttempt(n => n + 1)
+    if (loadedScope === scope) {
+      // A tap during an automatic retry joins it.
+      if (retryInFlight.current?.sync !== syncFromSupabase) {
+        const current = { sync: syncFromSupabase, run: syncFromSupabase().finally(() => { if (retryInFlight.current === current) retryInFlight.current = null }) }
+        retryInFlight.current = current
+      }
+      await retryInFlight.current.run
+    } else if (!isLoading) setLoadAttempt(n => n + 1)
   }, [loadedScope, scope, isLoading, syncFromSupabase])
 
   // 로그인 상태가 생기면 원격 동기화 시도
@@ -358,6 +382,7 @@ export function useAccountStore(storage?: IStorage) {
     ready: loadedScope === scope,
     isLoading,
     syncError,
+    syncRetryable: syncError !== null && syncError === networkError.current,
     conflicts,
     resolveConflicts,
     legacyDataAvailable,

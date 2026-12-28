@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { X } from 'lucide-react-native';
 import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-calendars';
@@ -33,6 +33,9 @@ export default function LogTab() {
   const { colors, theme } = useTheme();
   const { entries } = useData();
   const { deleted, dismiss, remove, undo } = useDeleteUndo();
+  const [saved, setSaved] = useState<{ count: number; date: string } | null>(null);
+  // The calendar ignores the phone's text size; seven columns leave room for 1.3 at most.
+  const dayScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.3);
   const { t, i18n } = useTranslation();
   const calendarLocale = i18n.language.startsWith('ko') ? 'ko' : '';
   LocaleConfig.defaultLocale = calendarLocale;
@@ -100,6 +103,7 @@ export default function LogTab() {
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [entries, selectedDate]);
 
+  const dayAndTime = (date: string) => new Date(date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const entryTime = (date: string) => new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
 
   const attempt = async (action: () => Promise<void>, failure: string) => {
@@ -147,9 +151,9 @@ export default function LogTab() {
       >
         <Card>
           <RNCalendar
-            key={`calendar-${theme}-${calendarLocale}`}
+            key={`calendar-${theme}-${calendarLocale}-${dayScale}`}
             monthFormat={calendarLocale === 'ko' ? "yyyy'년' MMMM" : 'MMMM yyyy'}
-            onDayPress={(day: DateObject) => { dismiss(); setPickedDate(day.dateString === today ? null : day.dateString); }}
+            onDayPress={(day: DateObject) => { dismiss(); setSaved(null); setPickedDate(day.dateString === today ? null : day.dateString); }}
             markingType="custom"
             markedDates={markedDates}
             theme={{
@@ -168,16 +172,16 @@ export default function LogTab() {
               textDayFontWeight: '500',
               textMonthFontWeight: 'bold',
               textDayHeaderFontWeight: '500',
-              textDayFontSize: 14,
-              textMonthFontSize: 16,
-              textDayHeaderFontSize: 12,
+              textDayFontSize: 14 * dayScale,
+              textMonthFontSize: 16 * dayScale,
+              textDayHeaderFontSize: 12 * dayScale,
               todayBackgroundColor: colors.surface,
               todayButtonTextColor: colors.primary,
               weekVerticalMargin: 2,
               // 44 high; the width follows the column, which is narrower than 44 on small phones.
               'stylesheet.day.basic': {
                 base: { width: '100%', maxWidth: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
-                text: { fontSize: 14, fontWeight: '500', color: colors.text },
+                text: { fontSize: 14 * dayScale, fontWeight: '500', color: colors.text },
               },
             } as any}
           />
@@ -200,10 +204,11 @@ export default function LogTab() {
             day: 'numeric',
           })}
         >
+          {saved ? <Banner tone="info" message={t('log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
           {deleted.length > 0 ? (
             <Banner
               tone="info"
-              message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: new Date(deleted[0].date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
+              message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: dayAndTime(deleted[0].date) })}
               actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
             />
           ) : null}
@@ -219,7 +224,7 @@ export default function LogTab() {
                   {noteLines(entry.notes, t).map(line => <Text key={line} style={styles.entryDetail}>{line}</Text>)}
                 </View>
                 <TouchableOpacity
-                  onPress={() => { void attempt(() => remove(entry), 'log.removeError'); }}
+                  onPress={() => { void attempt(() => { setSaved(null); return remove(entry); }, 'log.removeError'); }}
                   accessibilityRole="button"
                   accessibilityLabel={`${entryTime(entry.date)} ${t('log.deleteEntry', { count: entry.count })}`}
                   style={styles.deleteButton}
@@ -229,11 +234,11 @@ export default function LogTab() {
               </View>
             ))
           )}
-          <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setShowAddModal(true); }} />
+          <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setSaved(null); setShowAddModal(true); }} />
         </Card>
       </ScrollView>
 
-      <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} />
+      <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} onSaved={(count, date) => setSaved({ count, date })} />
     </View>
   );
 }

@@ -54,7 +54,7 @@ export default function Home() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScreenHeader title={t('tabs.home')} subtitle={user?.nickname || user?.email || t('dashboard.guest')} />
       <ScrollView contentContainerStyle={styles.content}>
-        <DetectionReview />
+        <DetectionReview onAccept={quick.offerUndo} />
         <Card title={t('home.todayTitle')}>
           <View accessible accessibilityLabel={`${today} ${t('home.unit', { count: today })}`} style={styles.today}>
             <Text style={[styles.hero, { color: colors.text }]}>{today}</Text>
@@ -72,12 +72,12 @@ export default function Home() {
         </Card>
         {quick.failed ? <Banner tone="error" message={t(quick.failed === 'log' ? 'home.logFailed' : 'home.undoFailed')} /> : null}
         {quick.logged ? (
-          <Banner tone="info" message={t('home.logged')} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy, onPress: () => { void quick.undo(); } }]} />
+          <Banner tone="info" message={t('home.logged', { count: quick.logged })} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy, onPress: () => { void quick.undo(); } }]} />
         ) : null}
         {goal ? (
           <Card title={goalTitle} onPress={() => go('/(tabs)/goals')} accessibilityLabel={[goalTitle, progress!.text, moreGoals, t('tabs.goals')].filter(Boolean).join('. ')}>
-            {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} />}
-            <Text style={body}>{progress!.text}</Text>
+            {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} over={progress!.over} />}
+            <Text style={[body, progress!.over && { color: colors.error, fontWeight: '700' }]}>{progress!.text}</Text>
             {moreGoals ? <Text style={body}>{moreGoals}</Text> : null}
           </Card>
         ) : (

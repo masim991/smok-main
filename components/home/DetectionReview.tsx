@@ -10,9 +10,9 @@ import { Banner } from '@/components/ui/Banner';
 import { fontSize, space } from '@/components/ui/tokens';
 
 // One candidate at a time, oldest first, so Home keeps its cards on the first screen.
-export function DetectionReview() {
+export function DetectionReview({ onAccept }: { onAccept: (entryId: string, count: number) => void }) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { candidates, accept, dismiss } = useDetection();
   // Guards double taps: a tap that lands before the next render must not start a second write.
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -29,9 +29,9 @@ export function DetectionReview() {
     <View style={styles.box}>
       <Banner
         tone="info"
-        message={message(candidate, t)}
+        message={message(candidate, t, i18n.language)}
         actions={[
-          { label: t('home.detect.log', { count: candidate.count }), icon: <Check size={18} color={colors.onPrimary} />, loading: busyId === candidate.id, disabled: !!busyId, onPress: () => { void run(accept); } },
+          { label: candidate.count === 1 ? t('home.detect.yes') : t('home.detect.log', { count: candidate.count }), icon: <Check size={18} color={colors.onPrimary} />, loading: busyId === candidate.id, disabled: !!busyId, onPress: () => { if (!busyId) onAccept(candidate.id, candidate.count); void run(accept); } },
           { label: t('home.detect.skip'), variant: 'secondary', icon: <X size={18} color={colors.text} />, disabled: !!busyId, onPress: () => { void run(dismiss); } },
         ]}
       />
@@ -40,10 +40,10 @@ export function DetectionReview() {
   );
 }
 
-function message(c: DetectionCandidate, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function message(c: DetectionCandidate, t: (key: string, opts?: Record<string, unknown>) => string, language: string): string {
   if (c.source === 'legacy') return t('home.detect.legacy');
   const at = new Date(c.detectedAt);
-  const hm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  const hm = at.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' });
   const time = localDayKey(at) === localDayKey(new Date()) ? hm : t('home.detect.yesterday', { time: hm });
   return t(c.source === 'zone' ? 'home.detect.zone' : 'home.detect.stay', { time });
 }

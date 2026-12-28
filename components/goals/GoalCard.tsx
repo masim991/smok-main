@@ -43,8 +43,8 @@ export function GoalCard({ goal, onChangeLimit }: { goal: Goal; onChangeLimit: (
         goal.completedAt ? <Text style={body}>{t('goals.endedOn', { date: new Date(goal.completedAt).toLocaleDateString(i18n.language) })}</Text> : null
       ) : (
         <>
-          {progress.percent === null ? null : <ProgressBar percent={progress.percent} />}
-          <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{progress.text}</Text>
+          {progress.percent === null ? null : <ProgressBar percent={progress.percent} over={progress.over} />}
+          <Text style={[{ color: colors.text, fontSize: fontSize.bodyLarge }, progress.over && { color: colors.error, fontWeight: '700' }]}>{progress.text}</Text>
         </>
       )}
       <View style={styles.action}>

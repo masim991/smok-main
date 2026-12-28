@@ -21,6 +21,12 @@ it('shows Korean names first and leaves road numbers alone', () => {
   expect(layer(localizeStyle(style, 'en', true), 'road').layout['text-field'][1]).toEqual(['get', 'name:en']);
 });
 
+it('names stations on the dark map too, in the app language', () => {
+  const withTiles = { ...style, sources: { openmaptiles: { type: 'vector' } } } as unknown as StyleSpecification;
+  expect(layer(localizeStyle(withTiles, 'en', true), 'poi-transit').layout['text-field'][1]).toEqual(['get', 'name:en']);
+  expect(layer(localizeStyle(withTiles, 'en', false), 'poi-transit')).toBeUndefined();
+});
+
 it('asks again after a failed download instead of keeping the failure', async () => {
   const fetch = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ok: true, json: async () => style });
   vi.stubGlobal('fetch', fetch);

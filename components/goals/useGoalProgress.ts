@@ -7,12 +7,12 @@ import { dailyLimitUsage, isManualOnlyGoal } from '@/lib/recordMetrics';
 export function useGoalProgress() {
   const { t } = useTranslation();
   const { entries, getGoalProgress } = useData();
-  return (goal: Goal): { percent: number | null; text: string } => {
+  return (goal: Goal): { percent: number | null; text: string; over?: boolean } => {
     if (isManualOnlyGoal(goal)) return { percent: null, text: t('goals.manualOnly') };
     const limit = dailyLimitUsage(goal, entries, new Date());
     if (limit) {
       const over = limit.over > 0 ? t('home.limitOver', { count: limit.over }) : '';
-      return { percent: limit.percent, text: [t('home.limitUsed', { used: limit.used, limit: limit.limit }), over].filter(Boolean).join(' · ') };
+      return { percent: limit.percent, over: limit.over > 0, text: [t('home.limitUsed', { used: limit.used, limit: limit.limit }), over].filter(Boolean).join(' · ') };
     }
     const { current, target, progress } = getGoalProgress(goal);
     return { percent: progress, text: t('home.goalProgress', { current, target, percent: Math.round(progress) }) };

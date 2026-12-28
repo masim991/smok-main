@@ -1,3 +1,4 @@
+import i18n from 'i18next'
 import { Alert, Platform } from 'react-native'
 
 // Alert buttons never fire on react-native-web, so web falls back to the browser dialogs.
@@ -21,5 +22,5 @@ export function confirmAction(opts: {
 
 export function notify(title: string, message?: string) {
   if (Platform.OS === 'web') window.alert(message ? `${title}\n\n${message}` : title)
-  else Alert.alert(title, message)
+  else Alert.alert(title, message, [{ text: i18n.t('common.ok') }]) // without a button Android writes an English "OK"
 }

@@ -9,6 +9,7 @@ import { Banner } from '@/components/ui/Banner';
 import { notify } from '@/components/ui/dialogs';
 import { Stepper } from '@/components/ui/Stepper';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
+import { clockText } from '@/lib/entryTime';
 import type { NotificationTone, WeekendReminderMode } from '@/lib/reminderSchedule';
 
 const REMINDER_TIMES = ['07:00', '09:00', '12:00', '18:00', '21:00'];
@@ -18,7 +19,7 @@ const WEEKEND_MODES: WeekendReminderMode[] = ['same', 'fewer', 'none'];
 // Local notifications and reminders.
 export function NotificationSections({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     remindersPerDay,
     setRemindersPerDay,
@@ -74,7 +75,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
           await reschedule();
           notify(
             t('settings.local.enabledTitle'),
-            t('settings.local.enabledBody', { count: remindersPerDay, time: notificationTime })
+            t('settings.local.enabledBody', { count: remindersPerDay, time: clockText(notificationTime, i18n.language) })
           );
         } else {
           notify(
@@ -154,7 +155,7 @@ export function NotificationSections({ styles }: { styles: SettingsStyles }) {
               <>
                 <View>
                   <Text style={[styles.settingLabel, { marginBottom: 8 }]}>{t('settings.dailyReminderTime')}</Text>
-                  {choices(t('settings.dailyReminderTime'), REMINDER_TIMES, notificationTime, o => o,
+                  {choices(t('settings.dailyReminderTime'), REMINDER_TIMES, notificationTime, o => clockText(o, i18n.language),
                     o => { void update(setNotificationTimeContext, 'reminderTime', o); })}
                   <Text style={[styles.settingDescription, { marginTop: 8 }]}>
                     {t('settings.firstReminderAt')}

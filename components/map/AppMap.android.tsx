@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Camera, GeoJSONSource, Images, Layer, Map, Marker, ViewAnnotation, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map, Marker, ViewAnnotation, type CameraRef, type MapRef, type PixelPoint } from '@maplibre/maplibre-react-native';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -48,6 +48,14 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       type: 'Feature', properties: { zone: zone.id }, geometry: { type: 'Point', coordinates: toLngLat(zone.point) },
     })),
   }), [zones]);
+  // The library reports every pin near the finger, in no useful order: open the one whose picture is closest to it.
+  const openNearest = async ([x, y]: PixelPoint, ids: unknown[]) => {
+    const near = await Promise.all((zones ?? []).filter(zone => ids.includes(zone.id)).map(async zone => {
+      const [px, py] = await map.current!.project(toLngLat(zone.point));
+      return { id: zone.id, away: Math.hypot(px - x, py - PIN_HEIGHT / 2 - y) };
+    }));
+    setOpenZone(near.sort((a, b) => a.away - b.away)[0]?.id ?? null);
+  };
   const open = zones?.find(zone => zone.id === openZone);
 
   if (!style) {
@@ -95,7 +103,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
           data={pins}
           onPress={e => {
             e.stopPropagation();
-            setOpenZone(String(e.nativeEvent.features[0]?.properties?.zone ?? ''));
+            openNearest(e.nativeEvent.point, e.nativeEvent.features.map(f => f.properties?.zone)).catch(() => setOpenZone(null));
           }}
         >
           <Layer id="zone-pins" type="symbol" layout={{ 'icon-image': 'zone', 'icon-anchor': 'bottom', 'icon-allow-overlap': true }} />

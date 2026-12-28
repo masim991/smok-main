@@ -27,7 +27,8 @@
     "decrease": "Decrease {{label}}",
     "increase": "Increase {{label}}",
     "back": "Back",
-    "openPhoneSettings": "Open phone settings"
+    "openPhoneSettings": "Open phone settings",
+    "ok": "OK"
   },
   "sync": {
     "title": "Record sync",
@@ -114,20 +115,24 @@
     "sectionTitle": "Stay alerts",
     "featureLabel": "Get alerts",
     "targetAutoLabel": "Set a place and how many metres around it count.",
-    "radiusPlaceholder": "Distance (m)",
+    "radiusPlaceholder": "Radius (meters)",
     "timeHint": "Change how long to wait in the Settings tab.",
     "setFromCurrent": "Use where I am now",
     "statusPrefix": "Status",
     "statusInside": "Inside",
     "statusOutside": "Outside",
     "statusElapsed": "Time there",
-    "statusMinutes": "min",
+    "statusMinutes": " min",
     "statusNotifiedYes": "Alert sent",
     "statusNotifiedNo": "No alert yet",
     "backgroundOff": "Location is allowed only while you use the app. Alerts may not arrive once the app is closed, so change it to always allow.",
     "noPlace": "No place set yet.",
     "noPositionTitle": "Couldn't find your location",
-    "noPositionBody": "Check that location is on for this phone and allowed for this app, then try again."
+    "noPositionBody": "Check that location is on for this phone and allowed for this app, then try again.",
+    "placed": "Alert place set.",
+    "moveAsk": "Use this spot for alerts? The time spent starts over.",
+    "move": "Use this spot",
+    "statusHours": " h"
   },
   "log": {
     "selectedDay": "selected",
@@ -165,7 +170,9 @@
     "pm": "PM",
     "ampm": "AM or PM",
     "deletedMany": "Deleted {{n}} logs",
-    "undoAll": "Undo all"
+    "undoAll": "Undo all",
+    "saved_one": "Logged {{count}} cigarette for {{when}}",
+    "saved_other": "Logged {{count}} cigarettes for {{when}}"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -185,18 +192,18 @@
     "addFailed": "Couldn't add the smoking area.",
     "chooseLocation": "Choose location",
     "pickOnMap": "Pick on map",
-    "exitSelectMode": "Exit selection",
+    "exitSelectMode": "Cancel",
     "confirmCenter": "Select here",
     "viewZones": "View list",
     "zonesList": "Smoking area list",
-    "centerHere": "Center here",
+    "centerHere": "Show on map",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete smoking area",
     "deleteConfirm": "Are you sure you want to delete this smoking area?",
     "kind": {
       "booth": "Smoking booth",
-      "open": "Open smoking area"
+      "open": "Open-air smoking area"
     },
     "verifiedOn": "Information date {{date}}",
     "newZone": "New smoking area",
@@ -221,7 +228,7 @@
     "stats": {
       "total": "Total",
       "avgPerDay": "Daily average",
-      "trend": "Last 2 weeks vs the 2 before (not today)",
+      "trend": "Last 14 days vs the 14 before (excluding today)",
       "noTrend": "Not enough data to compare",
       "sameTrend": "No change",
       "dayStreak": "Days in a row without a log, up to yesterday"
@@ -491,11 +498,10 @@
     "unit_other": "cigarettes",
     "quickLog": "Log 1 cigarette",
     "details": "Add details",
-    "logged": "Logged 1 cigarette",
     "undo": "Undo",
     "logFailed": "Couldn't save the log. Please try again.",
     "undoFailed": "Couldn't undo. Please try again.",
-    "limitUsed": "Today {{used}} of {{limit}} limit",
+    "limitUsed": "{{used}} of {{limit}} today",
     "limitOver": "{{count}} over the limit",
     "weekTitle": "This week",
     "goalProgress": "{{current}} / {{target}} · {{percent}}%",
@@ -506,7 +512,8 @@
       "yesterday": "Yesterday {{time}}",
       "more": "{{count}} more to review",
       "log": "Log {{count}}",
-      "skip": "Don't log"
+      "skip": "No, I didn't",
+      "yes": "Yes, I smoked"
     },
     "week_one": "{{count}} cigarette",
     "week_other": "{{count}} cigarettes",
@@ -514,7 +521,9 @@
     "weekMore": "{{count}} more than this time last week",
     "weekSame": "Same as this time last week",
     "moreGoals_one": "{{count}} more goal",
-    "moreGoals_other": "{{count}} more goals"
+    "moreGoals_other": "{{count}} more goals",
+    "logged_one": "Logged {{count}} cigarette",
+    "logged_other": "Logged {{count}} cigarettes"
   },
   "info": {
     "title": "About",

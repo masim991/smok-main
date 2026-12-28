@@ -73,11 +73,11 @@ describe('one-tap log', () => {
     const before = data.getGoalProgress(data.getActiveGoals()[0]);
     await act(async () => { await quick.log(); });
     expect(data.entries.map(e => e.count)).toEqual([1]);
-    expect(quick.logged).toBe(true);
+    expect(quick.logged).toBe(1);
     expect(data.getGoalProgress(data.getActiveGoals()[0])).not.toEqual(before);
     await act(async () => { await quick.undo(); });
     expect(data.entries).toEqual([]);
-    expect(quick.logged).toBe(false);
+    expect(quick.logged).toBe(0);
     expect(data.getGoalProgress(data.getActiveGoals()[0])).toEqual(before);
     expect(queued('A')).toEqual([]);
     expect(mocks.remote.size).toBe(0);
@@ -94,7 +94,7 @@ describe('one-tap log', () => {
     let logging!: Promise<void>;
     await act(async () => { logging = quick.log(); });
     expect(quick.busy).toBe(false);
-    expect(quick.logged).toBe(true);
+    expect(quick.logged).toBe(1);
     let undoing!: Promise<void>;
     await act(async () => { undoing = quick.undo(); });
     expect(data.entries).toEqual([]);
@@ -128,7 +128,7 @@ describe('one-tap log', () => {
     const stale = quick.undo;
     mocks.user = { id: 'B' };
     await act(async () => { tree!.update(app()); });
-    expect(quick.logged).toBe(false);
+    expect(quick.logged).toBe(0);
     await act(async () => { await stale(); });
     expect(saved('B').pending).toEqual([]);
     expect(saved('A').entries).toHaveLength(1);

@@ -4,6 +4,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, AppState, Linking, Scr
 import * as Location from 'expo-location';
 import AppMap from './AppMap';
 import type { AppMapHandle, Point, Region } from './AppMap.types';
+import { Banner } from '@/components/ui/Banner';
+import { notify } from '@/components/ui/dialogs';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +37,12 @@ export default function SmokingZonesMap() {
   const [mapError, setMapError] = useState<string | null>(null);
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const id = setTimeout(() => setAdded(false), 5000);
+    return () => clearTimeout(id);
+  }, [added]);
   const [locationChoiceVisible, setLocationChoiceVisible] = useState(false);
   const [listVisible, setListVisible] = useState(false);
   const [editTarget, setEditTarget] = useState<SmokingZone | null>(null);
@@ -71,7 +79,7 @@ export default function SmokingZonesMap() {
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), errorMessage(e));
+      notify(t('common.error'), errorMessage(e));
     }
   };
 
@@ -88,7 +96,7 @@ export default function SmokingZonesMap() {
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), errorMessage(e));
+      notify(t('common.error'), errorMessage(e));
     }
   };
 
@@ -289,7 +297,7 @@ export default function SmokingZonesMap() {
   const confirmCenter = async () => {
     // `region` is only updated once the map has stopped, so the spot under the cross is read from the map itself.
     const center = await mapRef.current?.getCenter().catch(() => undefined);
-    if (!center) return Alert.alert(t('common.error'), t('map.mapFailed'));
+    if (!center) return notify(t('common.error'), t('map.mapFailed'));
     setPendingCoord(center);
     setNewTitle('');
     setNewDesc('');
@@ -310,17 +318,17 @@ export default function SmokingZonesMap() {
         created_by: user.id,
       });
       if (error) {
-        Alert.alert(t('common.error'), `${t('map.addFailed')}: ${errorMessage(error)}`);
+        notify(t('common.error'), `${t('map.addFailed')}: ${errorMessage(error)}`);
         return;
       }
-      Alert.alert(t('map.added'));
+      setAdded(true);
       setPendingCoord(null);
       setAddModalVisible(false); // after a failure the form stays open, so nothing typed is lost
       setSelectingOnMap(false);
       forgetZones();
       if (region) fetchZones(region);
     } catch (e: any) {
-      Alert.alert(t('common.error'), `${t('map.addFailed')}: ${errorMessage(e)}`);
+      notify(t('common.error'), `${t('map.addFailed')}: ${errorMessage(e)}`);
     }
   };
 
@@ -344,6 +352,7 @@ export default function SmokingZonesMap() {
             zones={pins}
           />
         )}
+        {added ? <View pointerEvents="none" style={{ position: 'absolute', left: 12, right: 12, top: 12 }}><Banner tone="info" message={t('map.added')} /></View> : null}
         {selectingOnMap && (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 24, height: 24 }}>

@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
 
 // Decorative: hidden from screen readers, so always show the same progress as text next to it.
-// Always the primary color: for a limit, a full bar is not success and an over-limit day is not an error.
-export function ProgressBar({ percent }: { percent: number }) {
+// `over`: past a daily limit. At the limit and past it the bar is equally full, so only the color tells them apart.
+export function ProgressBar({ percent, over }: { percent: number; over?: boolean }) {
   const { colors } = useTheme()
   const now = Math.min(100, Math.max(0, Math.round(percent)))
   return (
@@ -14,7 +14,7 @@ export function ProgressBar({ percent }: { percent: number }) {
       importantForAccessibility="no-hide-descendants"
       style={[styles.track, { backgroundColor: colors.border, borderColor: colors.textSecondary }]}
     >
-      <View style={[styles.fill, { width: `${now}%`, backgroundColor: colors.primary }]} />
+      <View style={[styles.fill, { width: `${now}%`, backgroundColor: over ? colors.error : colors.primary }]} />
     </View>
   )
 }

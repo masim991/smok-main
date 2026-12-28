@@ -10,3 +10,7 @@ export function entryInstant(day: string, now: Date, picked: PickedTime | null):
   const at = new Date(y, m - 1, d, hour, minute)
   return at > now ? now : at
 }
+
+// "18:00" as the language writes it, like every other time in the app.
+export const clockText = (time: string, language: string) =>
+  new Date(`2000-01-01T${time}:00`).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })

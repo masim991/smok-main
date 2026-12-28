@@ -8,13 +8,14 @@ import { notificationService } from '@/components/services/notifications/LocalNo
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
+import { clockText } from '@/lib/entryTime';
 import { peakHours } from '@/lib/peakHours';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Smart notifications at the user's peak hours.
 export function SmartSection({ styles }: { styles: SettingsStyles }) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { smartNotificationsEnabled, setSmartNotificationsEnabled } = useSettings();
   const { entries } = useData();
 
@@ -33,7 +34,7 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
         }
         const times = computePeakHours();
         await notificationService.scheduleSmartReminders(times);
-        notify(t('settings.smart.enabledTitle'), t('settings.smart.enabledBody', { times: times.join(', ') }));
+        notify(t('settings.smart.enabledTitle'), t('settings.smart.enabledBody', { times: times.map(time => clockText(time, i18n.language)).join(', ') }));
       } else {
         await notificationService.cancelSmartReminders();
       }
@@ -71,7 +72,7 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
                 onPress={async () => {
                   const times = computePeakHours();
                   await notificationService.scheduleSmartReminders(times);
-                  notify(t('settings.smart.optimizedTitle'), t('settings.smart.optimizedBody', { times: times.join(', ') }));
+                  notify(t('settings.smart.optimizedTitle'), t('settings.smart.optimizedBody', { times: times.map(time => clockText(time, i18n.language)).join(', ') }));
                 }}
               />
             ) : null}

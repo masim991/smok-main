@@ -9,13 +9,15 @@ const m = vi.hoisted(() => ({
   asked: [] as string[],
   started: [] as Record<string, unknown>[],
   sent: [] as string[],
+  change: [] as ((state: string) => void)[],
   task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
 }));
-vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: (title: string, _: string, buttons?: { onPress?: () => void }[]) => { m.asked.push(title); buttons?.at(-1)?.onPress?.(); } }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: (title: string, _: string, buttons?: { onPress?: () => void }[]) => { m.asked.push(title); buttons?.at(-1)?.onPress?.(); } }, AppState: { currentState: 'active', addEventListener: (_: string, fn: (state: string) => void) => { m.change.push(fn); return { remove() { m.change = m.change.filter(f => f !== fn); } }; } } }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); } } }));
 vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: typeof m.task) => { m.task = task; } }));
 vi.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted' }, Accuracy: { Balanced: 3, High: 4 }, ActivityType: { Other: 1 },
+  getForegroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
   requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
   requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
   getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
@@ -71,6 +73,19 @@ it('uses GPS only when the phone has no network location', async () => {
   m.network = false;
   await launch();
   expect(m.started.at(-1)?.accuracy).toBe(4);
+});
+
+it('gives GPS up again when the app comes back and the phone has network location', async () => {
+  m.network = false;
+  await launch();
+  const back = () => act(async () => { m.change.forEach(fn => fn('active')); });
+  const before = m.started.length;
+  await back();
+  expect(m.started.length).toBe(before); // nothing changed, so the updates are not restarted
+  m.network = true;
+  await back();
+  expect(m.started.length).toBe(before + 1);
+  expect(m.started.at(-1)?.accuracy).toBe(3);
 });
 
 it('alerts once after staying at the same point for the chosen time', async () => {

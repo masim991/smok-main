@@ -32,6 +32,8 @@ interface DataContextType {
   ready: boolean
   syncError: string | null
   retrySync: () => Promise<void>
+  // The error came from the connection, so the same sync may work later.
+  syncRetryable: boolean
   // Records that differ from the account copy or are missing there. The user picks which side to keep.
   conflicts: SyncConflict[]
   resolveConflicts: (chosen: readonly SyncConflict[], keep: 'device' | 'account') => Promise<void>
@@ -47,7 +49,7 @@ interface DataProviderProps {
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ children, storage }) => {
-  const { visibleEntries, visibleGoals, rawEntries, rawGoals, ready, isLoading, syncError, conflicts, resolveConflicts, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
+  const { visibleEntries, visibleGoals, rawEntries, rawGoals, ready, isLoading, syncError, syncRetryable, conflicts, resolveConflicts, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
   // Helper functions for goals
   // 활성 목표 목록 반환
   const getActiveGoals = useCallback(() => {
@@ -243,6 +245,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     completeGoal,
     ready,
     syncError,
+    syncRetryable,
     retrySync,
     conflicts,
     resolveConflicts,

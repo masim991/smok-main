@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
+import { notify } from '@/components/ui/dialogs';
 import i18n from '@/i18n';
 import { notificationService, scheduleLocal } from '@/components/services/notifications/LocalNotifications';
 import { isInsideRadius, LatLng } from '@/utils/location';
@@ -277,17 +278,21 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
 
   const requestAllPermissions = useCallback(() => checkPermissions(true), [checkPermissions]);
 
-  const startBackgroundUpdates = useCallback(async () => {
+  const accuracyInUse = useRef<Location.Accuracy | null>(null);
+  // `onlyIfChanged`: GPS costs far more battery, so it is given up again once the phone has network location.
+  const startBackgroundUpdates = useCallback(async (onlyIfChanged = false) => {
     const targetSet = settings.latitude != null && settings.longitude != null;
     if (!targetSet) return;
     // With Google's location accuracy off, Balanced never turns GPS on and keeps reporting the old place.
     const { networkAvailable } = await Location.getProviderStatusAsync();
+    const accuracy = networkAvailable === false ? Location.Accuracy.High : Location.Accuracy.Balanced;
+    if (onlyIfChanged && accuracy === accuracyInUse.current) return;
     // Also when it already runs: the phone keeps the options of the version that started it.
     await Location.startLocationUpdatesAsync(LOCATION_STAY_TASK, {
-      accuracy: networkAvailable === false ? Location.Accuracy.High : Location.Accuracy.Balanced,
+      accuracy,
       // The time spent is measured only when an update arrives, so someone sitting still must get them too:
       // no distance condition (iOS has no time interval) and no automatic pause.
-      timeInterval: 30_000,
+      timeInterval: 60_000,
       distanceInterval: 0,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
@@ -297,9 +302,10 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       },
       activityType: Location.ActivityType.Other,
       // No deferredUpdatesDistance: in the background both platforms would then wait for that much movement.
-      deferredUpdatesInterval: 30_000,
+      deferredUpdatesInterval: 60_000,
       mayShowUserSettingsDialog: true,
     });
+    accuracyInUse.current = accuracy;
   }, [settings.latitude, settings.longitude]);
 
   const stopBackgroundUpdates = useCallback(async () => {
@@ -311,7 +317,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     if (on) {
       const ok = await requestAllPermissions();
       if (!ok) {
-        Alert.alert(i18n.t('stayAlert.permissionTitle'), i18n.t('stayAlert.permissionBody'));
+        notify(i18n.t('stayAlert.permissionTitle'), i18n.t('stayAlert.permissionBody'));
         setEnabled(false);
         await AsyncStorage.setItem(STORAGE_KEYS.enabled, JSON.stringify(false));
         return false;
@@ -356,6 +362,15 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       await startBackgroundUpdates();
     })().catch(error => console.error('Failed to start stay updates', error));
   }, [enabled, startBackgroundUpdates, checkPermissions]);
+
+  // Android cannot change these options in the background, so this is the moment to do it.
+  useEffect(() => {
+    if (!enabled) return;
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'active' && accuracyInUse.current !== null) startBackgroundUpdates(true).catch(error => console.error('Failed to update stay accuracy', error));
+    });
+    return () => sub.remove();
+  }, [enabled, startBackgroundUpdates]);
 
   const value = useMemo<LocationStayContextValue>(() => ({
     settings,

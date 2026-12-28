@@ -1,11 +1,12 @@
-import React, { useRef, useState } from 'react';
-import { Linking, View, Text, StyleSheet, TouchableOpacity, Switch, TextInput } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Linking, View, Text, StyleSheet, Switch, TextInput } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import StayMap from '@/components/StayMap';
 import type { StayMapHandle } from '@/components/StayMap.types';
 import { regionAround } from '@/components/map/mapGeometry';
 import { Banner } from '@/components/ui/Banner';
+import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { useLocationStay } from '@/contexts/LocationStayContext';
 
@@ -16,12 +17,26 @@ export function StaySettingsCard() {
   // What is being typed; the saved distance changes only when it is a usable number.
   const [radiusText, setRadiusText] = useState<string | null>(null);
   const mapRef = useRef<StayMapHandle | null>(null);
+  // A tap on the map only proposes a place: moving it restarts the time spent, and a stray tap is easy.
+  const [proposed, setProposed] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => {
+    if (!placed) return;
+    const id = setTimeout(() => setPlaced(false), 5000);
+    return () => clearTimeout(id);
+  }, [placed]);
 
   // Permission is asked only from the button or the enable switch, never on mount.
   const handleSetFromCurrentLocation = async () => {
+    setPlaced(false);
+    setLocating(true);
     const point = await setFromCurrentLocation();
-    if (!point) notify(t('dashboardStay.noPositionTitle'), t('dashboardStay.noPositionBody'));
-    else mapRef.current?.animateToRegion(regionAround(point, staySettings.radius), 500);
+    setLocating(false);
+    if (!point) return notify(t('dashboardStay.noPositionTitle'), t('dashboardStay.noPositionBody'));
+    setProposed(null);
+    setPlaced(true);
+    mapRef.current?.animateToRegion(regionAround(point, staySettings.radius), 500);
   };
 
   const handleToggle = async (on: boolean) => {
@@ -30,11 +45,14 @@ export function StaySettingsCard() {
     if (isOn && (staySettings.latitude == null || staySettings.longitude == null)) await handleSetFromCurrentLocation();
   };
 
+  const minutes = Math.floor((runtime.elapsedMs || 0) / 60000);
+
   const styles = StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
     sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 8 },
     inputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
     input: { flex: 1, borderWidth: 1, borderColor: colors.textSecondary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, backgroundColor: colors.background },
+    unit: { alignSelf: 'center', color: colors.text, fontSize: 16 },
     label: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
     map: { width: '100%', height: 220, borderRadius: 12, overflow: 'hidden', marginTop: 8 },
     rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
@@ -56,6 +74,7 @@ export function StaySettingsCard() {
       <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
+          accessibilityLabel={t('dashboardStay.radiusPlaceholder')}
           placeholder={t('dashboardStay.radiusPlaceholder')}
           placeholderTextColor={colors.textSecondary}
           keyboardType="numeric"
@@ -67,30 +86,42 @@ export function StaySettingsCard() {
           }}
           onBlur={() => setRadiusText(null)}
         />
+        <Text style={styles.unit} accessible={false}>m</Text>
       </View>
       <Text style={{ color: colors.textSecondary, marginTop: 6 }}>{t('dashboardStay.timeHint')}</Text>
       <View style={{ marginTop: 8 }}>
-        <TouchableOpacity onPress={handleSetFromCurrentLocation} style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border }}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('dashboardStay.setFromCurrent')}</Text>
-        </TouchableOpacity>
+        <Button label={t('dashboardStay.setFromCurrent')} variant="secondary" loading={locating} onPress={() => { void handleSetFromCurrentLocation(); }} />
       </View>
+      {placed ? <View style={{ marginTop: 8 }}><Banner tone="info" message={t('dashboardStay.placed')} /></View> : null}
       <View style={styles.map}>
         <StayMap
           ref={mapRef}
-          latitude={staySettings.latitude}
-          longitude={staySettings.longitude}
+          latitude={(proposed ?? staySettings).latitude}
+          longitude={(proposed ?? staySettings).longitude}
           radius={staySettings.radius}
           color={colors.primary}
           theme={theme}
           webMessage={t('dashboardStay.mapNativeOnly')}
-          onSelect={(latitude, longitude) => setStaySettings({ latitude, longitude })}
+          onSelect={(latitude, longitude) => { setPlaced(false); setProposed({ latitude, longitude }); }}
         />
       </View>
-      <View style={{ marginTop: 12 }}>
+      {proposed ? (
+        <View style={{ marginTop: 8 }}>
+          <Banner
+            tone="warning"
+            message={t('dashboardStay.moveAsk')}
+            actions={[
+              { label: t('dashboardStay.move'), onPress: () => { void setStaySettings(proposed); setProposed(null); setPlaced(true); } },
+              { label: t('common.cancel'), variant: 'secondary', onPress: () => setProposed(null) },
+            ]}
+          />
+        </View>
+      ) : null}
+      {stayEnabled || staySettings.latitude == null ? <View style={{ marginTop: 12 }}>
         <Text style={{ color: colors.textSecondary }}>
-          {staySettings.latitude == null ? t('dashboardStay.noPlace') : <>{t('dashboardStay.statusPrefix')}: {runtime.inside ? t('dashboardStay.statusInside') : t('dashboardStay.statusOutside')} · {t('dashboardStay.statusElapsed')}: {Math.floor((runtime.elapsedMs || 0) / 60000)}{t('dashboardStay.statusMinutes')} · {runtime.hasNotifiedForCurrentStay ? t('dashboardStay.statusNotifiedYes') : t('dashboardStay.statusNotifiedNo')}</>}
+          {staySettings.latitude == null ? t('dashboardStay.noPlace') : <>{t('dashboardStay.statusPrefix')}: {runtime.inside ? t('dashboardStay.statusInside') : t('dashboardStay.statusOutside')} · {t('dashboardStay.statusElapsed')}: {minutes >= 60 ? `${Math.floor(minutes / 60)}${t('dashboardStay.statusHours')} ` : ''}{minutes % 60}{t('dashboardStay.statusMinutes')} · {runtime.hasNotifiedForCurrentStay ? t('dashboardStay.statusNotifiedYes') : t('dashboardStay.statusNotifiedNo')}</>}
         </Text>
-      </View>
+      </View> : null}
     </View>
   );
 }

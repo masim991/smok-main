@@ -138,6 +138,33 @@ describe('Phase 0 record regressions', () => {
     await mount([local], { id: 'account-a' });
     expect(model.entries).toEqual([local]);
     expect(model.syncError).toContain('network unavailable');
+    expect(model.syncRetryable).toBe(true);
+  });
+
+  it('shows the upload error without a gap while retries keep failing, and clears it once one works', async () => {
+    await mount([], { id: 'account-a' });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.addEntry(1); });
+    const seen: (string | null)[] = [];
+    onRender = data => seen.push(data.syncError);
+    await act(async () => { await model.retrySync(); });
+    expect(seen).not.toContain(null);
+    expect(model.syncRetryable).toBe(true);
+    mocks.writeError = null;
+    await act(async () => { await model.retrySync(); });
+    expect(model.syncError).toBeNull();
+    expect(model.syncRetryable).toBe(false);
+  });
+
+  it('joins a retry that is already running', async () => {
+    await mount([], { id: 'account-a' });
+    mocks.writeError = 'offline';
+    await act(async () => { await model.addEntry(1); });
+    mocks.writes = [];
+    await act(async () => { await Promise.all([model.retrySync(), model.retrySync()]); });
+    expect(mocks.writes).toHaveLength(1);
+    await act(async () => { await model.retrySync(); });
+    expect(mocks.writes).toHaveLength(2);
   });
 
   it('keeps failed writes pending and retries with the same ID', async () => {
@@ -200,6 +227,7 @@ describe('Phase 0 record regressions', () => {
     mocks.user = { id: 'account-b' };
     await rerender?.();
     expect(model.syncError).toContain('기기에 저장된 기록을 읽지 못했어요');
+    expect(model.syncRetryable).toBe(false); // retrying would empty the screen again every time
     let failure: unknown;
     await act(async () => { await model.addEntry(1).catch(error => { failure = error; }); });
     expect(failure).toBeInstanceOf(Error);

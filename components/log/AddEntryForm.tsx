@@ -18,7 +18,7 @@ const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
 const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
 
 // `day` is the local day (YYYY-MM-DD) the log goes to; it is shown in the title and never a future day.
-export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day: string; onClose: () => void }) {
+export function AddEntryForm({ visible, day, onClose, onSaved }: { visible: boolean; day: string; onClose: () => void; onSaved: (count: number, date: string) => void }) {
   const { colors } = useTheme();
   const { addEntry } = useData();
   const { t, i18n } = useTranslation();
@@ -48,6 +48,7 @@ export function AddEntryForm({ visible, day, onClose }: { visible: boolean; day:
       setCount(1);
       setTags(EMPTY);
       onClose();
+      onSaved(count, date);
     } catch {
       notify(t('common.error'), t('log.addError'));
     } finally {
