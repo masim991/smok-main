@@ -41,7 +41,7 @@ describe('notification scheduling', () => {
   it('schedules weekday-only reminders as weekly triggers plus the Sunday progress note', async () => {
     await notificationService.scheduleMotivationalReminders(settings)
     expect(mocks.scheduled).toHaveLength(2 * 5 + 1)
-    const weekdays = new Set(mocks.scheduled.filter(s => s.identifier.startsWith('reminder:')).map(s => s.trigger?.weekday))
+    const weekdays = new Set(mocks.scheduled.filter(s => s.identifier.startsWith('reminder2:')).map(s => s.trigger?.weekday))
     expect([...weekdays].sort()).toEqual([2, 3, 4, 5, 6])
     expect(mocks.scheduled.find(s => s.identifier === 'progress:weekly')?.trigger).toEqual({ type: 'weekly', weekday: 1, hour: 20, minute: 0 })
     const bodies = vi.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(c => (c[0].content as { body: string }).body)
@@ -51,10 +51,10 @@ describe('notification scheduling', () => {
   it('replaces reminders without touching smart reminders, and smart without touching reminders', async () => {
     await notificationService.scheduleSmartReminders(['08:00', '20:00'])
     await notificationService.scheduleMotivationalReminders({ ...settings, weekendMode: 'same', progressAlerts: false })
-    expect(ids()).toEqual(['reminder:0:daily', 'reminder:1:daily', 'smart:08:00', 'smart:20:00'])
+    expect(ids()).toEqual(['reminder2:0:daily', 'reminder2:1:daily', 'smart:08:00', 'smart:20:00'])
 
     await notificationService.scheduleSmartReminders(['07:00'])
-    expect(ids()).toEqual(['reminder:0:daily', 'reminder:1:daily', 'smart:07:00'])
+    expect(ids()).toEqual(['reminder2:0:daily', 'reminder2:1:daily', 'smart:07:00'])
 
     await notificationService.cancelReminders()
     expect(ids()).toEqual(['smart:07:00'])
@@ -68,13 +68,13 @@ describe('notification scheduling', () => {
       notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 4, weekendMode: 'same', progressAlerts: false }),
       notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 3, weekendMode: 'same', progressAlerts: false }),
     ])
-    expect(ids()).toEqual(['reminder:0:daily', 'reminder:1:daily', 'reminder:2:daily'])
+    expect(ids()).toEqual(['reminder2:0:daily', 'reminder2:1:daily', 'reminder2:2:daily'])
 
     await Promise.all([
       notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 1, weekendMode: 'same', progressAlerts: false }),
       notificationService.scheduleMotivationalReminders({ ...settings, remindersPerDay: 1, weekendMode: 'none', progressAlerts: false }),
     ])
-    expect(ids()).toEqual(['reminder:0:w2', 'reminder:0:w3', 'reminder:0:w4', 'reminder:0:w5', 'reminder:0:w6'])
+    expect(ids()).toEqual(['reminder2:0:w2', 'reminder2:0:w3', 'reminder2:0:w4', 'reminder2:0:w5', 'reminder2:0:w6'])
   })
 
   it('keeps going after a failed run', async () => {
@@ -82,6 +82,16 @@ describe('notification scheduling', () => {
     await expect(notificationService.scheduleMotivationalReminders({ ...settings, weekendMode: 'same' })).rejects.toThrow('denied')
     await notificationService.scheduleSmartReminders(['08:00'])
     expect(ids()).toContain('smart:08:00')
+  })
+
+  it('clears reminders of the earlier plan, which Android reports without a repeat flag', async () => {
+    mocks.scheduled = [
+      { identifier: 'reminder:1:daily', trigger: { type: 'daily', hour: 1, minute: 0 } },
+      { identifier: 'reminder:2:w2', trigger: { type: 'weekly', weekday: 2, hour: 5, minute: 0 } },
+      { identifier: 'smart:08:00', trigger: { type: 'daily', hour: 8, minute: 0 } },
+    ]
+    await expect(notificationService.cancelLegacyReminders()).resolves.toBe(2)
+    await expect(notificationService.smartReminderTimes()).resolves.toEqual(['08:00'])
   })
 
   it('leaves older unprefixed reminders to the one-time legacy cleanup', async () => {

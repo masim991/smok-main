@@ -29,6 +29,8 @@ export default function HistoryTab() {
     const day = new Date(`${date}-15T12:00:00`)
     return { label: day.toLocaleDateString(lang, { month: 'short' }), name: day.toLocaleDateString(lang, { year: 'numeric', month: 'long' }), value: cigarettes }
   }
+  // "오후 3시" / "3 PM", like every other time in the app; under a bar the two parts sit on two lines.
+  const hourText = (hour: number) => new Date(2023, 0, 1, hour).toLocaleTimeString(lang, { hour: 'numeric' })
   const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, entries, new Date()) ?? [])
   const dailyLimit = limits.length ? Math.min(...limits.map(usage => usage.limit)) : null
   const trend = stats.trend === null ? t('history.stats.noTrend')
@@ -99,7 +101,7 @@ export default function HistoryTab() {
               title={t('history.reports.hourly')}
               summary={total => t('history.chart.all', { total })}
               items={threeHourBlocks(reports.hours).map((value, i) => ({
-                label: String(i * 3), name: t('history.chart.hours', { from: i * 3, to: i * 3 + 3 }), value,
+                label: hourText(i * 3).replace(/\s/, '\n'), name: `${hourText(i * 3)}–${hourText(i * 3 + 3)}`, value,
               }))}
             />
           </View>

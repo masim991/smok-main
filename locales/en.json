@@ -241,8 +241,7 @@
       "week": "{{total}} logged this week.",
       "month": "{{total}} logged in the last 6 months.",
       "all": "{{total}} logged so far.",
-      "peak": "Highest: {{names}}, {{max}}.",
-      "hours": "{{from}}:00–{{to}}:00"
+      "peak": "Highest: {{names}}, {{max}}."
     },
     "title": "Stats",
     "weekly": "Weekly",
@@ -402,7 +401,12 @@
         "same": "Same as weekdays",
         "fewer": "Fewer",
         "none": "None"
-      }
+      },
+      "times": "Reminders at: {{times}}",
+      "timesWeekday": "Weekdays: {{times}}",
+      "timesWeekend": "Weekends: {{times}}",
+      "timesNoWeekend": "Weekends: none",
+      "noNight": "None are sent after 10 PM, so you get fewer than you chose."
     },
     "language": "Language",
     "smart": {
@@ -413,8 +417,7 @@
       "enabledTitle": "Reminders are on",
       "enabledBody": "We'll remind you at: {{times}}",
       "optimizeNow": "Update times from recent logs",
-      "optimizedTitle": "Times updated",
-      "optimizedBody": "We'll remind you at: {{times}}"
+      "optimizedTitle": "Times updated"
     },
     "detection": {
       "title": "Logging from stays",
@@ -438,7 +441,6 @@
     },
     "local": {
       "enabledTitle": "Notifications are on",
-      "enabledBody": "{{count}} a day, starting at {{time}}.",
       "permissionTitle": "Permission needed",
       "permissionBody": "Allow notifications for this app in your phone settings.",
       "webOnly": "Notifications only ring in the app. On the web your choices are saved but nothing is sent."

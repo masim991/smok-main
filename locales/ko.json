@@ -254,8 +254,7 @@
       "week": "이번 주 기록은 {{total}}개비예요.",
       "month": "최근 6개월 기록은 {{total}}개비예요.",
       "all": "지금까지 기록은 {{total}}개비예요.",
-      "peak": "가장 많은 때는 {{names}}, {{max}}개비예요.",
-      "hours": "{{from}}–{{to}}시"
+      "peak": "가장 많은 때는 {{names}}, {{max}}개비예요."
     },
     "title": "통계",
     "weekly": "주간",
@@ -382,7 +381,6 @@
     "firstReminderAt": "하루의 첫 알림이 이 시간에 와요.",
     "local": {
       "enabledTitle": "알림을 켰어요",
-      "enabledBody": "하루 {{count}}번, {{time}}부터 보내요.",
       "permissionTitle": "알림 권한이 필요해요",
       "permissionBody": "휴대폰 설정에서 이 앱의 알림을 허용해 주세요.",
       "webOnly": "알림은 휴대폰 앱에서만 와요. 웹에서는 설정만 저장돼요."
@@ -422,7 +420,12 @@
         "same": "평일과 같게",
         "fewer": "더 적게",
         "none": "받지 않기"
-      }
+      },
+      "times": "알림 시간: {{times}}",
+      "timesWeekday": "평일: {{times}}",
+      "timesWeekend": "주말: {{times}}",
+      "timesNoWeekend": "주말: 받지 않음",
+      "noNight": "밤 10시가 넘으면 보내지 않아서, 고른 횟수보다 적게 와요."
     },
     "language": "언어",
     "smart": {
@@ -433,8 +436,7 @@
       "enabledTitle": "알림을 켰어요",
       "enabledBody": "이 시간에 알려요: {{times}}",
       "optimizeNow": "최근 기록으로 알림 시간 다시 맞추기",
-      "optimizedTitle": "알림 시간을 바꿨어요",
-      "optimizedBody": "이 시간에 알려요: {{times}}"
+      "optimizedTitle": "알림 시간을 바꿨어요"
     },
     "detection": {
       "title": "머문 장소에서 기록하기",

@@ -47,6 +47,12 @@ export async function scheduleLocal(request: Notifications.NotificationRequestIn
   });
 }
 
+// iOS reports a calendar trigger with a flag, Android a daily or weekly one without it.
+const repeats = (trigger: unknown) => {
+  const { repeats: flag, type } = (trigger ?? {}) as { repeats?: boolean; type?: string };
+  return flag === true || type === 'daily' || type === 'weekly';
+};
+
 export interface NotificationSettings {
   enabled: boolean;
   reminderTime: string;
@@ -203,15 +209,24 @@ export class LocalNotificationService {
     return this.serial(() => this.cancelByPrefix(SMART_ID_PREFIX));
   }
 
-  // Older versions scheduled smart and motivational reminders without identifiers, so the two kinds can't be
-  // told apart. Returns how many repeating unprefixed ones were cancelled; the caller then rebuilds both kinds.
+  // The times ("HH:MM") smart reminders are set for right now.
+  async smartReminderTimes(): Promise<string[]> {
+    if (Platform.OS === 'web') return [];
+    return this.serial(async () => (await Notifications.getAllScheduledNotificationsAsync())
+      .filter(n => n.identifier.startsWith(SMART_ID_PREFIX))
+      .map(n => n.identifier.slice(SMART_ID_PREFIX.length))
+      .sort());
+  }
+
+  // Older versions scheduled reminders without identifiers or under another prefix. Returns how many repeating ones
+  // without a known prefix were cancelled; the caller then rebuilds both kinds.
   cancelLegacyReminders(): Promise<number> {
     return this.serial(async () => {
       if (Platform.OS === 'web') return 0;
       try {
         const known = [REMINDER_ID_PREFIX, PROGRESS_ID_PREFIX, SMART_ID_PREFIX];
         const legacy = (await Notifications.getAllScheduledNotificationsAsync()).filter(n =>
-          !known.some(k => n.identifier.startsWith(k)) && (n.trigger as { repeats?: boolean } | null)?.repeats === true);
+          !known.some(k => n.identifier.startsWith(k)) && repeats(n.trigger));
         for (const n of legacy) await Notifications.cancelScheduledNotificationAsync(n.identifier);
         return legacy.length;
       } catch (error) {

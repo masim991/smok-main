@@ -31,9 +31,11 @@ export type PlannedReminder = {
   weekday?: number
 }
 
-export const REMINDER_ID_PREFIX = 'reminder:'
+// Reminders under the earlier prefix 'reminder:' could ring at night; the migration at app start replaces them.
+export const REMINDER_ID_PREFIX = 'reminder2:'
 export const PROGRESS_ID_PREFIX = 'progress:'
 const WEEKDAYS = [2, 3, 4, 5, 6]
+const LAST_HOUR = 22
 const PROGRESS_AT = { weekday: 1, hour: 20, minute: 0 }
 
 function parseTime(value: string) {
@@ -41,17 +43,19 @@ function parseTime(value: string) {
   return { hour: Number.isInteger(h) && h >= 0 && h < 24 ? h : 9, minute: Number.isInteger(m) && m >= 0 && m < 60 ? m : 0 }
 }
 
-// Slot i keeps the original spacing (every floor(12 / n) hours from the first time).
+// Slots are floor(12 / n) hours apart, closer when the evening is near, and never at night: a late first time
+// can leave fewer than asked for, one an hour until LAST_HOUR.
 // A slot that also runs on weekends is one daily trigger; a weekday-only slot is five weekly triggers.
 // Worst case is 10 slots x 5 weekdays + 1 progress = 51, below iOS's 64 pending notifications even with 3 smart reminders.
 export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
-  const n = Math.max(0, Math.min(10, Math.floor(input.remindersPerDay)))
   const { hour, minute } = parseTime(input.reminderTime)
-  const interval = n > 0 ? Math.max(1, Math.floor(12 / n)) : 0
+  const hoursLeft = Math.max(0, Math.floor(LAST_HOUR - hour - minute / 60))
+  const n = Math.max(0, Math.min(10, hoursLeft + 1, Math.floor(input.remindersPerDay)))
+  const interval = n > 1 ? Math.min(Math.floor(12 / n), Math.floor(hoursLeft / (n - 1))) : 0
   const weekendSlots = input.weekendMode === 'same' ? n : input.weekendMode === 'fewer' ? Math.ceil(n / 2) : 0
   const plan: PlannedReminder[] = []
   for (let slot = 0; slot < n; slot++) {
-    const h = (hour + slot * interval) % 24
+    const h = hour + slot * interval
     if (slot < weekendSlots) {
       plan.push({ id: `${REMINDER_ID_PREFIX}${slot}:daily`, kind: 'reminder', slot, hour: h, minute })
     } else {
@@ -64,4 +68,11 @@ export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
     plan.push({ id: `${PROGRESS_ID_PREFIX}weekly`, kind: 'progress', slot: 0, ...PROGRESS_AT })
   }
   return plan
+}
+
+// The clock times ("HH:MM") the plan above rings at, for the settings screen.
+export function reminderTimes(input: Omit<ReminderPlanInput, 'progressAlerts'>) {
+  const slots = buildReminderPlan({ ...input, progressAlerts: false }).filter(p => p.weekday === undefined || p.weekday === WEEKDAYS[0])
+  const times = (list: PlannedReminder[]) => list.map(p => [p.hour, p.minute].map(v => String(v).padStart(2, '0')).join(':'))
+  return { weekday: times(slots), weekend: times(slots.filter(p => p.weekday === undefined)) }
 }

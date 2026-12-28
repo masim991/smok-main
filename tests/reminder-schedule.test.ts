@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReminderPlan, resolveTone, resolveWeekendMode, type ReminderPlanInput } from '@/lib/reminderSchedule'
+import { buildReminderPlan, reminderTimes, resolveTone, resolveWeekendMode, type ReminderPlanInput } from '@/lib/reminderSchedule'
 
 const base: ReminderPlanInput = { reminderTime: '09:00', remindersPerDay: 3, weekendMode: 'same', progressAlerts: false }
 
@@ -45,9 +45,21 @@ describe('buildReminderPlan', () => {
     expect(buildReminderPlan({ ...base, remindersPerDay: 99 }).length).toBe(10)
   })
 
-  it('wraps past midnight and falls back on a bad stored time', () => {
-    const late = buildReminderPlan({ ...base, reminderTime: '21:30', remindersPerDay: 2 })
-    expect(late.map(p => [p.hour, p.minute])).toEqual([[21, 30], [3, 30]])
+  it('never rings at night: slots move closer, then fewer remain', () => {
+    const times = (reminderTime: string, remindersPerDay: number) => reminderTimes({ ...base, reminderTime, remindersPerDay }).weekday
+    expect(times('18:00', 3)).toEqual(['18:00', '20:00', '22:00'])
+    expect(times('21:00', 3)).toEqual(['21:00', '22:00'])
+    expect(times('07:00', 10)).toHaveLength(10)
+    expect(times('20:30', 3)).toEqual(['20:30', '21:30'])
+    expect(times('23:00', 2)).toEqual(['23:00'])
+  })
+
+  it('lists weekday and weekend times apart', () => {
+    expect(reminderTimes({ ...base, weekendMode: 'fewer' })).toEqual({ weekday: ['09:00', '13:00', '17:00'], weekend: ['09:00', '13:00'] })
+    expect(reminderTimes({ ...base, weekendMode: 'none' }).weekend).toEqual([])
+  })
+
+  it('falls back on a bad stored time', () => {
     expect(buildReminderPlan({ ...base, reminderTime: 'oops', remindersPerDay: 1 })[0]).toMatchObject({ hour: 9, minute: 0 })
   })
 })

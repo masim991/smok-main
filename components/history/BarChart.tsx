@@ -24,7 +24,8 @@ export function BarChart({ title, summary, items }: { title: string; summary: (t
             <View key={item.name} style={styles.column}>
               <Text style={[styles.value, { color: colors.text }]}>{item.value}</Text>
               <View style={[styles.bar, { height: (item.value / max) * BAR_MAX, backgroundColor: colors.primary }]} />
-              <Text style={[styles.label, { color: colors.textSecondary }]}>{item.label}</Text>
+              {/* A two-line hour label grows only as far as its column; any wider and it breaks between letters. */}
+              <Text maxFontSizeMultiplier={item.label.includes('\n') ? 1.3 : undefined} style={[styles.label, { color: colors.textSecondary }]}>{item.label}</Text>
             </View>
           ))}
         </View>
@@ -41,5 +42,5 @@ const styles = StyleSheet.create({
   column: { flex: 1, alignItems: 'center', gap: space.xs },
   value: { fontSize: fontSize.caption, fontWeight: '600' },
   bar: { width: '64%', maxWidth: 40, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  label: { fontSize: fontSize.caption },
+  label: { fontSize: fontSize.caption, textAlign: 'center' },
 })
