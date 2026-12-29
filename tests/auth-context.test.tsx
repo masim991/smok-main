@@ -1,21 +1,41 @@
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { ENTRIES_STORAGE_KEY, writeAccountData } from '../lib/accountStorage'
+import { candidatesKey, DETECTION_EVENTS_KEY } from '../lib/detectionCandidates'
+import { accountDataKey } from '../lib/syncPolicy'
+import i18n from 'i18next'
+import ko from '../locales/ko.json'
 
 const mocks = vi.hoisted(() => ({
+  phone: new Map<string, string>(),
   functionResult: { data: null as null | { deleted: boolean; userId: string }, error: null as null | { message: string } },
   signOutCalls: 0,
+  calls: [] as unknown[],
+  updateError: null as null | { message: string },
+  session: null as null | { user: { id: string } },
+  userError: null as null | { message: string; code: string },
   tableCalls: 0,
 }))
 
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: async (key: string) => mocks.phone.get(key) ?? null,
+    setItem: async (key: string, value: string) => { mocks.phone.set(key, value) },
+    multiRemove: async (keys: string[]) => { keys.forEach(key => mocks.phone.delete(key)) },
+  },
+}))
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
+      getSession: async () => ({ data: { session: mocks.session }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-      getUser: async () => ({ data: { user: { id: 'account-a' } }, error: null }),
-      signOut: async () => { mocks.signOutCalls++; return { error: null } },
+      getUser: async () => ({ data: { user: mocks.userError ? null : { id: 'account-a' } }, error: mocks.userError }),
+      signOut: async (o?: unknown) => { mocks.signOutCalls++; mocks.calls.push(o); return { error: null } },
+      verifyOtp: async (o: { token: string }) => { mocks.calls.push(o); return { error: o.token === '123456' ? null : { message: 'expired' } } },
+      updateUser: async (o: unknown) => { mocks.calls.push(o); return { error: mocks.updateError } },
     },
     functions: { invoke: async () => mocks.functionResult },
     from: () => { mocks.tableCalls++; return {} },
@@ -26,7 +46,8 @@ let tree: ReactTestRenderer | undefined
 let auth: ReturnType<typeof useAuth>
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-beforeEach(() => { mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0 })
+beforeAll(async () => { await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } }) })
+beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]); mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null; mocks.session = null; mocks.userError = null })
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
 async function mount() {
@@ -39,7 +60,8 @@ describe('account deletion confirmation', () => {
     await mount()
     mocks.functionResult = { data: null, error: { message: 'unavailable' } }
     const result = await auth.deleteAccount()
-    expect(result.error).toContain('unavailable')
+    expect(result.error).toBe(ko.settings.deleteFailed)
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
     expect(mocks.tableCalls).toBe(0)
   })
@@ -47,8 +69,20 @@ describe('account deletion confirmation', () => {
     await mount()
     mocks.functionResult = { data: { deleted: true, userId: 'another-user' }, error: null }
     const result = await auth.deleteAccount()
-    expect(result.error).toBeTruthy()
+    expect(result.error).toBe(ko.settings.deleteFailed)
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
+  })
+  it('cleans the phone on a second try when the server says the account is already gone', async () => {
+    mocks.session = { user: { id: 'account-a' } }
+    await mount()
+    mocks.userError = { message: 'Invalid token', code: 'bad_jwt' }
+    expect((await auth.deleteAccount()).error).toBe(ko.auth.errors.session)
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
+    mocks.userError = { message: 'User from sub claim in JWT does not exist', code: 'user_not_found' }
+    await act(async () => { expect(await auth.deleteAccount()).toEqual({}) })
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(false)
+    expect(mocks.signOutCalls).toBe(1)
   })
   it('signs out only after a matching confirmation', async () => {
     await mount()
@@ -56,5 +90,36 @@ describe('account deletion confirmation', () => {
     const result = await auth.deleteAccount()
     expect(result).toEqual({})
     expect(mocks.signOutCalls).toBe(1)
+  })
+  it('removes only the deleted account from the phone, and a late save does not bring it back', async () => {
+    await mount()
+    const snapshot = { entries: [], goals: [], pending: [], legacyImported: true }
+    const event = (owner: string) => ({ key: `${owner}:stay:1`, owner, at: '2026-12-29T00:00:00Z', stayKey: 'stay:1' })
+    mocks.phone = new Map([
+      [accountDataKey('account-a'), JSON.stringify(snapshot)], [candidatesKey('account-a'), '[]'], [ENTRIES_STORAGE_KEY, '[]'],
+      [accountDataKey('account-b'), 'b'], [DETECTION_EVENTS_KEY, JSON.stringify([event('account-a'), event('account-b')])],
+    ])
+    mocks.functionResult = { data: { deleted: true, userId: 'account-a' }, error: null }
+    await auth.deleteAccount()
+    await writeAccountData(AsyncStorage, 'account-a', snapshot)
+    expect([...mocks.phone]).toEqual([[accountDataKey('account-b'), 'b'], [DETECTION_EVENTS_KEY, JSON.stringify([event('account-b')])]])
+  })
+})
+
+describe('password reset', () => {
+  it('changes nothing with a wrong code', async () => {
+    await mount()
+    expect(await auth.resetPassword('a@b.test', '000000', 'new')).toEqual({ error: 'expired', signedIn: false })
+    expect(mocks.calls).toHaveLength(1)
+  })
+
+  it('signs other devices out, and does not need the used code again when the password was refused', async () => {
+    await mount()
+    mocks.updateError = { message: 'too short' }
+    expect(await auth.resetPassword('a@b.test', '123456', 'x')).toEqual({ error: 'too short', signedIn: true })
+    mocks.updateError = null
+    mocks.calls = []
+    expect(await auth.resetPassword('a@b.test', null, 'longer')).toEqual({ signedIn: true })
+    expect(mocks.calls).toEqual([{ password: 'longer' }, { scope: 'others' }])
   })
 })

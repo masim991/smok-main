@@ -1,4 +1,5 @@
 import type { Goal, SmokeEntry } from '@/lib/dataTypes'
+import { candidatesKey, DETECTION_EVENTS_KEY, parseEvents } from './detectionCandidates'
 import { accountDataKey, type PendingMutation } from './syncPolicy'
 
 // The part of AsyncStorage used here; tests pass one kept in memory.
@@ -56,8 +57,23 @@ export async function readAccountData(store: IStorage, userId: string): Promise<
   return { entries, goals, pending: pending as AccountMutation[], legacyImported: snapshot.legacyImported === true, conflicts }
 }
 
+// Deleted since the app started. A save still under way must not bring the records back.
+const erased = new Set<string>()
+
+/** Removes what this phone holds of a deleted account. Records of other accounts stay. */
+export async function eraseAccountData(store: IStorage & { multiRemove(keys: string[]): Promise<void> }, userId: string): Promise<void> {
+  erased.add(userId)
+  const raw = await store.getItem(accountDataKey(userId))
+  // Records from before sign-in belong to this account only if it took them over. Damaged data is removed all the same.
+  const tookOver = /"legacyImported":true/.test(raw ?? '')
+  await store.multiRemove([accountDataKey(userId), candidatesKey(userId), ...(tookOver ? [ENTRIES_STORAGE_KEY, GOALS_STORAGE_KEY] : [])])
+  const events = parseEvents(await store.getItem(DETECTION_EVENTS_KEY))
+  if (events.length) await store.setItem(DETECTION_EVENTS_KEY, JSON.stringify(events.filter(event => event.owner !== userId)))
+}
+
 export async function writeAccountData(store: IStorage, userId: string | null, snapshot: AccountSnapshot): Promise<void> {
   if (userId) {
+    if (erased.has(userId)) return
     await store.setItem(accountDataKey(userId), JSON.stringify(snapshot))
   } else {
     await store.setItem(ENTRIES_STORAGE_KEY, JSON.stringify(snapshot.entries))

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { Platform, View, Text, TextInput } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import { shareAsync } from 'expo-sharing';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -8,6 +10,8 @@ import { useData } from '@/components/contexts/DataContext';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Button } from '@/components/ui/Button';
 import { confirmAction, notify } from '@/components/ui/dialogs';
+import { entriesCsv } from '@/lib/exportCsv';
+import { errorMessage } from '@/lib/errorMessage';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Sync problems and data from before sign-in; nothing when there is neither.
@@ -65,11 +69,24 @@ export function ProfileSection({ styles }: { styles: SettingsStyles }) {
   );
 }
 
+const exportFile = () => new File(Paths.cache, 'smok-logs.csv');
+
 // Sign-out and account deletion. Moved verbatim from the settings screen with the sign-out handler.
 export function AccountSection({ styles }: { styles: SettingsStyles }) {
   const { t } = useTranslation();
   const { deleteAccount, signOut } = useAuth();
-  const { getActiveGoals } = useData();
+  const { entries, getActiveGoals } = useData();
+
+  const exportLogs = async () => {
+    try {
+      const file = exportFile();
+      file.create({ overwrite: true });
+      file.write(entriesCsv(entries, t('settings.exportHeader', { returnObjects: true }) as string[]));
+      await shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' });
+    } catch (e) {
+      notify(t('common.error'), errorMessage(e));
+    }
+  };
 
   const handleSignOut = () => confirmAction({
     title: t('dashboard.signOut'),
@@ -80,8 +97,8 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
       try {
         await signOut();
         router.replace({ pathname: '/auth/login' } as any);
-      } catch (e: any) {
-        notify(t('common.error'), e?.message ?? String(e));
+      } catch (e) {
+        notify(t('common.error'), errorMessage(e));
       }
     },
   });
@@ -89,6 +106,16 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
         <SettingsSection
           title={t('settings.account')}
         >
+          {Platform.OS === 'web' ? null : (
+            <View style={styles.settingCard}>
+              <View style={styles.settingRow}>
+                <View style={styles.settingText}>
+                  <Text style={styles.settingDescription}>{t('settings.exportDesc')}</Text>
+                </View>
+                <Button label={t('settings.export')} variant="secondary" disabled={entries.length === 0} onPress={() => { void exportLogs(); }} />
+              </View>
+            </View>
+          )}
           <View style={styles.settingCard}>
             <View style={styles.settingRow}>
               <View style={styles.settingText}>
@@ -118,6 +145,7 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
                     destructive: true,
                     onConfirm: async () => {
                       const res = await deleteAccount();
+                      if (Platform.OS !== 'web') try { if (exportFile().exists) exportFile().delete(); } catch (e) { console.warn('[export] file not removed', e); }
                       if (res.error) notify(t('common.error'), res.error);
                       else notify(t('settings.deleted'));
                     },

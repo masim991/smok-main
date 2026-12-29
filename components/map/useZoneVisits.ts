@@ -8,14 +8,13 @@ import { errorMessage } from '@/lib/errorMessage';
 import { haversineDistance, type LatLng } from '@/lib/location';
 import type { SmokingZone } from '@/lib/supabase';
 
-/** While the map is open: tells the user a smoking area is near, and records a stay of three minutes there. */
+/** While the map is open: asks after a stay of three minutes at a smoking area and records it. */
 export function useZoneVisits(zones: SmokingZone[]) {
   const { t } = useTranslation();
   const { detectionMode } = useSettings();
   const { report } = useDetection();
   const { addEntry } = useData();
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
-  const notifiedZoneIdsRef = useRef<Set<string>>(new Set());
   const dwellMapRef = useRef<Map<string, { entryTime: number; notified3min: boolean; counted: boolean; attempts: number }>>(new Map());
 
   // One cigarette per zone entry: logged now in auto mode, otherwise queued for review on Home.
@@ -40,18 +39,14 @@ export function useZoneVisits(zones: SmokingZone[]) {
     for (const z of zones) {
       const d = haversineDistance(current, z);
       if (d <= ENTER_RADIUS_M) {
-        // Zones can overlap (39 m apart at one station), so one visit alerts and counts once, not once per zone.
-        const others = zones.filter(o => o.id !== z.id);
-        if (!notifiedZoneIdsRef.current.has(z.id) && !others.some(o => notifiedZoneIdsRef.current.has(o.id))) {
-          notifiedZoneIdsRef.current.add(z.id);
-          notificationService.scheduleEncouragementNotification(t('place.nearZone'), 0);
-        }
         const now = Date.now();
         const rec = dwellMapRef.current.get(z.id);
         if (!rec) {
           dwellMapRef.current.set(z.id, { entryTime: now, notified3min: false, counted: false, attempts: 0 });
         } else {
           const elapsed = now - rec.entryTime;
+          // Zones can overlap (39 m apart at one station), so one visit asks and counts once, not once per zone.
+          const others = zones.filter(o => o.id !== z.id);
           if (!rec.notified3min && elapsed >= 3 * 60 * 1000 && !others.some(o => dwellMapRef.current.get(o.id)?.notified3min)) {
             notificationService.scheduleEncouragementNotification(t('place.dwellCheck'), 0);
             rec.notified3min = true;
@@ -61,9 +56,6 @@ export function useZoneVisits(zones: SmokingZone[]) {
           }
         }
       } else {
-        if (notifiedZoneIdsRef.current.has(z.id) && d > ENTER_RADIUS_M * 2) {
-          notifiedZoneIdsRef.current.delete(z.id);
-        }
         if (d > ENTER_RADIUS_M * 2) {
           dwellMapRef.current.delete(z.id);
         }

@@ -1,8 +1,7 @@
 import React from 'react';
-import { Alert, Image, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { fontSize } from '@/components/ui/tokens';
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { haversineDistance } from '@/lib/location';
 import type { SmokingZone } from '@/lib/supabase';
@@ -13,18 +12,16 @@ import { ZONE_PINS } from './zonePins';
 
 type Props = {
   zones: SmokingZone[];
+  loadError: string | null;
   myLocation: Point | null;
   onClose: () => void;
   onShow: (zone: SmokingZone) => void;
-  onEdit: (zone: SmokingZone) => void;
-  onDelete: (zone: SmokingZone) => void;
 };
 
-/** The smoking areas on the map as a list. Members can change or delete the ones they added. */
-export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete }: Props) {
+/** The smoking areas on the map as a list. */
+export function ZoneList({ zones, loadError, myLocation, onClose, onShow }: Props) {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
   // Nearest first once the position is known.
   const listed = zones.map(zone => ({ zone, away: myLocation ? haversineDistance(myLocation, zone) : null })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0));
   return (
@@ -34,10 +31,9 @@ export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete 
           <Text style={[modalStyles.title, { color: colors.text }]}>{t('map.zonesList')}</Text>
           <ScrollView style={{ marginTop: 12 }}>
             {zones.length === 0 ? (
-              <Text style={{ color: colors.textSecondary, fontSize: fontSize.body }}>{t('map.noZones')}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: fontSize.body }}>{loadError ?? t('map.noZones')}</Text>
             ) : (
               listed.map(({ zone: z, away }) => {
-                const isMine = !!user && z.created_by === user.id;
                 return (
                   <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
                     {zoneNames(z, i18n.language).map((name, n) => (
@@ -57,27 +53,6 @@ export function ZoneList({ zones, myLocation, onClose, onShow, onEdit, onDelete 
                       >
                         <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.centerHere')}</Text>
                       </TouchableOpacity>
-                      {isMine && (
-                        <>
-                          <TouchableOpacity
-                            style={[modalStyles.modalBtn, { borderColor: colors.control, marginLeft: 8 }]}
-                            onPress={() => onEdit(z)}
-                          >
-                            <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.edit')}</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[modalStyles.modalBtn, { borderColor: colors.control, marginLeft: 8 }]}
-                            onPress={() => {
-                              Alert.alert(t('map.deleteTitle'), t('map.deleteConfirm'), [
-                                { text: t('common.cancel'), style: 'cancel' },
-                                { text: t('map.delete'), style: 'destructive', onPress: () => onDelete(z) },
-                              ]);
-                            }}
-                          >
-                            <Text style={{ color: colors.error, fontSize: fontSize.body }}>{t('map.delete')}</Text>
-                          </TouchableOpacity>
-                        </>
-                      )}
                     </View>
                   </View>
                 );

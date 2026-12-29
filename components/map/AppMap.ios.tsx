@@ -14,7 +14,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
   useImperativeHandle(ref, () => ({
     animateToRegion: (region, duration) => mapRef.current?.animateToRegion(region, duration),
     centerOn: (center, duration) => mapRef.current?.animateCamera({ center }, { duration }),
-    getCenter: async () => (await mapRef.current?.getCamera())?.center,
   }), []);
   return (
     <MapView
@@ -25,7 +24,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       onRegionChangeComplete={props.onRegionChange}
       // Apple Maps reports a tap on a pin here as well.
       onPress={e => { if (e.nativeEvent.action !== 'marker-press') props.onPress?.(e.nativeEvent.coordinate); }}
-      onLongPress={e => props.onLongPress?.(e.nativeEvent.coordinate)}
     >
       {myLocation && <Marker coordinate={myLocation} pinColor={colors.primary} />}
       {picked && (

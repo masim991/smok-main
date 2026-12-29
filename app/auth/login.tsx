@@ -30,6 +30,7 @@ export default function Login() {
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
     buttonText: { color: colors.onPrimary, fontSize: fontSize.bodyLarge, fontWeight: '700' },
     link: { color: colors.primary, fontSize: fontSize.bodyLarge, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
+    legal: { color: colors.textSecondary, fontSize: fontSize.body, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 12 },
   });
 
   const handleLogin = async () => {
@@ -81,7 +82,9 @@ export default function Login() {
         <Text style={styles.buttonText}>{submitting ? t('auth.signingIn') : t('auth.signIn')}</Text>
       </TouchableOpacity>
 
+      <Link href={{ pathname: '/auth/reset' } as any} style={styles.link}>{t('auth.forgot')}</Link>
       <Link href={{ pathname: '/auth/signup' } as any} style={styles.link}>{t('auth.createAccount')}</Link>
+      <Link href={{ pathname: '/info/[doc]', params: { doc: 'privacy' } } as any} style={styles.legal}>{t('info.privacy.title')}</Link>
     </ScrollView>
   );
 }

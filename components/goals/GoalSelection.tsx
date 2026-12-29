@@ -9,16 +9,19 @@ import { notify } from '@/components/ui/dialogs';
 import { Stepper } from '@/components/ui/Stepper';
 import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 import { AVAILABLE_GOAL_TEMPLATES, DAILY_LIMIT_KEY } from '@/lib/goalTemplates';
+import { historyStats } from '@/lib/historyMetrics';
 import { dailyLimitUsage } from '@/lib/recordMetrics';
+
+const MAX_LIMIT = 40; // two packs
 
 // Mounts only while open, so it always starts from the current goals.
 export function GoalSelection({ onClose }: { onClose: () => void }) {
   const { colors } = useTheme();
-  const { addGoal, updateGoal, getActiveGoals } = useData();
+  const { entries, addGoal, updateGoal, getActiveGoals } = useData();
   const { t } = useTranslation();
   const active = getActiveGoals();
   const current = active.find(goal => dailyLimitUsage(goal, [], new Date()));
-  const [limit, setLimit] = useState(current?.target ?? 5);
+  const [limit, setLimit] = useState(() => current?.target ?? (Math.min(MAX_LIMIT, Math.round(historyStats(entries, new Date()).average)) || 5));
   const [saving, setSaving] = useState<string | null>(null);
 
   const save = async (id: string, task: () => Promise<unknown>) => {
@@ -46,7 +49,7 @@ export function GoalSelection({ onClose }: { onClose: () => void }) {
       <Card title={t('goals.limit.title')}>
         <View style={styles.row}>
           <Text style={[styles.label, { color: colors.text }]}>{t('goals.limit.name', { count: limit })}</Text>
-          <Stepper label={t('goals.limit.label')} value={limit} min={1} max={10} onChange={setLimit} />
+          <Stepper label={t('goals.limit.label')} value={limit} min={1} max={MAX_LIMIT} onChange={setLimit} />
         </View>
         <Button
           label={t(current ? 'goals.limit.change' : 'goals.limit.start')}

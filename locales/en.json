@@ -102,7 +102,35 @@
     "signUp": "Sign up",
     "creatingAccount": "Creating account...",
     "verifyTitle": "Verify email",
-    "verifyBody": "We sent a verification link to your email. Please check it and sign in again."
+    "verifyBody": "We sent a verification link to your email. Please check it and sign in again.",
+    "forgot": "Forgot your password?",
+    "resetTitle": "Reset password",
+    "resetSubtitle": "We'll email you a number code.",
+    "sendCode": "Send code",
+    "sending": "Sending...",
+    "codeSent": "If this email has an account, a code is on its way. Check your spam folder too.",
+    "code": "Code from the email",
+    "newPassword": "New password",
+    "savePassword": "Save new password",
+    "saving": "Saving...",
+    "resetMissing": "Enter the code and a new password.",
+    "emailMissing": "Enter your email.",
+    "resetFailed": "Couldn't change the password",
+    "sendFailed": "Couldn't send the code",
+    "resetDone": "Password changed",
+    "resetDoneBody": "You'll need to sign in again on your other devices.",
+    "errors": {
+      "invalid": "The email or password is wrong.",
+      "notConfirmed": "Your email isn't verified yet. Tap the link in the email we sent.",
+      "exists": "This email already has an account. Please sign in.",
+      "weak": "This password is too weak. Make it longer and mix letters and numbers.",
+      "same": "This is your current password. Choose a different one.",
+      "code": "The code is wrong or has expired. Get a new code.",
+      "email": "Check the email address.",
+      "wait": "Too many tries. Please wait a little and try again.",
+      "session": "Your sign-in has expired. Sign out and sign in again."
+    },
+    "resend": "Send a new code"
   },
   "dashboard": {
     "noActive": "No active goal",
@@ -139,8 +167,9 @@
       "wearable": "Logged by wearable detection"
     },
     "legend": {
-      "light": "1–3",
-      "heavy": "4 or more"
+      "light": "1–{{to}}",
+      "heavy": "{{from}} or more",
+      "one": "1"
     },
     "title": "Log",
     "noFailures": "Nothing logged today yet",
@@ -176,55 +205,40 @@
     "edited_one": "Changed to {{count}} cigarette for {{when}}",
     "edited_other": "Changed to {{count}} cigarettes for {{when}}",
     "editGone": "This log was already deleted.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "now": "Now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
     "signInToView": "Sign in to see smoking areas.",
-    "webReadOnly": "On the web you can only view smoking areas. Add, edit or delete them in the app.",
+    "webReadOnly": "On the web you can only view smoking areas. The list and directions are in the app.",
     "locationUnavailable": "Could not get your location. Check the browser location permission and that the page uses https (or localhost).",
     "useMyLocation": "Use my location",
     "myLocation": "My location",
-    "addZone": "Add smoking area",
-    "zoneTitle": "Name",
-    "zoneDescription": "Description",
     "loading": "Loading map...",
     "noZones": "No smoking areas in our data here. Zoom out or move the map.",
     "locationPermissionTitle": "Location permission",
     "locationPermissionBody": "We need your location to show smoking areas around you.",
-    "added": "Smoking area added.",
-    "addFailed": "Couldn't add the smoking area.",
-    "chooseLocation": "Where is it?",
-    "pickOnMap": "Choose on map",
-    "confirmCenter": "Choose here",
     "viewZones": "List of smoking areas",
     "zonesList": "Smoking area list",
     "centerHere": "Show on map",
-    "edit": "Edit",
-    "delete": "Delete",
-    "deleteTitle": "Delete smoking area",
-    "deleteConfirm": "Are you sure you want to delete this smoking area?",
     "kind": {
       "booth": "Smoking booth",
       "open": "Open-air smoking area",
       "unknown": "Type not confirmed"
     },
     "verifiedOn": "Information date {{date}}",
-    "newZone": "New smoking area",
     "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little.",
     "mapFailed": "Couldn't load the map. Check your internet connection.",
-    "required": "(required)",
-    "publicNotice": "Other members will see this. Don't add places you want to keep private, such as your home.",
     "positionFailed": "Couldn't find your location. Check that location is turned on for this phone.",
     "away": "About {{distance}} away in a straight line",
-    "memberNote": "Note from a member: {{note}}",
     "directions": "Directions in a map app",
     "noMapApp": "No map app found on this phone.",
     "goToMe": "Go to my location",
     "list": "List",
-    "add": "Add",
-    "here": "Where I am now",
-    "pickHint": "Move the map to put the cross on the spot.",
     "report": {
       "open": "Something is wrong here",
       "title": "What is wrong?",
@@ -249,6 +263,11 @@
       "peak": "Highest: {{names}}, {{max}}."
     },
     "title": "Stats",
+    "empty": {
+      "title": "No logs yet",
+      "body": "Once you log, you'll see when and how much you smoked here.",
+      "action": "Go to the log"
+    },
     "weekly": "Weekly",
     "monthly": "Monthly",
     "stats": {
@@ -383,11 +402,11 @@
     "signOutDesc": "Records on this device are kept.",
     "signOutConfirm": "Sign out of this account?",
     "deleteAccount": "Delete account",
-    "deleteAccountDesc": "Removes your account. Records saved on this device stay.",
+    "deleteAccountDesc": "Deletes your account and your logs from the server and this phone. This cannot be undone. Export the logs you want to keep first.",
     "deleteWarnTitle": "Delete account?",
-    "deleteWarnBody": "Your server account will be deleted. Records saved on this device will remain.",
-    "deleteWarnBodyActive_one": "You have {{count}} active goal. Your server account will be deleted; records saved on this device will remain.",
-    "deleteWarnBodyActive_other": "You have {{count}} active goals. Your server account will be deleted; records saved on this device will remain.",
+    "deleteWarnBody": "All your logs on the server and on this phone will be deleted. This cannot be undone.",
+    "deleteWarnBodyActive_one": "You have {{count}} active goal. Your goals and logs on the server and on this phone will be deleted. This cannot be undone.",
+    "deleteWarnBodyActive_other": "You have {{count}} active goals. Your goals and logs on the server and on this phone will be deleted. This cannot be undone.",
     "deleteConfirmYes": "Delete account",
     "deleteConfirmNo": "Cancel",
     "deleted": "Your account has been deleted.",
@@ -452,7 +471,21 @@
       "permissionTitle": "Permission needed",
       "permissionBody": "Allow notifications for this app in your phone settings.",
       "webOnly": "Notifications only ring in the app. On the web your choices are saved but nothing is sent."
-    }
+    },
+    "export": "Export",
+    "exportDesc": "Save your logs as a file (CSV) that opens in a spreadsheet.",
+    "exportHeader": [
+      "Date",
+      "Time",
+      "Cigarettes",
+      "Mood",
+      "Situation",
+      "Place",
+      "Note"
+    ],
+    "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them.",
+    "deleteFailed": "We could not confirm that your account was deleted. Check your internet connection and try again. The logs on this phone are still there.",
+    "deletedNotSignedOut": "Your account was deleted, but signing out failed. Close the app completely and open it again."
   },
   "notifications": {
     "reminderTitle": "Today's goal",
@@ -465,15 +498,15 @@
       "Stick to today's limit. No exceptions.",
       "Cravings ease in a few minutes. Hold on.",
       "Stay under the limit you set.",
-      "Set the excuses aside. Follow the plan for today.",
+      "Decide about the next one again in 10 minutes.",
       "Check your log and finish the day as planned."
     ],
     "messagesTough": [
       "Don't smoke now. Check today's limit first.",
-      "Skip this one. You've already made your plan.",
+      "Skip this one.",
       "There is no \"just one\". Don't touch it.",
-      "You set this goal. Don't break it yourself.",
-      "Don't let the craving win. Hold on for a few minutes."
+      "You picked today's limit. Stop there.",
+      "The craving will ease soon. Hold on for a few minutes."
     ],
     "messages": [
       "Today's plan is all you need to keep.",
@@ -520,8 +553,7 @@
     "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
-    "stayWebOnly": "Stay detection and alerts work only in the phone app.",
-    "nearZone": "You're near a smoking area."
+    "stayWebOnly": "Stay detection and alerts work only in the phone app."
   },
   "home": {
     "todayTitle": "Today",
@@ -567,7 +599,8 @@
           "title": "What this covers",
           "body": [
             "What this app uses, why, where it is kept and when it is deleted.",
-            "In effect from 28 December 2026."
+            "In effect from 29 December 2026.",
+            "This app has not been released yet and is run by an individual developer. The name and contact will be added here at release."
           ]
         },
         {
@@ -576,7 +609,7 @@
             "Account: email, password and an optional nickname. Used to sign you in and keep your logs apart. The password is stored in a form nobody can read back.",
             "Smoking logs: date and time, number of cigarettes, and any mood, situation or place you write. Used to show your logs and stats.",
             "Goals: type, limit and progress. Used to show your goals.",
-            "Smoking areas you add: name, description and position. Other members can see them. A random number that tells members apart is sent along, but not your email or nickname. Do not add places you want to keep private, such as your home.",
+            "Smoking areas members added in earlier test versions: areas can no longer be added, and the ones that were are hidden from everyone. They are deleted with your account.",
             "Reports about a smoking area ('Something is wrong here'): which area, the reason you chose, what you add, the time, and a random number that tells members apart. Used to correct wrong information. Only the administrator can see them."
           ]
         },
@@ -584,16 +617,16 @@
           "title": "Location",
           "body": [
             "When you open the map, your position is used to show smoking areas nearby. The part of the map you are looking at, and a margin around it, is sent to the server to find the areas in it.",
-            "Your position and movements are not stored on the server. Only the position of a smoking area you add is stored.",
-            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this.",
+            "Your position and movements are not stored on the server.",
+            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this. Signing out or deleting your account also stops it and removes the chosen place from the phone.",
             "A log made from a stay may include the name of the place or a mark that it was logged from a stay."
           ]
         },
         {
           "title": "Where it is kept and for how long",
           "body": [
-            "Logs and goals are kept both on your phone and on the server.",
-            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals, smoking areas and reports described above.",
+            "Logs and goals are kept both on your phone and on the server. They are left out of Android phone backups, so logs not yet sent to the server are lost when you change phones.",
+            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals and reports described above.",
             "It is kept until you delete your account. Reports may be deleted earlier, once they have been checked."
           ]
         },
@@ -607,16 +640,17 @@
         {
           "title": "Deleting",
           "body": [
-            "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab. Tap a log to change it.",
-            "Delete account in Settings removes your account, logs, goals, reports and the smoking areas you added from the server.",
-            "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
+            "Delete logs in the Log tab and goals in the Goals tab. Tap a log to change it.",
+            "Delete account in Settings removes your account, logs, goals, reports and any smoking areas you added earlier from the server.",
+            "Deleting your account also removes its logs from this phone. Logs left on another phone go when you delete the app there."
           ]
         },
         {
           "title": "Your choices",
           "body": [
             "You can see, correct and delete your data. How to do it in the app is under Deleting.",
-            "You can turn location and notification permissions off in your phone settings at any time. Logging by hand still works."
+            "You can turn location and notification permissions off in your phone settings at any time. Logging by hand still works.",
+            "Export in Settings gives you your logs as a file."
           ]
         },
         {
@@ -636,8 +670,7 @@
           "body": [
             "The areas on the map were collected from published information. They may have been removed or moved since.",
             "The information date tells you how old the information is. It is not the date someone checked the spot.",
-            "A place missing from the map is not a place where you may smoke. Follow the no-smoking signs on site first.",
-            "Areas added by members may not have been checked."
+            "A place missing from the map is not a place where you may smoke. Follow the no-smoking signs on site first."
           ]
         },
         {
