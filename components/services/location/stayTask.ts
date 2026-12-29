@@ -81,6 +81,8 @@ TaskManager.defineTask(LOCATION_STAY_TASK, async ({ data, error }) => {
   for (const loc of locations) {
     const current: LatLng = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
     const inside = isInsideRadius(current, center, radius);
+    // Indoors a position can be 100 m off. One that may still be inside must not end the stay, or coming "back" counts it twice.
+    if (!inside && runtime.inside && isInsideRadius(current, center, radius + Math.max(0, loc.coords.accuracy ?? 0))) continue;
     const at = (loc.timestamp as number) ?? Date.now();
     const silence = at - (runtime.lastSeenAt ?? at);
     runtime.lastSeenAt = Math.max(runtime.lastSeenAt ?? at, at); // an old cached position can arrive late
