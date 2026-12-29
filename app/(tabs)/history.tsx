@@ -21,7 +21,8 @@ export default function HistoryTab() {
   const lang = i18n.language
   const daysShort = useMemo(() => t('labels.daysShort', { returnObjects: true }) as string[], [t, lang])
   const [period, setPeriod] = useState<'week' | 'month'>('week')
-  const stats = useMemo(() => historyStats(entries, new Date()), [entries])
+  const today = localDayKey(new Date())
+  const stats = useMemo(() => historyStats(entries, new Date()), [entries, today])
   const reports = useMemo(() => historyReports(entries), [entries])
   const dailyTotals = useMemo(() => dailyCounts(entries), [entries])
 

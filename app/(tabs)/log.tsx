@@ -74,7 +74,7 @@ export default function LogTab() {
 
   // Days above the user's own limit, or their average without one, stand out; a fixed number would mark every day of a heavy smoker.
   const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, [], new Date())?.limit ?? []);
-  const average = useMemo(() => historyStats(entries, new Date()).average, [entries]);
+  const average = useMemo(() => historyStats(entries, new Date()).average, [entries, today]);
   const usual = limits.length ? Math.min(...limits) : Math.max(3, Math.round(average));
 
   const markedDates = useMemo(() => {

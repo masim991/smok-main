@@ -1,10 +1,11 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, type ReactNode, useCallback } from "react"
+import React, { createContext, useContext, useEffect, useRef, useState, type ReactNode, useCallback } from "react"
+import { AppState } from "react-native"
 import i18n from "i18next"
 import type { IStorage } from "@/lib/accountStorage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
-import { entriesOnDay, weekSummary, goalProgress } from "@/lib/recordMetrics"
+import { entriesOnDay, weekSummary, goalProgress, localDayKey } from "@/lib/recordMetrics"
 import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
 import { useAccountStore, type SyncConflict } from "@/components/contexts/useAccountStore"
 import { sameRecord } from "@/lib/syncPolicy"
@@ -236,6 +237,22 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       updateGoalsProgress()
     }
   }, [rawEntries, updateGoalsProgress, isLoading])
+
+  // The app can stay open for days, and smoke-free days pass without a new log. A new day renders every screen again.
+  const [day, setDay] = useState(() => localDayKey(new Date()))
+  useEffect(() => {
+    const check = () => setDay(localDayKey(new Date()))
+    const id = setInterval(check, 60_000)
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') check() })
+    return () => { clearInterval(id); sub.remove() }
+  }, [])
+  // Logs of another device come first, or a streak broken there would be completed here.
+  const goalsDay = useRef(day)
+  useEffect(() => {
+    if (goalsDay.current === day) return
+    goalsDay.current = day
+    void retrySync().finally(updateGoalsProgress)
+  }, [day, retrySync, updateGoalsProgress])
 
   // 개별 목표 진행도 계산(퍼센트)
   const getGoalProgress = (goal: Goal) => {

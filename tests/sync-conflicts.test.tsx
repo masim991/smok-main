@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   holdRead: null as null | Promise<void>,
   writes: [] as { table: string; id: string; kind: string; count?: number }[],
 }));
+vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove: () => undefined }) } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleGoalReminder: vi.fn(async () => undefined) } }));
