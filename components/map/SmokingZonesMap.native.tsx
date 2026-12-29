@@ -35,6 +35,7 @@ export default function SmokingZonesMap() {
   const [myLocation, setMyLocation] = useState<Point | null>(null);
   // Why there is no position yet.
   const [noPosition, setNoPosition] = useState<'finding' | 'denied' | 'failed'>('finding');
+  const [attempt, setAttempt] = useState(0);
   const [zones, setZones] = useState<SmokingZone[]>([]);
   const pins = useMemo(() => zones.map(z => ({ id: z.id, point: { latitude: z.latitude, longitude: z.longitude }, title: zoneNames(z, i18n.language)[0], kind: z.kind })), [zones, i18n.language]);
   const { checkZoneEntry, autoRecordError } = useZoneVisits(zones);
@@ -81,7 +82,11 @@ export default function SmokingZonesMap() {
     { text: t('common.openPhoneSettings'), onPress: () => { void Linking.openSettings(); } },
   ]);
 
-  const explainNoPosition = () => noPosition === 'denied' ? askForLocation() : notify(t(noPosition === 'finding' ? 'map.finding' : 'map.positionFailed'));
+  const explainNoPosition = () => {
+    if (noPosition === 'denied') return askForLocation();
+    if (noPosition === 'failed') setAttempt(n => n + 1);
+    notify(t('map.finding'));
+  };
 
   latestRef.current = { region, fetchZones, checkZoneEntry };
 
@@ -89,6 +94,8 @@ export default function SmokingZonesMap() {
     let disposed = false;
     let locationSubscription: Location.LocationSubscription | null = null;
     let lastFix: Point | null = null;
+    let stopped = false; // denied or failed
+    setNoPosition('finding');
     // The phone reports a position only after 10 m of movement, so the time spent standing still is checked here.
     const dwellTimer = setInterval(() => { if (lastFix) latestRef.current?.checkZoneEntry(lastFix); }, 15000);
     const handleFix = (loc: Location.LocationObject) => {
@@ -102,6 +109,8 @@ export default function SmokingZonesMap() {
     // The user may have moved while the app was away, so the old position must not count as staying.
     const appState = AppState.addEventListener('change', state => {
       lastFix = null;
+      // Location may have been turned on in the phone's settings meanwhile.
+      if (state === 'active' && stopped) Location.getForegroundPermissionsAsync().then(now => { if (now.granted && !disposed) { setMapError(null); setAttempt(n => n + 1); } }).catch(() => {});
       if (state === 'active' && locationSubscription) Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest, mayShowUserSettingsDialog: false }).then(handleFix).catch(() => {});
     });
     const showFallback = async () => {
@@ -116,6 +125,7 @@ export default function SmokingZonesMap() {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (disposed) return;
         if (status !== 'granted') {
+          stopped = true;
           setNoPosition('denied');
           askForLocation();
           await showFallback();
@@ -146,6 +156,7 @@ export default function SmokingZonesMap() {
         else locationSubscription = subscription;
       } catch (error) {
         if (!disposed) {
+          stopped = true;
           setNoPosition('failed');
           await showFallback();
           console.warn('[zones] position failed', error);
@@ -161,7 +172,7 @@ export default function SmokingZonesMap() {
       appState.remove();
       locationSubscription?.remove();
     };
-  }, []);
+  }, [attempt]);
 
   const centerOnMe = async () => {
     if (!myLocation) return explainNoPosition();
