@@ -37,10 +37,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
     animateToRegion: (region, duration) => camera.current?.fitBounds(regionToBounds(region), { duration }),
     // fitBounds with the current bounds would change the zoom a little every time.
     centerOn: (point, duration) => camera.current?.easeTo({ center: toLngLat(point), duration }),
-    getCenter: async () => {
-      const center = await map.current?.getCenter();
-      return center && toPoint(center);
-    },
   }), []);
 
   const pins = useMemo((): GeoJSON.FeatureCollection => ({
@@ -85,7 +81,6 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
         touchPitch={false}
         touchRotate={false}
         onPress={e => props.onPress?.(toPoint(e.nativeEvent.lngLat))}
-        onLongPress={e => props.onLongPress?.(toPoint(e.nativeEvent.lngLat))}
         onRegionDidChange={e => props.onRegionChange?.(viewToRegion(e.nativeEvent))}
       >
         <Camera ref={camera} initialViewState={{ bounds: regionToBounds(props.initialRegion) }} />

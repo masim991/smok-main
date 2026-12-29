@@ -6,13 +6,12 @@ type T = (key: string, options?: Record<string, unknown>) => string
 export const zoneNames = (zone: Pick<SmokingZone, 'title' | 'title_en'>, language: string): string[] =>
   language.startsWith('en') && zone.title_en ? [zone.title_en, zone.title] : [zone.title]
 
-// Lines under a zone's name: always first what it looks like, where it is, what a member wrote, and how old the information is.
+// Lines under a zone's name: always first what it looks like, where it is, a note, and how old the information is.
 export function zoneLines(zone: SmokingZone, t: T): string[] {
   return [...new Set([
     t(`map.kind.${zone.kind}`),
     zone.address,
-    // What a member wrote was not checked, so it says whose words these are.
-    zone.description && zone.created_by ? t('map.memberNote', { note: zone.description }) : zone.description,
+    zone.description,
     zone.verified_on ? t('map.verifiedOn', { date: zone.verified_on.replaceAll('-', '.') }) : null,
   ].filter((line): line is string => !!line))]
 }

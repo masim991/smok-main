@@ -127,7 +127,8 @@
       "same": "This is your current password. Choose a different one.",
       "code": "The code is wrong or has expired. Get a new code.",
       "email": "Check the email address.",
-      "wait": "Too many tries. Please wait a little and try again."
+      "wait": "Too many tries. Please wait a little and try again.",
+      "session": "Your sign-in has expired. Sign out and sign in again."
     },
     "resend": "Send a new code"
   },
@@ -213,50 +214,31 @@
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
     "signInToView": "Sign in to see smoking areas.",
-    "webReadOnly": "On the web you can only view smoking areas. Add, edit or delete them in the app.",
+    "webReadOnly": "On the web you can only view smoking areas. The list and directions are in the app.",
     "locationUnavailable": "Could not get your location. Check the browser location permission and that the page uses https (or localhost).",
     "useMyLocation": "Use my location",
     "myLocation": "My location",
-    "addZone": "Add smoking area",
-    "zoneTitle": "Name",
-    "zoneDescription": "Description",
     "loading": "Loading map...",
     "noZones": "No smoking areas in our data here. Zoom out or move the map.",
     "locationPermissionTitle": "Location permission",
     "locationPermissionBody": "We need your location to show smoking areas around you.",
-    "added": "Smoking area added.",
-    "addFailed": "Couldn't add the smoking area.",
-    "chooseLocation": "Where is it?",
-    "pickOnMap": "Choose on map",
-    "confirmCenter": "Choose here",
     "viewZones": "List of smoking areas",
     "zonesList": "Smoking area list",
     "centerHere": "Show on map",
-    "edit": "Edit",
-    "delete": "Delete",
-    "deleteTitle": "Delete smoking area",
-    "deleteConfirm": "Are you sure you want to delete this smoking area?",
     "kind": {
       "booth": "Smoking booth",
       "open": "Open-air smoking area",
       "unknown": "Type not confirmed"
     },
     "verifiedOn": "Information date {{date}}",
-    "newZone": "New smoking area",
     "loadFailed": "Couldn't load smoking areas. Check your connection and move the map a little.",
     "mapFailed": "Couldn't load the map. Check your internet connection.",
-    "required": "(required)",
-    "publicNotice": "Other members will see this. Don't add places you want to keep private, such as your home.",
     "positionFailed": "Couldn't find your location. Check that location is turned on for this phone.",
     "away": "About {{distance}} away in a straight line",
-    "memberNote": "Note from a member: {{note}}",
     "directions": "Directions in a map app",
     "noMapApp": "No map app found on this phone.",
     "goToMe": "Go to my location",
     "list": "List",
-    "add": "Add",
-    "here": "Where I am now",
-    "pickHint": "Move the map to put the cross on the spot.",
     "report": {
       "open": "Something is wrong here",
       "title": "What is wrong?",
@@ -614,7 +596,8 @@
           "title": "What this covers",
           "body": [
             "What this app uses, why, where it is kept and when it is deleted.",
-            "In effect from 29 December 2026."
+            "In effect from 29 December 2026.",
+            "This app has not been released yet and is run by an individual developer. The name and contact will be added here at release."
           ]
         },
         {
@@ -623,7 +606,7 @@
             "Account: email, password and an optional nickname. Used to sign you in and keep your logs apart. The password is stored in a form nobody can read back.",
             "Smoking logs: date and time, number of cigarettes, and any mood, situation or place you write. Used to show your logs and stats.",
             "Goals: type, limit and progress. Used to show your goals.",
-            "Smoking areas you add: name, description and position. Other members can see them. A random number that tells members apart is sent along, but not your email or nickname. Do not add places you want to keep private, such as your home.",
+            "Smoking areas members added in earlier test versions: areas can no longer be added, and the ones that were are hidden from everyone. They are deleted with your account.",
             "Reports about a smoking area ('Something is wrong here'): which area, the reason you chose, what you add, the time, and a random number that tells members apart. Used to correct wrong information. Only the administrator can see them."
           ]
         },
@@ -631,7 +614,7 @@
           "title": "Location",
           "body": [
             "When you open the map, your position is used to show smoking areas nearby. The part of the map you are looking at, and a margin around it, is sent to the server to find the areas in it.",
-            "Your position and movements are not stored on the server. Only the position of a smoking area you add is stored.",
+            "Your position and movements are not stored on the server.",
             "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this. Signing out or deleting your account also stops it and removes the chosen place from the phone.",
             "A log made from a stay may include the name of the place or a mark that it was logged from a stay."
           ]
@@ -640,7 +623,7 @@
           "title": "Where it is kept and for how long",
           "body": [
             "Logs and goals are kept both on your phone and on the server. They are left out of Android phone backups, so logs not yet sent to the server are lost when you change phones.",
-            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals, smoking areas and reports described above.",
+            "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals and reports described above.",
             "It is kept until you delete your account. Reports may be deleted earlier, once they have been checked."
           ]
         },
@@ -654,8 +637,8 @@
         {
           "title": "Deleting",
           "body": [
-            "Delete logs in the Log tab, goals in the Goals tab, and smoking areas you added from the list in the Places tab. Tap a log to change it.",
-            "Delete account in Settings removes your account, logs, goals, reports and the smoking areas you added from the server.",
+            "Delete logs in the Log tab and goals in the Goals tab. Tap a log to change it.",
+            "Delete account in Settings removes your account, logs, goals, reports and any smoking areas you added earlier from the server.",
             "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
           ]
         },
@@ -663,7 +646,8 @@
           "title": "Your choices",
           "body": [
             "You can see, correct and delete your data. How to do it in the app is under Deleting.",
-            "You can turn location and notification permissions off in your phone settings at any time. Logging by hand still works."
+            "You can turn location and notification permissions off in your phone settings at any time. Logging by hand still works.",
+            "Export in Settings gives you your logs as a file."
           ]
         },
         {
@@ -683,8 +667,7 @@
           "body": [
             "The areas on the map were collected from published information. They may have been removed or moved since.",
             "The information date tells you how old the information is. It is not the date someone checked the spot.",
-            "A place missing from the map is not a place where you may smoke. Follow the no-smoking signs on site first.",
-            "Areas added by members may not have been checked."
+            "A place missing from the map is not a place where you may smoke. Follow the no-smoking signs on site first."
           ]
         },
         {

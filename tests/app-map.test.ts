@@ -57,13 +57,10 @@ it('writes a distance people can read', () => {
 });
 
 describe('zone details', () => {
-  const zone = { id: 'z', title: '서울역 (15번 출구)', description: '의자 있음', latitude: 37.5, longitude: 127.1, created_at: '', created_by: null, kind: 'unknown', address: null, verified_on: null } as const;
+  const zone = { id: 'z', title: '서울역 (15번 출구)', description: '의자 있음', latitude: 37.5, longitude: 127.1, created_at: '', kind: 'unknown', address: null, verified_on: null } as const;
   const t = (key: string) => key;
   it('always names the type first, because the details show it next to the pin', () => {
     expect(zoneLines(zone, t)).toEqual(['map.kind.unknown', '의자 있음']);
-  });
-  it('says when the words are a member\'s', () => {
-    expect(zoneLines({ ...zone, created_by: 'u' }, t)[1]).toBe('map.memberNote');
   });
   it('opens the map app with the name, without brackets that would end it early', () => {
     expect(directionsUrl(zone, 'android')).toBe(`geo:37.5,127.1?q=37.5,127.1(${encodeURIComponent('서울역  15번 출구')})`);

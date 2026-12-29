@@ -5,6 +5,8 @@ const AUTH_ERRORS: Record<string, string> = {
   invalid_credentials: 'invalid', email_not_confirmed: 'notConfirmed', user_already_exists: 'exists', email_exists: 'exists',
   weak_password: 'weak', same_password: 'same', otp_expired: 'code', email_address_invalid: 'email',
   over_email_send_rate_limit: 'wait', over_request_rate_limit: 'wait',
+  // The data server does not accept the sign-in any more.
+  PGRST301: 'session', PGRST302: 'session', PGRST303: 'session',
 }
 
 export function errorMessage(error: unknown): string {
