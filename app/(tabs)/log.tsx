@@ -15,7 +15,8 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { bodyLine, fontSize, minTouch, space } from '@/components/ui/tokens';
 import type { SmokeEntry } from '@/lib/dataTypes';
 import { noteLines } from '@/lib/entryNotes';
-import { dailyCounts, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
+import { historyStats } from '@/lib/historyMetrics';
+import { dailyCounts, dailyLimitUsage, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
 
 // The calendar ships English names only; they are shown and read out for every day.
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -31,7 +32,7 @@ LocaleConfig.locales.ko = {
 
 export default function LogTab() {
   const { colors, theme } = useTheme();
-  const { entries } = useData();
+  const { entries, getActiveGoals } = useData();
   const { deleted, dismiss, remove, undo } = useDeleteUndo();
   const [saved, setSaved] = useState<{ count: number; date: string; edited?: boolean } | null>(null);
   const [editing, setEditing] = useState<SmokeEntry | null>(null);
@@ -71,6 +72,11 @@ export default function LogTab() {
     heavy: { backgroundColor: colors.warning, borderWidth: 1, borderColor: colors.warning },
   }), [theme, colors]);
 
+  // Days above the user's own limit, or their average without one, stand out; a fixed number would mark every day of a heavy smoker.
+  const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, [], new Date())?.limit ?? []);
+  const average = useMemo(() => historyStats(entries, new Date()).average, [entries]);
+  const usual = limits.length ? Math.min(...limits) : Math.max(3, Math.round(average));
+
   const markedDates = useMemo(() => {
     const counts = dailyCounts(entries);
     const marks: Record<string, any> = {};
@@ -78,7 +84,7 @@ export default function LogTab() {
       const count = counts.get(date) ?? 0;
       const selected = date === selectedDate;
       const label = t('log.cigarettesCount', { count });
-      const status = count > 3 ? dayMarks.heavy : count > 0 ? dayMarks.light : undefined;
+      const status = count > usual ? dayMarks.heavy : count > 0 ? dayMarks.light : undefined;
       marks[date] = {
         accessibilityLabel: selected ? `${label}, ${t('log.selectedDay')}` : label,
         customStyles: {
@@ -88,14 +94,14 @@ export default function LogTab() {
             ...(selected && (status ? { outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', outlineColor: colors.primary } : { backgroundColor: colors.primary })),
           },
           text: {
-            color: count > 3 ? colors.onStatus : count > 0 ? colors.text : selected ? colors.onPrimary : colors.text,
+            color: count > usual ? colors.onStatus : count > 0 ? colors.text : selected ? colors.onPrimary : colors.text,
             fontWeight: 'bold',
           },
         },
       };
     }
     return marks;
-  }, [entries, selectedDate, colors, dayMarks, t]);
+  }, [entries, selectedDate, colors, dayMarks, usual, t]);
 
   // Get entries for selected date
   const selectedDateEntries = useMemo(() => {
@@ -191,7 +197,7 @@ export default function LogTab() {
           />
           {/* Color is paired with text so day status is not color-only. */}
           <View style={styles.legendRow}>
-            {[{ mark: dayMarks.light, label: t('log.legend.light') }, { mark: dayMarks.heavy, label: t('log.legend.heavy') }].map(item => (
+            {[{ mark: dayMarks.light, label: t(usual === 1 ? 'log.legend.one' : 'log.legend.light', { to: usual }) }, { mark: dayMarks.heavy, label: t('log.legend.heavy', { from: usual + 1 }) }].map(item => (
               <View key={item.label} style={styles.legendItem}>
                 <View style={[styles.legendSwatch, item.mark]} />
                 <Text style={styles.legendText}>{item.label}</Text>

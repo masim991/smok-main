@@ -118,7 +118,18 @@
     "resetFailed": "Couldn't change the password",
     "sendFailed": "Couldn't send the code",
     "resetDone": "Password changed",
-    "resetDoneBody": "You'll need to sign in again on your other devices."
+    "resetDoneBody": "You'll need to sign in again on your other devices.",
+    "errors": {
+      "invalid": "The email or password is wrong.",
+      "notConfirmed": "Your email isn't verified yet. Tap the link in the email we sent.",
+      "exists": "This email already has an account. Please sign in.",
+      "weak": "This password is too weak. Make it longer and mix letters and numbers.",
+      "same": "This is your current password. Choose a different one.",
+      "code": "The code is wrong or has expired. Get a new code.",
+      "email": "Check the email address.",
+      "wait": "Too many tries. Please wait a little and try again."
+    },
+    "resend": "Send a new code"
   },
   "dashboard": {
     "noActive": "No active goal",
@@ -155,8 +166,9 @@
       "wearable": "Logged by wearable detection"
     },
     "legend": {
-      "light": "1–3",
-      "heavy": "4 or more"
+      "light": "1–{{to}}",
+      "heavy": "{{from}} or more",
+      "one": "1"
     },
     "title": "Log",
     "noFailures": "Nothing logged today yet",
@@ -192,7 +204,11 @@
     "edited_one": "Changed to {{count}} cigarette for {{when}}",
     "edited_other": "Changed to {{count}} cigarettes for {{when}}",
     "editGone": "This log was already deleted.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "now": "Now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -265,7 +281,11 @@
       "peak": "Highest: {{names}}, {{max}}."
     },
     "title": "Stats",
-    "empty": { "title": "No logs yet", "body": "Once you log, you'll see when and how much you smoked here.", "action": "Go to the log" },
+    "empty": {
+      "title": "No logs yet",
+      "body": "Once you log, you'll see when and how much you smoked here.",
+      "action": "Go to the log"
+    },
     "weekly": "Weekly",
     "monthly": "Monthly",
     "stats": {
@@ -469,7 +489,18 @@
       "permissionTitle": "Permission needed",
       "permissionBody": "Allow notifications for this app in your phone settings.",
       "webOnly": "Notifications only ring in the app. On the web your choices are saved but nothing is sent."
-    }
+    },
+    "export": "Export",
+    "exportDesc": "Save your logs as a file (CSV) that opens in a spreadsheet.",
+    "exportHeader": [
+      "Date",
+      "Time",
+      "Cigarettes",
+      "Mood",
+      "Situation",
+      "Place",
+      "Note"
+    ]
   },
   "notifications": {
     "reminderTitle": "Today's goal",

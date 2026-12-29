@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/components/contexts/DataContext';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { Segmented } from '@/components/ui/Segmented';
 import { Stepper } from '@/components/ui/Stepper';
@@ -13,9 +14,11 @@ import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 import type { SmokeEntry } from '@/lib/dataTypes';
 import { parseTags, withTags, type TagKind } from '@/lib/entryNotes';
 import { entryInstant, type PickedTime } from '@/lib/entryTime';
+import { historyReports } from '@/lib/historyMetrics';
 import { localDayKey } from '@/lib/recordMetrics';
 
 const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
+const AGO = [30, 60, 120]; // minutes
 const FIELDS = [['emotion', 'triggers.emotionPh'], ['context', 'triggers.contextPh'], ['place', 'triggers.placePh']] as const;
 
 // `day` is the local day (YYYY-MM-DD) the log goes to; it is shown in the title and never a future day.
@@ -37,6 +40,8 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
   const noon = at.getHours() < 12 ? 0 : 12;
   const lastTen = isToday && at.getHours() === lastHour ? Math.floor(now.getMinutes() / 10) : 5;
   const ten = Math.floor(at.getMinutes() / 10);
+  // The three most used of each kind, so the usual ones need no typing.
+  const often = useMemo(() => historyReports(entries), [entries]);
   // State lags a render behind; the ref stops a second tap that lands before it.
   const lock = useRef(false);
 
@@ -87,6 +92,18 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
               <Text style={[label, styles.countLabel]}>{t('log.howMany')}</Text>
               <Stepper label={t('log.howMany')} value={count} min={1} max={99} onChange={setCount} />
             </View>
+            {isToday && !entry ? (
+              <View style={styles.chips}>
+                <Chip label={t('log.now')} onPress={() => setPicked(null)} />
+                {AGO.map(minutes => ({ minutes, then: new Date(now.getTime() - minutes * 60000) })).filter(({ then }) => localDayKey(then) === day).map(({ minutes, then }) => (
+                  <Chip
+                    key={minutes}
+                    label={minutes < 60 ? t('log.minutesAgo', { count: minutes }) : t('log.hoursAgo', { count: minutes / 60 })}
+                    onPress={() => setPicked({ hour: then.getHours(), minute: then.getMinutes() })}
+                  />
+                ))}
+              </View>
+            ) : null}
             {/* Before noon today there is no afternoon to pick yet. */}
             {lastHour < 12 ? null : (
               <Segmented
@@ -125,6 +142,13 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
                   placeholder={t(placeholder)}
                   placeholderTextColor={colors.placeholder}
                 />
+                {often[kind].length ? (
+                  <View style={styles.chips}>
+                    {often[kind].map(([value]) => (
+                      <Chip key={value} label={value} selected={tags[kind] === value} onPress={() => setTags(prev => ({ ...prev, [kind]: prev[kind] === value ? '' : value }))} />
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ))}
           </ScrollView>
@@ -151,5 +175,6 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   countLabel: { flexShrink: 1 },
   field: { gap: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   input: { minHeight: minTouch, borderRadius: radius.sm, borderWidth: 1, padding: space.md, fontSize: fontSize.bodyLarge },
 });

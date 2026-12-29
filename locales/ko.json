@@ -131,7 +131,18 @@
     "resetFailed": "비밀번호를 바꾸지 못했어요",
     "sendFailed": "코드를 보내지 못했어요",
     "resetDone": "비밀번호를 바꿨어요",
-    "resetDoneBody": "다른 기기에서는 다시 로그인해야 해요."
+    "resetDoneBody": "다른 기기에서는 다시 로그인해야 해요.",
+    "errors": {
+      "invalid": "이메일이나 비밀번호가 맞지 않아요.",
+      "notConfirmed": "이메일 인증이 아직이에요. 받은 메일의 링크를 눌러 주세요.",
+      "exists": "이미 가입된 이메일이에요. 로그인해 주세요.",
+      "weak": "비밀번호가 너무 쉬워요. 더 길게 하고 글자와 숫자를 섞어 주세요.",
+      "same": "지금 쓰는 비밀번호와 같아요. 다른 비밀번호로 정해 주세요.",
+      "code": "코드가 틀렸거나 시간이 지났어요. 코드를 다시 받아 주세요.",
+      "email": "이메일 주소를 다시 확인해 주세요.",
+      "wait": "너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요."
+    },
+    "resend": "코드 다시 받기"
   },
   "dashboard": {
     "noActive": "진행 중인 목표가 없어요",
@@ -168,8 +179,9 @@
       "wearable": "웨어러블 감지로 남긴 기록"
     },
     "legend": {
-      "light": "1–3개비",
-      "heavy": "4개비 이상"
+      "light": "1–{{to}}개비",
+      "heavy": "{{from}}개비 이상",
+      "one": "1개비"
     },
     "title": "기록",
     "noFailures": "오늘은 아직 기록이 없어요",
@@ -205,7 +217,10 @@
     "edited_one": "{{when}}, {{count}}개비로 고쳤어요",
     "edited_other": "{{when}}, {{count}}개비로 고쳤어요",
     "editGone": "이미 지워진 기록이에요.",
-    "delete": "삭제"
+    "delete": "삭제",
+    "now": "지금",
+    "minutesAgo": "{{count}}분 전",
+    "hoursAgo": "{{count}}시간 전"
   },
   "map": {
     "autoRecordFailed": "자동 기록에 실패했어요. 직접 기록해 주세요",
@@ -278,7 +293,11 @@
       "peak": "가장 많은 때는 {{names}}, {{max}}개비예요."
     },
     "title": "통계",
-    "empty": { "title": "아직 기록이 없어요", "body": "기록을 남기면 언제 얼마나 피웠는지 여기에 보여 드려요.", "action": "기록하러 가기" },
+    "empty": {
+      "title": "아직 기록이 없어요",
+      "body": "기록을 남기면 언제 얼마나 피웠는지 여기에 보여 드려요.",
+      "action": "기록하러 가기"
+    },
     "weekly": "주간",
     "monthly": "월간",
     "stats": {
@@ -482,7 +501,18 @@
         "everyBlock": "{{count}}분마다",
         "minutesValue": "{{count}}분"
       }
-    }
+    },
+    "export": "내보내기",
+    "exportDesc": "기록을 엑셀에서 열 수 있는 파일(CSV)로 내보내요.",
+    "exportHeader": [
+      "날짜",
+      "시각",
+      "개비",
+      "기분",
+      "상황",
+      "장소",
+      "메모"
+    ]
   },
   "notifications": {
     "reminderTitle": "오늘 목표 알림",

@@ -63,6 +63,7 @@ export default function ResetPassword() {
           {step === 'code' && <TextField label={t('auth.code')} autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} />}
           <TextField label={t('auth.newPassword')} autoComplete="new-password" secureTextEntry value={password} onChangeText={setPassword} />
           <Button label={t(busy ? 'auth.saving' : 'auth.savePassword')} onPress={() => { void save(); }} disabled={busy} />
+          {step === 'code' && <Button label={t('auth.resend')} variant="text" onPress={() => { void send(); }} disabled={busy} />}
         </>
       )}
       <Link href={{ pathname: '/auth/login' } as any} style={styles.link}>{t('auth.signInTitle')}</Link>
