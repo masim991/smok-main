@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   signOutCalls: 0,
   calls: [] as unknown[],
   updateError: null as null | { message: string },
+  session: null as null | { user: { id: string } },
+  userError: null as null | { message: string; code: string },
   tableCalls: 0,
 }))
 
@@ -28,9 +30,9 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
+      getSession: async () => ({ data: { session: mocks.session }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
-      getUser: async () => ({ data: { user: { id: 'account-a' } }, error: null }),
+      getUser: async () => ({ data: { user: mocks.userError ? null : { id: 'account-a' } }, error: mocks.userError }),
       signOut: async (o?: unknown) => { mocks.signOutCalls++; mocks.calls.push(o); return { error: null } },
       verifyOtp: async (o: { token: string }) => { mocks.calls.push(o); return { error: o.token === '123456' ? null : { message: 'expired' } } },
       updateUser: async (o: unknown) => { mocks.calls.push(o); return { error: mocks.updateError } },
@@ -45,7 +47,7 @@ let auth: ReturnType<typeof useAuth>
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 beforeAll(async () => { await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } }) })
-beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]); mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null })
+beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]); mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null; mocks.session = null; mocks.userError = null })
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
 async function mount() {
@@ -70,6 +72,17 @@ describe('account deletion confirmation', () => {
     expect(result.error).toBe(ko.settings.deleteFailed)
     expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
+  })
+  it('cleans the phone on a second try when the server says the account is already gone', async () => {
+    mocks.session = { user: { id: 'account-a' } }
+    await mount()
+    mocks.userError = { message: 'Invalid token', code: 'bad_jwt' }
+    expect((await auth.deleteAccount()).error).toBe(ko.auth.errors.session)
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
+    mocks.userError = { message: 'User from sub claim in JWT does not exist', code: 'user_not_found' }
+    await act(async () => { expect(await auth.deleteAccount()).toEqual({}) })
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(false)
+    expect(mocks.signOutCalls).toBe(1)
   })
   it('signs out only after a matching confirmation', async () => {
     await mount()

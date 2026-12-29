@@ -421,7 +421,7 @@
     "signOutConfirm": "이 계정에서 로그아웃할까요?",
     "deleteAccount": "계정 삭제",
     "deleteAccountDesc": "계정과 기록을 서버와 이 휴대폰에서 모두 지워요. 되돌릴 수 없어요. 남기고 싶은 기록은 먼저 내보내 주세요.",
-    "deleteWarnTitle": "계정을 삭제하시겠습니까?",
+    "deleteWarnTitle": "계정을 삭제할까요?",
     "deleteWarnBody": "서버와 이 휴대폰에 있는 기록을 모두 지워요. 되돌릴 수 없어요.",
     "deleteWarnBodyActive_one": "진행 중인 목표 {{count}}개가 있어요. 목표와 기록을 서버와 이 휴대폰에서 모두 지워요. 되돌릴 수 없어요.",
     "deleteWarnBodyActive_other": "진행 중인 목표 {{count}}개가 있어요. 목표와 기록을 서버와 이 휴대폰에서 모두 지워요. 되돌릴 수 없어요.",

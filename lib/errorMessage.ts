@@ -5,6 +5,7 @@ const AUTH_ERRORS: Record<string, string> = {
   invalid_credentials: 'invalid', email_not_confirmed: 'notConfirmed', user_already_exists: 'exists', email_exists: 'exists',
   weak_password: 'weak', same_password: 'same', otp_expired: 'code', email_address_invalid: 'email',
   over_email_send_rate_limit: 'wait', over_request_rate_limit: 'wait',
+  bad_jwt: 'session', session_expired: 'session', user_not_found: 'session', refresh_token_not_found: 'session',
   // The data server does not accept the sign-in any more.
   PGRST301: 'session', PGRST302: 'session', PGRST303: 'session',
 }

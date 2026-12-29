@@ -175,16 +175,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const deleteAccount = async (): Promise<{ error?: string }> => {
     try {
       const { data, error: getUserError } = await supabase.auth.getUser();
-      if (getUserError) return { error: errorMessage(getUserError) };
-      const uid = data.user?.id;
+      // An earlier try deleted the account but its answer was lost: only the phone is left to clean.
+      const alreadyGone = getUserError?.code === 'user_not_found';
+      if (getUserError && !alreadyGone) return { error: errorMessage(getUserError) };
+      const uid = alreadyGone ? user?.id : data.user?.id;
       if (!uid) return { error: i18n.t('auth.errors.session') };
-      const result = await supabase.functions.invoke('delete-user', { body: {} });
-      if (result.error) {
-        console.warn('[auth] account not deleted', result.error);
-        return { error: i18n.t('settings.deleteFailed') };
-      }
-      if (result.data?.deleted !== true || result.data?.userId !== uid) {
-        return { error: i18n.t('settings.deleteFailed') };
+      if (!alreadyGone) {
+        const result = await supabase.functions.invoke('delete-user', { body: {} });
+        if (result.error) {
+          console.warn('[auth] account not deleted', result.error);
+          return { error: i18n.t('settings.deleteFailed') };
+        }
+        if (result.data?.deleted !== true || result.data?.userId !== uid) {
+          return { error: i18n.t('settings.deleteFailed') };
+        }
       }
       // The account is gone, so signing out must go on even if the phone cannot remove its records.
       const erased = await eraseAccountData(AsyncStorage, uid).then(() => true, e => { console.error('[auth] records stay on the phone', e); return false; });
