@@ -233,10 +233,11 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
 
   // entries 변경 시 진행도 자동 업데이트
   useEffect(() => {
-    if (!isLoading) {
+    // Right after a sign-out or sign-in the records still belong to the account before.
+    if (!isLoading && ready) {
       updateGoalsProgress()
     }
-  }, [rawEntries, updateGoalsProgress, isLoading])
+  }, [rawEntries, updateGoalsProgress, isLoading, ready])
 
   // The app can stay open for days, and smoke-free days pass without a new log. A new day renders every screen again.
   const [day, setDay] = useState(() => localDayKey(new Date()))

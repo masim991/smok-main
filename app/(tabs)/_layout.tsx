@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SyncBanner } from '@/components/SyncBanner';
 import { useSyncRetry } from '@/components/useSyncRetry';
-import { useLegacyReminderMigration } from '@/components/settings/useLegacyReminderMigration';
 
 export default function TabLayout() {
   const { colors, theme } = useTheme();
@@ -17,7 +16,6 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const { loading, isAuthenticated } = useAuth();
   const gate = authGate({ loading, isAuthenticated });
-  useLegacyReminderMigration();
   useSyncRetry();
   const { ready, syncError } = useData();
   // Six labels share the width, so they grow with the phone's text size only a little; "Settings" is cut above 13.8.
