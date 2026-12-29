@@ -122,95 +122,67 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     }
   };
 
-  const setNotificationTone = async (tone: NotificationTone) => {
+  // The screen changes at once; a failed save is only logged.
+  const save = async (key: string, value: string) => {
+    try { await AsyncStorage.setItem(key, value); } catch (error) { console.error(`Error saving setting ${key}:`, error); }
+  };
+
+  const setNotificationTone = (tone: NotificationTone) => {
     setNotificationToneState(tone);
-    try { await AsyncStorage.setItem(NOTIFICATION_TONE_KEY, tone); } catch (error) { console.error('Error saving notification tone:', error); }
+    return save(NOTIFICATION_TONE_KEY, tone);
   };
 
-  const setWeekendReminderMode = async (mode: WeekendReminderMode) => {
+  const setWeekendReminderMode = (mode: WeekendReminderMode) => {
     setWeekendReminderModeState(mode);
-    try { await AsyncStorage.setItem(WEEKEND_REMINDER_MODE_KEY, mode); } catch (error) { console.error('Error saving weekend reminder mode:', error); }
+    return save(WEEKEND_REMINDER_MODE_KEY, mode);
   };
 
-  const setProgressAlertsEnabled = async (enabled: boolean) => {
+  const setProgressAlertsEnabled = (enabled: boolean) => {
     setProgressAlertsEnabledState(enabled);
-    try { await AsyncStorage.setItem(PROGRESS_ALERTS_KEY, String(enabled)); } catch (error) { console.error('Error saving progress alerts:', error); }
+    return save(PROGRESS_ALERTS_KEY, String(enabled));
   };
 
-  const setStayMinutes = async (min: number) => {
-    try {
-      const v = Math.max(1, Math.floor(min));
-      setStayMinutesState(v);
-      await AsyncStorage.setItem('stayMinutes', String(v));
-    } catch (error) {
-      console.error('Error saving stay minutes:', error);
-    }
+  const setStayMinutes = (min: number) => {
+    const v = Math.max(1, Math.floor(min));
+    setStayMinutesState(v);
+    return save('stayMinutes', String(v));
   };
 
-  const setStayNotificationMode = async (mode: 'once' | 'every_block') => {
-    try {
-      setStayNotificationModeState(mode);
-      await AsyncStorage.setItem('stayNotificationMode', mode);
-    } catch (error) {
-      console.error('Error saving stay notification mode:', error);
-    }
+  const setStayNotificationMode = (mode: 'once' | 'every_block') => {
+    setStayNotificationModeState(mode);
+    return save('stayNotificationMode', mode);
   };
 
-  const setRemindersPerDay = async (count: number) => {
-    try {
-      setRemindersPerDayState(count);
-      await AsyncStorage.setItem('remindersPerDay', count.toString());
-    } catch (error) {
-      console.error('Error saving reminders setting:', error);
-    }
+  const setRemindersPerDay = (count: number) => {
+    setRemindersPerDayState(count);
+    return save('remindersPerDay', String(count));
   };
 
-  const setNotificationsEnabled = async (enabled: boolean) => {
-    try {
-      setNotificationsEnabledState(enabled);
-      await AsyncStorage.setItem('notificationsEnabled', enabled.toString());
-    } catch (error) {
-      console.error('Error saving notifications setting:', error);
-    }
+  const setNotificationsEnabled = (enabled: boolean) => {
+    setNotificationsEnabledState(enabled);
+    return save('notificationsEnabled', String(enabled));
   };
 
-  const setNotificationTime = async (time: string) => {
-    try {
-      setNotificationTimeState(time);
-      await AsyncStorage.setItem('notificationTime', time);
-    } catch (error) {
-      console.error('Error saving notification time:', error);
-    }
+  const setNotificationTime = (time: string) => {
+    setNotificationTimeState(time);
+    return save('notificationTime', time);
   };
 
   const setLanguage = async (lng: string) => {
-    try {
-      setLanguageState(lng);
-      await AsyncStorage.setItem('language', lng);
-      i18n.changeLanguage(lng);
-    } catch (error) {
-      console.error('Error saving language:', error);
-    }
+    setLanguageState(lng);
+    await save('language', lng);
+    i18n.changeLanguage(lng);
   };
 
-  // Added in Step 3: smart notifications toggle
-  const setSmartNotificationsEnabled = async (enabled: boolean) => {
-    try {
-      setSmartNotificationsEnabledState(enabled);
-      await AsyncStorage.setItem('smartNotificationsEnabled', String(enabled));
-    } catch (error) {
-      console.error('Error saving smart notifications setting:', error);
-    }
+  const setSmartNotificationsEnabled = (enabled: boolean) => {
+    setSmartNotificationsEnabledState(enabled);
+    return save('smartNotificationsEnabled', String(enabled));
   };
 
   // The old geofenceAutoCount key is left as is; the saved mode takes precedence over it.
-  const setDetectionMode = async (mode: DetectionMode) => {
-    try {
-      setDetectionModeState(mode);
-      await AsyncStorage.setItem(DETECTION_MODE_KEY, mode);
-    } catch (error) {
-      console.error('Error saving detection mode:', error);
-    }
+  const setDetectionMode = (mode: DetectionMode) => {
+    setDetectionModeState(mode);
+    return save(DETECTION_MODE_KEY, mode);
   };
 
   return (

@@ -3,6 +3,7 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-nati
 import { Segmented } from '@/components/ui/Segmented';
 import { TextField } from '@/components/ui/TextField';
 import { notify } from '@/components/ui/dialogs';
+import { fontSize } from '@/components/ui/tokens';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -24,11 +25,12 @@ export default function Login() {
     screen: { flex: 1, backgroundColor: colors.background },
     container: { flexGrow: 1, padding: 24, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, justifyContent: 'center' },
     title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: 8, textAlign: 'center' },
-    subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24, textAlign: 'center' },
+    subtitle: { fontSize: fontSize.body, color: colors.textSecondary, marginBottom: 24, textAlign: 'center' },
     langRow: { marginBottom: 24 },
     button: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 4 },
-    buttonText: { color: colors.onPrimary, fontWeight: '700' },
-    link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
+    buttonText: { color: colors.onPrimary, fontSize: fontSize.bodyLarge, fontWeight: '700' },
+    link: { color: colors.primary, fontSize: fontSize.bodyLarge, fontWeight: '600', textAlign: 'center', marginTop: 4, paddingVertical: 12 },
+    legal: { color: colors.textSecondary, fontSize: fontSize.body, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 12 },
   });
 
   const handleLogin = async () => {
@@ -80,7 +82,9 @@ export default function Login() {
         <Text style={styles.buttonText}>{submitting ? t('auth.signingIn') : t('auth.signIn')}</Text>
       </TouchableOpacity>
 
+      <Link href={{ pathname: '/auth/reset' } as any} style={styles.link}>{t('auth.forgot')}</Link>
       <Link href={{ pathname: '/auth/signup' } as any} style={styles.link}>{t('auth.createAccount')}</Link>
+      <Link href={{ pathname: '/info/[doc]', params: { doc: 'privacy' } } as any} style={styles.legal}>{t('info.privacy.title')}</Link>
     </ScrollView>
   );
 }

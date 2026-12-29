@@ -20,8 +20,8 @@ export default function TabLayout() {
   useLegacyReminderMigration();
   useSyncRetry();
   const { ready, syncError } = useData();
-  // Six labels share the width, so they grow with the phone's text size only up to 1.15.
-  const labelScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.15);
+  // Six labels share the width, so they grow with the phone's text size only a little; "Settings" is cut above 13.8.
+  const labelScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.06);
 
   // Until this device's records are read, Home would claim zero cigarettes and no goal. A failed read shows its error instead.
   if (gate === 'wait' || (gate !== 'login' && !ready && !syncError)) {
@@ -36,7 +36,7 @@ export default function TabLayout() {
 
   return (
     // One top inset for the banner and every screen header below it.
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.surface }}>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.background }}>
     <SyncBanner />
     <Tabs
       screenOptions={{
@@ -45,8 +45,8 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          // Icon (28) and label (16) need 44 inside the item; less than that hides the label.
-          height: 48 + 16 * labelScale + insets.bottom,
+          // Icon (28) and label (18) need 46 inside the item; less than that hides the label.
+          height: 48 + 18 * labelScale + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 4,
           elevation: 10,
@@ -68,7 +68,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
-          fontSize: 12 * labelScale,
+          fontSize: 13 * labelScale,
           marginHorizontal: -5, // with maxWidth: use the tab button's padding too, or "Settings" is cut
           maxWidth: 60,
           fontWeight: '600',

@@ -15,21 +15,29 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useQuickLog } from '@/components/home/useQuickLog';
 import { DetectionReview } from '@/components/home/DetectionReview';
-import { fontSize, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 
 const go = (pathname: string) => router.navigate({ pathname } as any);
 
 export default function Home() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { entries, getEntriesByDate, getWeeklySummary, getActiveGoals } = useData();
   const goalProgress = useGoalProgress();
 
   // Re-render on focus and when the app returns, so "today" rolls over after midnight.
   const [, setTick] = useState(0);
   const quick = useQuickLog();
-  const { dismiss } = quick;
+  const { dismiss, logged } = quick;
+  // The undo button appears where "Yes, I smoked" was, so a double tap must not take the new log back.
+  const [undoReady, setUndoReady] = useState(false);
+  useEffect(() => {
+    setUndoReady(false);
+    if (!logged) return;
+    const id = setTimeout(() => setUndoReady(true), 1000);
+    return () => clearTimeout(id);
+  }, [logged]);
   // Undo covers the log just made here; leaving Home ends it (entries can still be deleted in the log tab).
   useFocusEffect(useCallback(() => { setTick(n => n + 1); return dismiss; }, [dismiss]));
   useEffect(() => {
@@ -48,13 +56,13 @@ export default function Home() {
   const changeText = change === null ? '' : change === 0 ? t('home.weekSame') : t(change < 0 ? 'home.weekFewer' : 'home.weekMore', { count: Math.abs(change) });
   const moreGoals = otherGoals.length ? t('home.moreGoals', { count: otherGoals.length }) : '';
 
-  const body = { color: colors.textSecondary, fontSize: fontSize.body };
+  const date = new Date().toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'long' });
+  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader title={t('tabs.home')} subtitle={user?.nickname || user?.email || t('dashboard.guest')} />
+      <ScreenHeader title={t('tabs.home')} subtitle={[date, user?.nickname].filter(Boolean).join(' · ')} />
       <ScrollView contentContainerStyle={styles.content}>
-        <DetectionReview onAccept={quick.offerUndo} />
         <Card title={t('home.todayTitle')}>
           <View accessible accessibilityLabel={`${today} ${t('home.unit', { count: today })}`} style={styles.today}>
             <Text style={[styles.hero, { color: colors.text }]}>{today}</Text>
@@ -70,14 +78,17 @@ export default function Home() {
             </View>
           </View>
         </Card>
+        {/* Under the log button, so that button never moves. */}
+        <DetectionReview onAccept={quick.offerUndo} />
         {quick.failed ? <Banner tone="error" message={t(quick.failed === 'log' ? 'home.logFailed' : 'home.undoFailed')} /> : null}
-        {quick.logged ? (
-          <Banner tone="info" message={t('home.logged', { count: quick.logged })} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy, onPress: () => { void quick.undo(); } }]} />
+        {logged ? (
+          <Banner tone="info" message={t('home.logged', { count: logged })} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy || !undoReady, onPress: () => { void quick.undo(); } }]} />
         ) : null}
         {goal ? (
-          <Card title={goalTitle} onPress={() => go('/(tabs)/goals')} accessibilityLabel={[goalTitle, progress!.text, moreGoals, t('tabs.goals')].filter(Boolean).join('. ')}>
-            {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} over={progress!.over} />}
-            <Text style={[body, progress!.over && { color: colors.error, fontWeight: '700' }]}>{progress!.text}</Text>
+          <Card title={goalTitle} onPress={() => go('/(tabs)/goals')} accessibilityLabel={[goalTitle, progress!.over, progress!.text, moreGoals, t('tabs.goals')].filter(Boolean).join('. ')}>
+            {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} over={!!progress!.over} />}
+            {progress!.over ? <Text style={[styles.over, { color: colors.text }]}>{progress!.over}</Text> : null}
+            <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{progress!.text}</Text>
             {moreGoals ? <Text style={body}>{moreGoals}</Text> : null}
           </Card>
         ) : (
@@ -103,6 +114,7 @@ const styles = StyleSheet.create({
   unit: { fontSize: fontSize.bodyLarge },
   // Wraps to two rows when large text no longer fits side by side.
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  action: { flexGrow: 1, flexBasis: 130 },
+  action: { flexGrow: 1, minWidth: 130 },
+  over: { fontSize: fontSize.bodyLarge, fontWeight: '700' },
   value: { fontSize: fontSize.title, fontWeight: '700' },
 });

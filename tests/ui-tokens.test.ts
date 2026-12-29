@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bannerAccent, buttonColors } from '../components/ui/tokens'
 
 const c = {
-  primary: 'P', error: 'E', warning: 'W', surface: 'S', border: 'B', text: 'T',
+  primary: 'P', error: 'E', warning: 'W', surface: 'S', control: 'C', text: 'T',
   onPrimary: 'oP', onStatus: 'oS',
 }
 
@@ -10,11 +10,14 @@ describe('buttonColors', () => {
   it('puts onPrimary text on the primary fill', () => {
     expect(buttonColors('primary', c)).toEqual({ background: 'P', text: 'oP', border: 'P' })
   })
-  it('puts onStatus text on the error fill for danger', () => {
-    expect(buttonColors('danger', c)).toEqual({ background: 'E', text: 'oS', border: 'E' })
+  it('shows danger by its text, without a fill', () => {
+    expect(buttonColors('danger', c)).toEqual({ background: 'transparent', text: 'E', border: 'C' })
   })
   it('keeps secondary transparent with body text', () => {
-    expect(buttonColors('secondary', c)).toEqual({ background: 'transparent', text: 'T', border: 'B' })
+    expect(buttonColors('secondary', c)).toEqual({ background: 'transparent', text: 'T', border: 'C' })
+  })
+  it('gives a text button no edge', () => {
+    expect(buttonColors('text', c)).toEqual({ background: 'transparent', text: 'P', border: 'transparent' })
   })
 })
 

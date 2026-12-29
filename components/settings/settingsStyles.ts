@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { useTheme } from '@/contexts/ThemeContext';
-import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
+import { bodyLine, focusOutline, fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 
 // Built on every render by the settings screen and passed to its sections.
 export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors']) {
@@ -12,11 +12,11 @@ export function createSettingsStyles(colors: ReturnType<typeof useTheme>['colors
     settingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
     settingText: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
     radioRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: minTouch, paddingVertical: space.sm, borderRadius: radius.sm },
-    radioFocus: { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+    radioFocus: focusOutline(colors),
     radioOuter: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
     radioDot: { width: 10, height: 10, borderRadius: 5 },
     settingLabel: { fontSize: fontSize.bodyLarge, fontWeight: '500', color: colors.text },
-    settingDescription: { fontSize: fontSize.body, color: colors.textSecondary, marginTop: space.xs, lineHeight: 20 },
+    settingDescription: { fontSize: fontSize.body, color: colors.textSecondary, marginTop: space.xs, lineHeight: bodyLine },
     choice: { minHeight: minTouch, flexGrow: 1, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: radius.sm, padding: space.md },
     choiceText: { fontSize: fontSize.body, fontWeight: '500', textAlign: 'center' },
     nicknameInput: { minHeight: minTouch, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: fontSize.bodyLarge },

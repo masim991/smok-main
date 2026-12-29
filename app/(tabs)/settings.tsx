@@ -8,7 +8,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { SettingsSection, SettingsGroupHeader } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
 import { DetectionSettings } from '@/components/settings/DetectionSettings';
-import { AccountSection, SyncProfileSections } from '@/components/settings/AccountSettings';
+import { AccountSection, ProfileSection, SyncSection } from '@/components/settings/AccountSettings';
 import { InfoSection } from '@/components/settings/InfoSection';
 import { SmartSection } from '@/components/settings/NotificationSettings';
 import { NotificationSections } from '@/components/settings/NotificationSections';
@@ -55,8 +55,7 @@ export default function SettingsTab() {
         contentContainerStyle={styles.list}
         contentInsetAdjustmentBehavior="automatic"
       >
-        <SettingsGroupHeader title={t('settings.groups.account')} />
-        <SyncProfileSections styles={styles} />
+        <SyncSection styles={styles} />
 
         <SettingsGroupHeader title={t('settings.groups.notifications')} />
         <NotificationSections styles={styles} />
@@ -84,6 +83,7 @@ export default function SettingsTab() {
         </SettingsSection>
 
         <SettingsGroupHeader title={t('settings.groups.manage')} />
+        <ProfileSection styles={styles} />
         <AccountSection styles={styles} />
 
         <InfoSection />

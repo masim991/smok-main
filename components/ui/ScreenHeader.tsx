@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { fontSize, space } from './tokens'
+import { bodyLine, fontSize, space } from './tokens'
 
 type ScreenHeaderProps = { title: string; subtitle?: string; right?: React.ReactNode; children?: React.ReactNode }
 
@@ -9,7 +9,7 @@ type ScreenHeaderProps = { title: string; subtitle?: string; right?: React.React
 export function ScreenHeader({ title, subtitle, right, children }: ScreenHeaderProps) {
   const { colors } = useTheme()
   return (
-    <View style={[styles.header, { backgroundColor: colors.surface }]}>
+    <View style={[styles.header, { backgroundColor: colors.background }]}>
       <View style={styles.row}>
         <View style={styles.text}>
           <Text accessibilityRole="header" aria-level={1} style={[styles.title, { color: colors.text }]}>{title}</Text>
@@ -23,9 +23,9 @@ export function ScreenHeader({ title, subtitle, right, children }: ScreenHeaderP
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: space.lg, paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.md },
+  header: { paddingTop: space.lg, paddingHorizontal: space.xl, paddingBottom: space.sm, gap: space.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   text: { flex: 1, gap: space.xs },
   title: { fontSize: fontSize.display, fontWeight: '700' },
-  subtitle: { fontSize: fontSize.body, lineHeight: 20 },
+  subtitle: { fontSize: fontSize.body, lineHeight: bodyLine },
 })

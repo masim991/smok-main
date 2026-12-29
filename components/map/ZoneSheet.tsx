@@ -8,7 +8,7 @@ import { directionsUrl, distanceText, zoneLines, zoneNames } from '@/lib/zoneTex
 import { useBackToClose } from '@/components/useBackToClose';
 import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
-import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 import { ZONE_PINS } from './zonePins';
 
 /** Everything known about one smoking area. Not a modal: the map above it stays usable. */
@@ -24,7 +24,7 @@ export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone
 
   const [name, korean] = zoneNames(zone, i18n.language);
   const [kind, ...lines] = zoneLines(zone, t);
-  const text = { color: colors.text, fontSize: fontSize.body, lineHeight: 20 };
+  const text = { color: colors.text, fontSize: fontSize.body, lineHeight: bodyLine };
   return (
     <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: height * 0.5 }]}>
       <View style={styles.top}>
@@ -59,7 +59,7 @@ export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone
 const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, padding: space.lg, paddingTop: space.sm, gap: space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { flex: 1, fontSize: fontSize.bodyLarge, fontWeight: '700' },
+  title: { flex: 1, fontSize: fontSize.heading, fontWeight: '700' },
   close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: space.xs, paddingBottom: space.xs },

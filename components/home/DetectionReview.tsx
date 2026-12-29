@@ -50,5 +50,5 @@ function message(c: DetectionCandidate, t: (key: string, opts?: Record<string, u
 
 const styles = StyleSheet.create({
   box: { gap: space.xs },
-  more: { fontSize: fontSize.caption, paddingHorizontal: space.xs },
+  more: { fontSize: fontSize.body, paddingHorizontal: space.xs },
 });

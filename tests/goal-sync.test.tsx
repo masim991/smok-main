@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
   rows: { goals: new Map<string, any>(), entries: new Map<string, any>() } as Record<string, Map<string, any>>,
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: m.user }) }));
-vi.mock('@/components/services/storage/LocalMemoryStorage', () => ({ localMemoryStorage: {} }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleGoalReminder: vi.fn(async () => undefined) } }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from: (table: string) => { m.tables.push(table); return {
   // Dates come back the way Postgres spells them.

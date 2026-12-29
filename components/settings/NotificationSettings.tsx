@@ -69,7 +69,7 @@ export function SmartSection({ styles }: { styles: SettingsStyles }) {
                 accessibilityLabel={t('settings.smart.title')}
                 value={smartNotificationsEnabled}
                 onValueChange={toggleSmartNotifications}
-                trackColor={{ false: colors.textSecondary, true: colors.primary }}
+                trackColor={{ false: colors.control, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             </View>

@@ -1,5 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { eraseAccountData } from '@/lib/accountStorage';
 import { errorMessage } from '@/lib/errorMessage';
+import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
 
 // 인증된 사용자 최소 정보 모델
@@ -9,6 +13,9 @@ type AuthUser = {
   nickname?: string | null;
 };
 
+const toAuthUser = (u: User | null | undefined): AuthUser | null =>
+  u ? { id: u.id, email: u.email, nickname: u.user_metadata?.nickname ?? null } : null;
+
 // Auth 전역 컨텍스트가 제공하는 기능의 타입 정의
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -17,6 +24,9 @@ interface AuthContextType {
   authError: string | null;
   signIn: (email: string, password: string) => Promise<{ error?: string }>; // 이메일/비밀번호 로그인
   signUp: (email: string, password: string, nickname?: string) => Promise<{ error?: string; emailSent?: boolean }>; // 회원가입
+  sendResetCode: (email: string) => Promise<{ error?: string }>;
+  // With the code from the e-mail. `signedIn` tells that the code was accepted, so only the password has to be tried again.
+  resetPassword: (email: string, code: string | null, password: string) => Promise<{ error?: string; signedIn: boolean }>;
   signOut: () => Promise<void>; // 로그아웃
   updateNickname: (nickname: string) => Promise<{ error?: string }>; // 닉네임 업데이트
   deleteAccount: () => Promise<{ error?: string }>; // 계정 삭제
@@ -51,8 +61,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (error) throw error;
         if (!mounted) return;
         setAuthError(null);
-        const u = data.session?.user ?? null;
-        setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+        setUser(toAuthUser(data.session?.user ?? null));
       } catch (error) {
         if (mounted) setAuthError(errorMessage(error));
       } finally {
@@ -62,8 +71,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     init();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+      setUser(toAuthUser(session?.user ?? null));
     });
 
     return () => {
@@ -117,6 +125,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const sendResetCode = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      return error ? { error: errorMessage(error) } : {};
+    } catch (e) {
+      return { error: errorMessage(e) };
+    }
+  };
+
+  const resetPassword = async (email: string, code: string | null, password: string) => {
+    let signedIn = code === null;
+    try {
+      if (code !== null) {
+        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+        if (error) return { error: errorMessage(error), signedIn };
+        signedIn = true;
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return { error: errorMessage(error), signedIn };
+      // Whoever knew the old password must not stay signed in. The new password already holds, so a failure here is only logged.
+      const others = await supabase.auth.signOut({ scope: 'others' });
+      if (others.error) console.warn('[auth] other devices stay signed in', others.error.message);
+      return { signedIn };
+    } catch (e) {
+      return { error: errorMessage(e), signedIn };
+    }
+  };
+
   // 로그아웃
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -128,8 +164,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const { error, data } = await supabase.auth.updateUser({ data: { nickname } });
       if (error) return { error: errorMessage(error) };
-      const u = data.user;
-      setUser(u ? { id: u.id, email: u.email, nickname: (u.user_metadata as any)?.nickname ?? null } : null);
+      setUser(toAuthUser(data.user));
       return {};
     } catch (e: any) {
       return { error: errorMessage(e) };
@@ -140,18 +175,27 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const deleteAccount = async (): Promise<{ error?: string }> => {
     try {
       const { data, error: getUserError } = await supabase.auth.getUser();
-      if (getUserError) return { error: errorMessage(getUserError) };
-      const uid = data.user?.id;
-      if (!uid) return { error: 'Not authenticated' };
-      const result = await supabase.functions.invoke('delete-user', { body: {} });
-      if (result.error) return { error: errorMessage(result.error) };
-      if (result.data?.deleted !== true || result.data?.userId !== uid) {
-        return { error: 'Server did not confirm account deletion' };
+      // An earlier try deleted the account but its answer was lost: only the phone is left to clean.
+      const alreadyGone = getUserError?.code === 'user_not_found';
+      if (getUserError && !alreadyGone) return { error: errorMessage(getUserError) };
+      const uid = alreadyGone ? user?.id : data.user?.id;
+      if (!uid) return { error: i18n.t('auth.errors.session') };
+      if (!alreadyGone) {
+        const result = await supabase.functions.invoke('delete-user', { body: {} });
+        if (result.error) {
+          console.warn('[auth] account not deleted', result.error);
+          return { error: i18n.t('settings.deleteFailed') };
+        }
+        if (result.data?.deleted !== true || result.data?.userId !== uid) {
+          return { error: i18n.t('settings.deleteFailed') };
+        }
       }
+      // The account is gone, so signing out must go on even if the phone cannot remove its records.
+      const erased = await eraseAccountData(AsyncStorage, uid).then(() => true, e => { console.error('[auth] records stay on the phone', e); return false; });
       const signOutResult = await supabase.auth.signOut();
-      if (signOutResult.error) return { error: `Account deleted, but sign-out failed: ${signOutResult.error.message}` };
+      if (signOutResult.error) return { error: i18n.t('settings.deletedNotSignedOut') };
       setUser(null);
-      return {};
+      return erased ? {} : { error: i18n.t('settings.deletedNotPhone') };
     } catch (e: any) {
       return { error: errorMessage(e) };
     }
@@ -166,6 +210,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         authError,
         signIn,
         signUp,
+        sendResetCode,
+        resetPassword,
         signOut,
         updateNickname,
         deleteAccount,

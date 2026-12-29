@@ -1,7 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { buttonColors, fontSize, minTouch, radius, space, type ButtonVariant } from './tokens'
+import { buttonColors, focusOutline, fontSize, minTouch, radius, space, type ButtonVariant } from './tokens'
 
 export type ButtonProps = {
   label: string
@@ -17,8 +17,9 @@ export type ButtonProps = {
 
 export function Button({ label, onPress, variant = 'primary', icon, disabled, loading, accessibilityLabel = label }: ButtonProps) {
   const { colors } = useTheme()
-  const c = buttonColors(variant, colors)
   const inactive = disabled || loading
+  // Grey instead of faded, so the label of a button that cannot be used yet stays readable.
+  const c = disabled && !loading ? { background: colors.border, text: colors.textSecondary, border: colors.border } : buttonColors(variant, colors)
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,14 +36,14 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
           styles.base,
           { backgroundColor: c.background, borderColor: c.border },
           // Outline sits outside the fill: primary's fill and border share the ring color.
-          focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
-          (pressed || inactive) && styles.dimmed,
+          focused && focusOutline(colors),
+          (pressed || loading) && styles.dimmed,
         ]
       }}
     >
       <View style={styles.row}>
         {loading ? <ActivityIndicator size="small" color={c.text} /> : icon}
-        <Text style={[styles.label, { color: c.text }]}>{label}</Text>
+        <Text style={[styles.label, { color: c.text }, variant === 'text' && styles.underline]}>{label}</Text>
       </View>
     </Pressable>
   )
@@ -53,4 +54,5 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   label: { fontSize: fontSize.bodyLarge, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
+  underline: { textDecorationLine: 'underline' },
 })

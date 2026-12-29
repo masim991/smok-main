@@ -2,65 +2,17 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resolveTheme, type ThemeMode } from '@/lib/themePrefs';
 
-export type { ThemeMode };
-
-export type TrackingGoal = {
-  id: string;
-  name: string;
-  description: string;
-  theme: ThemeMode;
-  target: number;
-  unit: string;
-  icon: string;
-};
-
-export const TRACKING_GOALS: TrackingGoal[] = [
-  {
-    id: 'reduce',
-    name: 'Reduce Smoking',
-    description: 'Gradually reduce cigarette intake',
-    theme: 'light',
-    target: 5,
-    unit: 'cigarettes/day',
-    icon: 'trending-down',
-  },
-  {
-    id: 'quit',
-    name: 'Quit Smoking',
-    description: 'Become completely smoke-free',
-    theme: 'dark',
-    target: 0,
-    unit: 'cigarettes/day',
-    icon: 'no-smoking',
-  },
-  {
-    id: 'maintain',
-    name: 'Maintain Progress',
-    description: 'Keep up your smoke-free streak',
-    theme: 'light',
-    target: 0,
-    unit: 'days',
-    icon: 'calendar-check',
-  },
-  {
-    id: 'challenge',
-    name: '7-Day Challenge',
-    description: 'Go 7 days without smoking',
-    theme: 'dark',
-    target: 7,
-    unit: 'days',
-    icon: 'award',
-  },
-];
-
 interface ThemeColors {
   background: string;
   surface: string;
   primary: string;
-  secondary: string;
   text: string;
   textSecondary: string;
   border: string;
+  // Edge of anything to press or type in, and switches that are off; at least 3:1 on a card.
+  control: string;
+  // Hints in empty fields and days outside the month; must not look like entered text.
+  placeholder: string;
   success: string;
   warning: string;
   error: string;
@@ -72,38 +24,37 @@ interface ThemeColors {
   onStatus: string;
   // Focus outline; at least 3:1 against the background.
   focusRing: string;
-  // Extra highlight (extreme difficulty); text contrast >= 4.5:1 on background and surface.
-  accent: string;
 }
 
 const lightTheme: ThemeColors = {
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
+  background: '#F1F5F9',
+  surface: '#FFFFFF',
   primary: '#2563EB',
-  secondary: '#64748B',
   text: '#1E293B',
-  textSecondary: '#64748B',
+  textSecondary: '#475569',
   border: '#E2E8F0',
+  control: '#64748B',
+  placeholder: '#64748B',
   success: '#047857',
   warning: '#B45309',
-  error: '#DC2626',
+  error: '#B91C1C',
   tabBarBackground: '#FFFFFF',
   tabBarActive: '#2563EB',
   tabBarInactive: '#64748B',
   onPrimary: '#FFFFFF',
   onStatus: '#FFFFFF',
   focusRing: '#2563EB',
-  accent: '#7C3AED',
 };
 
 const darkTheme: ThemeColors = {
   background: '#0F172A',
   surface: '#1E293B',
   primary: '#60A5FA',
-  secondary: '#94A3B8',
   text: '#F1F5F9',
-  textSecondary: '#94A3B8',
+  textSecondary: '#CBD5E1',
   border: '#334155',
+  control: '#64748B',
+  placeholder: '#94A3B8',
   success: '#34D399',
   warning: '#FBBF24',
   error: '#F87171',
@@ -113,15 +64,12 @@ const darkTheme: ThemeColors = {
   onPrimary: '#0F172A',
   onStatus: '#0F172A',
   focusRing: '#60A5FA',
-  accent: '#A78BFA',
 };
 
 interface ThemeContextType {
   theme: ThemeMode;
   colors: ThemeColors;
-  trackingGoal: TrackingGoal | null;
   setTheme: (theme: ThemeMode) => void;
-  setTrackingGoal: (goalId: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -140,31 +88,11 @@ interface ThemeProviderProps {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>('light');
-  const [trackingGoal, setTrackingGoalState] = useState<TrackingGoal | null>(null);
 
   useEffect(() => {
-    const loadThemeAndGoal = async () => {
-      try {
-        const [savedTheme, savedGoal] = await Promise.all([
-          AsyncStorage.getItem('@theme'),
-          AsyncStorage.getItem('@trackingGoal')
-        ]);
-
-        setThemeState(resolveTheme(savedTheme));
-
-        if (savedGoal) {
-          const parsedGoal = JSON.parse(savedGoal);
-          setTrackingGoalState({ ...parsedGoal, theme: resolveTheme(parsedGoal?.theme) });
-        } else {
-          // Set default goal if none is selected
-          setTrackingGoalState(TRACKING_GOALS[0]);
-        }
-      } catch (error) {
-        console.error('Failed to load theme or goal', error);
-      }
-    };
-
-    loadThemeAndGoal();
+    AsyncStorage.getItem('@theme')
+      .then(saved => setThemeState(resolveTheme(saved)))
+      .catch(error => console.error('Failed to load theme', error));
   }, []);
 
   const setTheme = (newTheme: ThemeMode) => {
@@ -172,27 +100,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     AsyncStorage.setItem('@theme', newTheme);
   };
 
-  const setTrackingGoal = (goalId: string) => {
-    const goal = TRACKING_GOALS.find(g => g.id === goalId) || null;
-    setTrackingGoalState(goal);
-    if (goal) {
-      setTheme(goal.theme);
-      AsyncStorage.setItem('@trackingGoal', JSON.stringify(goal));
-    }
-  };
-
-  const currentColors = theme === 'dark' ? darkTheme : lightTheme;
-
-  const value = {
-    theme,
-    colors: currentColors,
-    trackingGoal,
-    setTheme,
-    setTrackingGoal,
-  };
-
   return (
-    <ThemeContext.Provider value={value}>
+    <ThemeContext.Provider value={{ theme, colors: theme === 'dark' ? darkTheme : lightTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

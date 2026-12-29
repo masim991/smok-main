@@ -11,7 +11,8 @@ export function TextField({ label, ...input }: { label: string } & TextInputProp
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.textSecondary }]}
+        style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.control }]}
+        placeholderTextColor={colors.placeholder}
         {...input}
       />
     </View>

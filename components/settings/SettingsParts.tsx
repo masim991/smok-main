@@ -22,6 +22,6 @@ export function SettingsGroupHeader({ title }: { title: string }) {
 
 const styles = StyleSheet.create({
   section: { borderWidth: 1, borderRadius: radius.md, padding: space.lg, gap: space.lg },
-  title: { fontSize: fontSize.bodyLarge, fontWeight: '700' },
+  title: { fontSize: fontSize.heading, fontWeight: '700' },
   group: { marginTop: space.md, fontSize: fontSize.body, fontWeight: '700' },
 });

@@ -35,3 +35,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+__pycache__/
+
+# store pages, written by tools/build-pages.mjs (they hold the operator contact)
+/site/

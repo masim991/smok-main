@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyLimitUsage, entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, monthTrend, weekSummary, weekToDateChange } from '../lib/recordMetrics'
+import { dailyLimitUsage, entriesOnDay, goalCurrent, isManualOnlyGoal, localDayKey, weekSummary, weekToDateChange } from '../lib/recordMetrics'
 
 process.env.TZ = 'Asia/Seoul'
 
@@ -11,11 +11,6 @@ describe('local calendar metrics from UTC timestamps', () => {
     ]
     expect(localDayKey(new Date('2026-10-13T15:30:00Z'))).toBe('2026-10-14')
     expect(entriesOnDay(entries, new Date(2026, 9, 14))).toEqual([entries[1]])
-  })
-
-  it('includes the final calendar day of a month in its average', () => {
-    const trend = monthTrend([{ date: '2026-10-31T12:00:00Z', count: 5 }], new Date(2026, 9, 31))
-    expect(trend.at(-1)).toMatchObject({ endDate: '2026-10-31', average: 5 / 3 })
   })
 
   it('keeps empty weeks at zero and never includes future days in completed smoke-free days', () => {
@@ -51,6 +46,11 @@ describe('dailyLimitUsage', () => {
   it('ignores goals that are not a daily limit', () => {
     expect(dailyLimitUsage({ ...limit, type: 'streak' }, [], now)).toBeNull()
     expect(dailyLimitUsage({ ...limit, target: 50 }, [], now)).toBeNull()
+  })
+  it('counts cigarettes, not percent, for a picked limit above 10', () => {
+    const picked = { ...limit, target: 15, redMeanTitle: 'DAILY LIMIT' }
+    expect(dailyLimitUsage(picked, smoked(16), now)).toEqual({ used: 16, limit: 15, over: 1, percent: 100 })
+    expect(goalCurrent(picked, smoked(4), now)).toBe(11)
   })
 })
 

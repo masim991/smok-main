@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { notify } from '@/components/ui/dialogs';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { TextField } from '@/components/ui/TextField';
-import { fontSize, minTouch, radius, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 
 /** Tells the administrator what is wrong with a smoking area. Mounted only while open, so it always starts empty. */
 export function ZoneReportForm({ zone, onClose }: { zone: Pick<SmokingZone, 'id' | 'title' | 'title_en'>; onClose: () => void }) {
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   box: { width: '86%', maxHeight: '86%', borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.md },
   scroll: { flexGrow: 0, flexShrink: 1 },
   title: { fontSize: fontSize.title, fontWeight: '700' },
-  text: { fontSize: fontSize.body, lineHeight: 20 },
+  text: { fontSize: fontSize.body, lineHeight: bodyLine },
   reasons: { marginVertical: space.sm },
   reason: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: space.md },
   reasonText: { flex: 1, fontSize: fontSize.bodyLarge },

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { fontSize, minTouch, radius, space } from './tokens'
+import { focusOutline, fontSize, minTouch, radius, space } from './tokens'
 
 type SegmentedProps<T extends string> = {
   value: T
@@ -26,7 +26,7 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
             style={(state) => [
               styles.segment,
               { backgroundColor: selected ? colors.primary : 'transparent' },
-              (state as { focused?: boolean }).focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+              (state as { focused?: boolean }).focused && focusOutline(colors),
             ]}
           >
             <Text style={[styles.label, { color: selected ? colors.onPrimary : colors.text, fontWeight: selected ? '700' : '500' }]}>{o.label}</Text>

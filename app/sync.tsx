@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { confirmAction, notify } from '@/components/ui/dialogs'
 import { goBack, PageHeader } from '@/components/ui/PageHeader'
-import { fontSize, space } from '@/components/ui/tokens'
+import { bodyLine, fontSize, space } from '@/components/ui/tokens'
 import { useTheme } from '@/contexts/ThemeContext'
 import { conflictLines, conflictTitle } from '@/lib/conflictText'
 import { conflictKey } from '@/lib/syncPolicy'
@@ -102,7 +102,7 @@ export default function SyncPage() {
                 {button(t('sync.review.keepAccount'), [item], 'account', `${key}-account`, 'secondary', { title, message: t('sync.review.accountConfirm') })}
               </> : <>
                 {lines.device.map(line => <Text key={line} style={text}>{line}</Text>)}
-                <Text style={{ color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 }}>{t('sync.review.onlyHere')}</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine }}>{t('sync.review.onlyHere')}</Text>
                 {button(t('sync.review.keep'), [item], 'device', `${key}-device`)}
                 {button(t('sync.review.remove'), [item], 'account', `${key}-account`, 'danger', { title, message: t('sync.review.removeConfirm') })}
               </>}

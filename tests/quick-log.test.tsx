@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
-vi.mock('@/components/services/storage/LocalMemoryStorage', () => ({ localMemoryStorage: {} }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleGoalReminder: vi.fn(async () => undefined) } }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {

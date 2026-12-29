@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { confirmAction, notify } from '@/components/ui/dialogs';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { fontSize, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, space } from '@/components/ui/tokens';
 import { useGoalProgress } from '@/components/goals/useGoalProgress';
 import { goalText } from '@/lib/goalTemplates';
 import { dailyLimitUsage } from '@/lib/recordMetrics';
@@ -35,7 +35,7 @@ export function GoalCard({ goal, onChangeLimit }: { goal: Goal; onChangeLimit: (
     },
   });
 
-  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: 20 };
+  const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine };
   return (
     <Card title={title}>
       {description ? <Text style={body}>{description}</Text> : null}
@@ -43,13 +43,14 @@ export function GoalCard({ goal, onChangeLimit }: { goal: Goal; onChangeLimit: (
         goal.completedAt ? <Text style={body}>{t('goals.endedOn', { date: new Date(goal.completedAt).toLocaleDateString(i18n.language) })}</Text> : null
       ) : (
         <>
-          {progress.percent === null ? null : <ProgressBar percent={progress.percent} over={progress.over} />}
-          <Text style={[{ color: colors.text, fontSize: fontSize.bodyLarge }, progress.over && { color: colors.error, fontWeight: '700' }]}>{progress.text}</Text>
+          {progress.percent === null ? null : <ProgressBar percent={progress.percent} over={!!progress.over} />}
+          {progress.over ? <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge, fontWeight: '700' }}>{progress.over}</Text> : null}
+          <Text style={{ color: colors.text, fontSize: fontSize.bodyLarge }}>{progress.text}</Text>
         </>
       )}
       <View style={styles.action}>
         {!ended && dailyLimitUsage(goal, entries, new Date()) ? <Button label={t('goals.limit.change')} variant="secondary" onPress={onChangeLimit} /> : null}
-        <Button label={t(`goals.${action}.button`)} variant="secondary" onPress={press} />
+        <Button label={t(`goals.${action}.button`)} variant={ended ? 'secondary' : 'text'} onPress={press} />
       </View>
     </Card>
   );

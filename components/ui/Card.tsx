@@ -1,7 +1,8 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '@/contexts/ThemeContext'
-import { fontSize, radius, space } from './tokens'
+import { focusOutline, fontSize, radius, space } from './tokens'
 
 type CardProps = { title?: string; children?: React.ReactNode } & (
   | { onPress?: undefined; accessibilityLabel?: string }
@@ -13,7 +14,12 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
   const { colors } = useTheme()
   const body = (
     <>
-      {title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text> : null}
+      {title ? (
+        <View style={styles.head}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+          {onPress ? <ChevronRight size={20} color={colors.textSecondary} /> : null}
+        </View>
+      ) : null}
       {children}
     </>
   )
@@ -27,7 +33,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
       onPress={onPress}
       style={(state) => {
         const { pressed, focused } = state as { pressed: boolean; focused?: boolean }
-        return [box, focused && { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 }, pressed && styles.pressed]
+        return [box, focused && focusOutline(colors), pressed && styles.pressed]
       }}
     >
       {body}
@@ -37,6 +43,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.sm },
-  title: { fontSize: fontSize.bodyLarge, fontWeight: '600' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  title: { flexShrink: 1, fontSize: fontSize.heading, fontWeight: '700' },
   pressed: { opacity: 0.8 },
 })
