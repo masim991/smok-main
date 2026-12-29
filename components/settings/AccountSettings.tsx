@@ -8,6 +8,7 @@ import { useData } from '@/components/contexts/DataContext';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Button } from '@/components/ui/Button';
 import { confirmAction, notify } from '@/components/ui/dialogs';
+import { errorMessage } from '@/lib/errorMessage';
 import type { SettingsStyles } from '@/components/settings/settingsStyles';
 
 // Sync problems and data from before sign-in; nothing when there is neither.
@@ -80,8 +81,8 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
       try {
         await signOut();
         router.replace({ pathname: '/auth/login' } as any);
-      } catch (e: any) {
-        notify(t('common.error'), e?.message ?? String(e));
+      } catch (e) {
+        notify(t('common.error'), errorMessage(e));
       }
     },
   });

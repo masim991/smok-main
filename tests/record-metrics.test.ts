@@ -47,6 +47,11 @@ describe('dailyLimitUsage', () => {
     expect(dailyLimitUsage({ ...limit, type: 'streak' }, [], now)).toBeNull()
     expect(dailyLimitUsage({ ...limit, target: 50 }, [], now)).toBeNull()
   })
+  it('counts cigarettes, not percent, for a picked limit above 10', () => {
+    const picked = { ...limit, target: 15, redMeanTitle: 'DAILY LIMIT' }
+    expect(dailyLimitUsage(picked, smoked(16), now)).toEqual({ used: 16, limit: 15, over: 1, percent: 100 })
+    expect(goalCurrent(picked, smoked(4), now)).toBe(11)
+  })
 })
 
 describe('weekToDateChange', () => {

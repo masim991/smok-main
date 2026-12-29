@@ -102,7 +102,23 @@
     "signUp": "Sign up",
     "creatingAccount": "Creating account...",
     "verifyTitle": "Verify email",
-    "verifyBody": "We sent a verification link to your email. Please check it and sign in again."
+    "verifyBody": "We sent a verification link to your email. Please check it and sign in again.",
+    "forgot": "Forgot your password?",
+    "resetTitle": "Reset password",
+    "resetSubtitle": "We'll email you a number code.",
+    "sendCode": "Send code",
+    "sending": "Sending...",
+    "codeSent": "If this email has an account, a code is on its way. Check your spam folder too.",
+    "code": "Code from the email",
+    "newPassword": "New password",
+    "savePassword": "Save new password",
+    "saving": "Saving...",
+    "resetMissing": "Enter the code and a new password.",
+    "emailMissing": "Enter your email.",
+    "resetFailed": "Couldn't change the password",
+    "sendFailed": "Couldn't send the code",
+    "resetDone": "Password changed",
+    "resetDoneBody": "You'll need to sign in again on your other devices."
   },
   "dashboard": {
     "noActive": "No active goal",
@@ -249,6 +265,7 @@
       "peak": "Highest: {{names}}, {{max}}."
     },
     "title": "Stats",
+    "empty": { "title": "No logs yet", "body": "Once you log, you'll see when and how much you smoked here.", "action": "Go to the log" },
     "weekly": "Weekly",
     "monthly": "Monthly",
     "stats": {
@@ -383,7 +400,7 @@
     "signOutDesc": "Records on this device are kept.",
     "signOutConfirm": "Sign out of this account?",
     "deleteAccount": "Delete account",
-    "deleteAccountDesc": "Removes your account. Records saved on this device stay.",
+    "deleteAccountDesc": "Deletes your account and the records on the server. This can't be undone. Records saved on this phone stay.",
     "deleteWarnTitle": "Delete account?",
     "deleteWarnBody": "Your server account will be deleted. Records saved on this device will remain.",
     "deleteWarnBodyActive_one": "You have {{count}} active goal. Your server account will be deleted; records saved on this device will remain.",
@@ -465,15 +482,15 @@
       "Stick to today's limit. No exceptions.",
       "Cravings ease in a few minutes. Hold on.",
       "Stay under the limit you set.",
-      "Set the excuses aside. Follow the plan for today.",
+      "Decide about the next one again in 10 minutes.",
       "Check your log and finish the day as planned."
     ],
     "messagesTough": [
       "Don't smoke now. Check today's limit first.",
-      "Skip this one. You've already made your plan.",
+      "Skip this one.",
       "There is no \"just one\". Don't touch it.",
-      "You set this goal. Don't break it yourself.",
-      "Don't let the craving win. Hold on for a few minutes."
+      "You picked today's limit. Stop there.",
+      "The craving will ease soon. Hold on for a few minutes."
     ],
     "messages": [
       "Today's plan is all you need to keep.",
@@ -520,8 +537,7 @@
     "dwellCheck": "Are you smoking right now?",
     "segmentZones": "Smoking areas",
     "segmentStay": "Stay alerts",
-    "stayWebOnly": "Stay detection and alerts work only in the phone app.",
-    "nearZone": "You're near a smoking area."
+    "stayWebOnly": "Stay detection and alerts work only in the phone app."
   },
   "home": {
     "todayTitle": "Today",
@@ -567,7 +583,7 @@
           "title": "What this covers",
           "body": [
             "What this app uses, why, where it is kept and when it is deleted.",
-            "In effect from 28 December 2026."
+            "In effect from 29 December 2026."
           ]
         },
         {
@@ -585,14 +601,14 @@
           "body": [
             "When you open the map, your position is used to show smoking areas nearby. The part of the map you are looking at, and a margin around it, is sent to the server to find the areas in it.",
             "Your position and movements are not stored on the server. Only the position of a smoking area you add is stored.",
-            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this.",
+            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this. Signing out or deleting your account also stops it and removes the chosen place from the phone.",
             "A log made from a stay may include the name of the place or a mark that it was logged from a stay."
           ]
         },
         {
           "title": "Where it is kept and for how long",
           "body": [
-            "Logs and goals are kept both on your phone and on the server.",
+            "Logs and goals are kept both on your phone and on the server. They are left out of Android phone backups, so logs not yet sent to the server are lost when you change phones.",
             "The server is a database in Singapore run by Supabase. Data is sent over the internet while you use the app: the account, logs, goals, smoking areas and reports described above.",
             "It is kept until you delete your account. Reports may be deleted earlier, once they have been checked."
           ]

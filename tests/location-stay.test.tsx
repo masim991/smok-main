@@ -10,10 +10,13 @@ const m = vi.hoisted(() => ({
   started: [] as Record<string, unknown>[],
   sent: [] as string[],
   change: [] as ((state: string) => void)[],
+  stopped: 0,
+  auth: { user: { id: 'a' } as { id: string } | null, loading: false, authError: null as string | null },
   task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
 }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => m.auth }));
 vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Alert: { alert: (title: string, _: string, buttons?: { onPress?: () => void }[]) => { m.asked.push(title); buttons?.at(-1)?.onPress?.(); } }, AppState: { currentState: 'active', addEventListener: (_: string, fn: (state: string) => void) => { m.change.push(fn); return { remove() { m.change = m.change.filter(f => f !== fn); } }; } } }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); } } }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => m.store.get(k) ?? null, setItem: async (k: string, v: string) => { m.store.set(k, v); }, multiRemove: async (ks: string[]) => { ks.forEach(k => m.store.delete(k)); } } }));
 vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: typeof m.task) => { m.task = task; } }));
 vi.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted' }, Accuracy: { Balanced: 3, High: 4 }, ActivityType: { Other: 1 },
@@ -22,7 +25,8 @@ vi.mock('expo-location', () => ({
   requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
   getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
   getProviderStatusAsync: async () => ({ networkAvailable: m.network }),
-  hasStartedLocationUpdatesAsync: async () => false,
+  hasStartedLocationUpdatesAsync: async () => true,
+  stopLocationUpdatesAsync: async () => { m.stopped += 1; },
   startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
 }));
 vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
@@ -40,7 +44,7 @@ function Probe() { stay = useLocationStay(); return null; }
 const target = { latitude: 37.5, longitude: 127, radius: 50 };
 
 beforeEach(() => {
-  Object.assign(m, { background: true, network: true, asked: [], started: [], sent: [] });
+  Object.assign(m, { background: true, network: true, asked: [], started: [], sent: [], stopped: 0, auth: { user: { id: 'a' }, loading: false, authError: null } });
   m.store = new Map([['stay_monitor_settings', JSON.stringify(target)], ['stay_monitor_enabled', 'true']]);
 });
 afterEach(async () => { await act(async () => { tree?.unmount(); }); });
@@ -54,6 +58,21 @@ it('restarts at launch without asking again, and keeps running without backgroun
   expect(stay.permissions).toMatchObject({ locationGranted: true, backgroundLocationGranted: false });
   await act(async () => { await stay.toggleEnabled(true); });
   expect(m.asked).toEqual(['stayAlert.backgroundTitle', 'background']); // the reason comes first
+});
+
+it('stops and forgets the place on sign-out, but not when the phone starts offline', async () => {
+  m.auth = { user: null, loading: false, authError: 'offline' };
+  await launch();
+  expect(m.stopped).toBe(0);
+  expect(m.store.has('stay_monitor_settings')).toBe(true);
+  const show = (user: { id: string } | null) => act(async () => { m.auth = { ...m.auth, user }; tree!.update(<LocationStayProvider><Probe /></LocationStayProvider>); });
+  await show({ id: 'a' });
+  expect(stay.enabled).toBe(true);
+  await show(null);
+  expect(m.stopped).toBe(1);
+  expect(stay.enabled).toBe(false);
+  expect(stay.settings.latitude).toBeNull();
+  expect([...m.store.keys()].filter(k => k.startsWith('stay_monitor'))).toEqual([]);
 });
 
 it('asks the phone for updates that also arrive while the user sits still', async () => {

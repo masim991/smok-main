@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useData } from '@/components/contexts/DataContext'
+import { router } from 'expo-router'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { dailyCounts, dailyLimitUsage, localDayKey, weekSummary } from '@/lib/recordMetrics'
 import type { ChartItem } from '@/lib/chartSummary'
 import { historyReports, historyStats, recentMonths, threeHourBlocks } from '@/lib/historyMetrics'
@@ -46,6 +48,13 @@ export default function HistoryTab() {
   ))
   const notes = ([['topEmotions', reports.emotion], ['topContexts', reports.context], ['topPlaces', reports.place]] as const).filter(([, list]) => list.length > 0)
 
+  if (entries.length === 0) return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScreenHeader title={t('history.title')} />
+      <EmptyState icon={null} title={t('history.empty.title')} body={t('history.empty.body')} action={{ label: t('history.empty.action'), onPress: () => router.navigate({ pathname: '/(tabs)/log' } as any) }} />
+    </View>
+  )
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScreenHeader title={t('history.title')} />
@@ -61,7 +70,7 @@ export default function HistoryTab() {
             <BarChart
               title={t('history.titles.week')}
               summary={total => t('history.chart.week', { total })}
-              items={weekSummary(entries, new Date()).map((item, i) => weekdayItem(item.cigarettes, i))}
+              items={weekSummary(entries, new Date()).map((item, i) => ({ ...weekdayItem(item.cigarettes, i), upcoming: item.date > localDayKey(new Date()) }))}
             />
           ) : (
             <BarChart

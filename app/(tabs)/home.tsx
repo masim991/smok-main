@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   unit: { fontSize: fontSize.bodyLarge },
   // Wraps to two rows when large text no longer fits side by side.
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  action: { flexGrow: 1, flexBasis: 130 },
+  action: { flexGrow: 1, minWidth: 130 },
   over: { fontSize: fontSize.bodyLarge, fontWeight: '700' },
   value: { fontSize: fontSize.title, fontWeight: '700' },
 });

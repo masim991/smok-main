@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from '../contexts/AuthContext'
 const mocks = vi.hoisted(() => ({
   functionResult: { data: null as null | { deleted: boolean; userId: string }, error: null as null | { message: string } },
   signOutCalls: 0,
+  calls: [] as unknown[],
+  updateError: null as null | { message: string },
   tableCalls: 0,
 }))
 
@@ -15,7 +17,9 @@ vi.mock('@/lib/supabase', () => ({
       getSession: async () => ({ data: { session: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
       getUser: async () => ({ data: { user: { id: 'account-a' } }, error: null }),
-      signOut: async () => { mocks.signOutCalls++; return { error: null } },
+      signOut: async (o?: unknown) => { mocks.signOutCalls++; mocks.calls.push(o); return { error: null } },
+      verifyOtp: async (o: { token: string }) => { mocks.calls.push(o); return { error: o.token === '123456' ? null : { message: 'expired' } } },
+      updateUser: async (o: unknown) => { mocks.calls.push(o); return { error: mocks.updateError } },
     },
     functions: { invoke: async () => mocks.functionResult },
     from: () => { mocks.tableCalls++; return {} },
@@ -26,7 +30,7 @@ let tree: ReactTestRenderer | undefined
 let auth: ReturnType<typeof useAuth>
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-beforeEach(() => { mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0 })
+beforeEach(() => { mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null })
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
 async function mount() {
@@ -56,5 +60,23 @@ describe('account deletion confirmation', () => {
     const result = await auth.deleteAccount()
     expect(result).toEqual({})
     expect(mocks.signOutCalls).toBe(1)
+  })
+})
+
+describe('password reset', () => {
+  it('changes nothing with a wrong code', async () => {
+    await mount()
+    expect(await auth.resetPassword('a@b.test', '000000', 'new')).toEqual({ error: 'expired', signedIn: false })
+    expect(mocks.calls).toHaveLength(1)
+  })
+
+  it('signs other devices out, and does not need the used code again when the password was refused', async () => {
+    await mount()
+    mocks.updateError = { message: 'too short' }
+    expect(await auth.resetPassword('a@b.test', '123456', 'x')).toEqual({ error: 'too short', signedIn: true })
+    mocks.updateError = null
+    mocks.calls = []
+    expect(await auth.resetPassword('a@b.test', null, 'longer')).toEqual({ signedIn: true })
+    expect(mocks.calls).toEqual([{ password: 'longer' }, { scope: 'others' }])
   })
 })

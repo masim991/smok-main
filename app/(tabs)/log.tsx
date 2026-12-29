@@ -85,7 +85,7 @@ export default function LogTab() {
           container: {
             borderRadius: minTouch / 2,
             ...status,
-            ...(selected && (status ? { borderWidth: 3, borderColor: colors.primary } : { backgroundColor: colors.primary })),
+            ...(selected && (status ? { outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', outlineColor: colors.primary } : { backgroundColor: colors.primary })),
           },
           text: {
             color: count > 3 ? colors.onStatus : count > 0 ? colors.text : selected ? colors.onPrimary : colors.text,

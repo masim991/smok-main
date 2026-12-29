@@ -1,5 +1,6 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '@/contexts/ThemeContext'
 import { focusOutline, fontSize, radius, space } from './tokens'
 
@@ -13,7 +14,12 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
   const { colors } = useTheme()
   const body = (
     <>
-      {title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text> : null}
+      {title ? (
+        <View style={styles.head}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+          {onPress ? <ChevronRight size={20} color={colors.textSecondary} /> : null}
+        </View>
+      ) : null}
       {children}
     </>
   )
@@ -37,6 +43,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.sm },
-  title: { fontSize: fontSize.heading, fontWeight: '700' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  title: { flexShrink: 1, fontSize: fontSize.heading, fontWeight: '700' },
   pressed: { opacity: 0.8 },
 })

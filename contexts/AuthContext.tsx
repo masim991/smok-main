@@ -21,6 +21,9 @@ interface AuthContextType {
   authError: string | null;
   signIn: (email: string, password: string) => Promise<{ error?: string }>; // 이메일/비밀번호 로그인
   signUp: (email: string, password: string, nickname?: string) => Promise<{ error?: string; emailSent?: boolean }>; // 회원가입
+  sendResetCode: (email: string) => Promise<{ error?: string }>;
+  // With the code from the e-mail. `signedIn` tells that the code was accepted, so only the password has to be tried again.
+  resetPassword: (email: string, code: string | null, password: string) => Promise<{ error?: string; signedIn: boolean }>;
   signOut: () => Promise<void>; // 로그아웃
   updateNickname: (nickname: string) => Promise<{ error?: string }>; // 닉네임 업데이트
   deleteAccount: () => Promise<{ error?: string }>; // 계정 삭제
@@ -119,6 +122,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const sendResetCode = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      return error ? { error: errorMessage(error) } : {};
+    } catch (e) {
+      return { error: errorMessage(e) };
+    }
+  };
+
+  const resetPassword = async (email: string, code: string | null, password: string) => {
+    let signedIn = code === null;
+    try {
+      if (code !== null) {
+        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+        if (error) return { error: errorMessage(error), signedIn };
+        signedIn = true;
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return { error: errorMessage(error), signedIn };
+      // Whoever knew the old password must not stay signed in. The new password already holds, so a failure here is only logged.
+      const others = await supabase.auth.signOut({ scope: 'others' });
+      if (others.error) console.warn('[auth] other devices stay signed in', others.error.message);
+      return { signedIn };
+    } catch (e) {
+      return { error: errorMessage(e), signedIn };
+    }
+  };
+
   // 로그아웃
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -167,6 +198,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         authError,
         signIn,
         signUp,
+        sendResetCode,
+        resetPassword,
         signOut,
         updateNickname,
         deleteAccount,

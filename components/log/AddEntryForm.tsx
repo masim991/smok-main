@@ -109,7 +109,7 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
             </View>
             <View style={styles.countRow}>
               <Text style={[label, styles.countLabel]}>{t('log.minute')}</Text>
-              <Stepper label={t('log.minute')} value={ten} min={0} max={lastTen} valueText={String(at.getMinutes())} onChange={n => setPicked({ hour: at.getHours(), minute: n * 10 })} />
+              <Stepper label={t('log.minute')} value={ten} min={0} max={lastTen} valueText={String(at.getMinutes())} onChange={n => setPicked({ hour: at.getHours(), minute: n < ten && at.getMinutes() % 10 ? ten * 10 : n * 10 })} />
             </View>
             <Text style={[label, { fontWeight: '600' }]}>
               {t('log.savedAt', { time: at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) })}

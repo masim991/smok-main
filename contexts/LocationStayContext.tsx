@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, Platform, Alert } from 'react-native';
 import { notify } from '@/components/ui/dialogs';
+import { useAuth } from '@/contexts/AuthContext';
 import i18n from '@/i18n';
 import { DEFAULT_RUNTIME, DEFAULT_SETTINGS, LOCATION_STAY_TASK, STORAGE_KEYS, type RuntimeState, type StaySettings } from '@/components/services/location/stayTask';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
@@ -45,6 +46,8 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   });
   const [runtime, setRuntime] = useState<RuntimeState>(DEFAULT_RUNTIME);
   const appState = useRef<AppStateStatus>(AppState.currentState);
+  const { user, loading: authLoading, authError } = useAuth();
+  const [loaded, setLoaded] = useState(false);
 
   // Load persisted state
   useEffect(() => {
@@ -61,6 +64,7 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       } catch (e) {
         console.error('Failed to load stay monitor state', e);
       }
+      setLoaded(true);
     })();
   }, []);
 
@@ -101,14 +105,14 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   // `askBackground` only on the user's own tap: on Android 11+ that question opens the phone's settings.
   const checkPermissions = useCallback(async (askBackground: boolean): Promise<boolean> => {
     try {
+      // Both stores want the reason shown before any location question. On Android the background one is a settings screen.
+      const now = await Location.getBackgroundPermissionsAsync();
+      const ask = askBackground && !now.granted && now.canAskAgain && await explainBackground();
       const { status: fg } = await Location.requestForegroundPermissionsAsync();
       const locationGranted = fg === Location.PermissionStatus.GRANTED;
 
       let backgroundLocationGranted = false;
       if (locationGranted) {
-        // Both stores want the reason shown before the background question, which on Android is a settings screen.
-        const now = await Location.getBackgroundPermissionsAsync();
-        const ask = askBackground && !now.granted && now.canAskAgain && await explainBackground();
         const bg = await (ask ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
         backgroundLocationGranted = bg.status === Location.PermissionStatus.GRANTED;
       }
@@ -216,6 +220,23 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       await startBackgroundUpdates();
     })().catch(error => console.error('Failed to start stay updates', error));
   }, [enabled, startBackgroundUpdates, checkPermissions]);
+
+  // Signed out or account deleted: the switch is behind the sign-in, and the place must not pass to the next account.
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (user) { wasSignedIn.current = true; return; }
+    // After a start without internet `user` can be empty although the account is still signed in.
+    if (!loaded || authLoading || (authError && !wasSignedIn.current)) return;
+    wasSignedIn.current = false;
+    setEnabled(false);
+    setSettingsState(DEFAULT_SETTINGS);
+    setRuntime(DEFAULT_RUNTIME);
+    accuracyInUse.current = null;
+    void (async () => {
+      await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
+      if (Platform.OS !== 'web') await stopBackgroundUpdates();
+    })().catch(error => console.error('Failed to stop stay updates', error));
+  }, [user, loaded, authLoading, authError, stopBackgroundUpdates]);
 
   // Android cannot change these options in the background, so this is the moment to do it.
   useEffect(() => {

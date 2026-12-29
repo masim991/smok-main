@@ -20,14 +20,21 @@ export function BarChart({ title, summary, items }: { title: string; summary: (t
       </Text>
       {total > 0 ? (
         <View accessible accessibilityRole="image" accessibilityLabel={chartLabel(title, items)} style={styles.chart}>
+          <View style={styles.bars}>
           {items.map(item => (
             <View key={item.name} style={styles.column}>
               {/* Eight narrow columns: text grows only as far as its column, any wider and it breaks inside a word. */}
-              <Text maxFontSizeMultiplier={item.label.includes('\n') ? 1.3 : undefined} style={[styles.value, { color: colors.text }]}>{item.value}</Text>
+              <Text maxFontSizeMultiplier={item.label.includes('\n') ? 1.3 : undefined} style={[styles.value, { color: colors.text }]}>{item.upcoming ? '' : item.value}</Text>
               <View style={[styles.bar, { height: (item.value / max) * BAR_MAX, backgroundColor: colors.primary }]} />
-              <Text maxFontSizeMultiplier={item.label.includes('\n') ? 1.1 : undefined} style={[styles.label, { color: colors.text }]}>{item.label}</Text>
             </View>
           ))}
+          </View>
+          {/* Their own row: a label that wraps must not lift its bar off the shared baseline. */}
+          <View style={styles.labels}>
+          {items.map(item => (
+            <Text key={item.name} maxFontSizeMultiplier={item.label.includes('\n') ? 1.1 : undefined} style={[styles.label, { color: colors.text }]}>{item.label}</Text>
+          ))}
+          </View>
         </View>
       ) : null}
     </View>
@@ -38,9 +45,11 @@ const styles = StyleSheet.create({
   block: { gap: space.sm },
   title: { fontSize: fontSize.bodyLarge, fontWeight: '700' },
   summary: { fontSize: fontSize.bodyLarge, lineHeight: 24 },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', marginTop: space.sm },
+  chart: { marginTop: space.sm, gap: space.xs },
+  bars: { flexDirection: 'row', alignItems: 'flex-end' },
+  labels: { flexDirection: 'row' },
   column: { flex: 1, alignItems: 'center', gap: space.xs },
   value: { fontSize: 14, fontWeight: '600' },
   bar: { width: '64%', maxWidth: 40, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  label: { fontSize: 14, textAlign: 'center' },
+  label: { flex: 1, fontSize: 14, textAlign: 'center' },
 })
