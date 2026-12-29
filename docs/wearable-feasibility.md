@@ -292,6 +292,21 @@ UniMTS는 더 낮았고, 합쳐도 0.01 정도만 올랐다. UniMTS 자체를 �
 - 연구용 자료라 저자 허락 없이 이 자료로 배운 모델을 앱에 넣지 않는다.
 - 인용: Shoaib, Scholten, Havinga, Incel, "A hierarchical lazy smoking detection algorithm using smartwatch sensors", IEEE Healthcom 2016.
 
+### 실제 Apple Watch 자료로 잘못 울림 시험 (2026-12-29)
+아무도 담배를 피우지 않은 공개 자료다. 울리면 모두 틀린 것이다. 규칙은 파일을 열기 전에 정했고 모델은 그대로 썼다.
+
+| 자료 | 시험한 양 | 잘못 울림 |
+|---|---|---|
+| [어린이 활동](https://zenodo.org/records/14875672) (Series 7, CC BY 4.0) | 19개, 7.2시간 | 0번 |
+| [수면](https://physionet.org/content/sleep-accel/1.0.0/) (성인 6명, ODC-By) | 48.4시간 | 1번 |
+| [걷기, 뛰기, 계단](https://zenodo.org/records/15393332) (Series 10, CC BY 4.0) | 28개, 0.8시간 | 0번 |
+
+- Apple Watch 값을 모델에 맞게 바꾸는 방법이 맞다는 것을 누운 자세의 중력 방향으로 확인했다.
+- **흡연을 찾는지는 알 수 없다.** 전혀 울리지 않는 모델도 이 시험은 통과한다. Apple Watch로 녹음한 흡연 공개 자료는 찾지 못했다.
+- 쉬운 조건이다. 가장 약한 "음료 마시기"가 따로 들어 있지 않고, 걷기 녹음은 2분 안팎이라 울리기 어렵다.
+- 어린이 자료에는 GPS 위치가 있어 받는 중에 버리고 움직임 값만 남겼다.
+- [ArWISE](https://datadryad.org/dataset/doi:10.5061/dryad.jdfn2z3nm)(854명, 일상, CC0)는 자동 내려받기가 막혀 있어 받지 못했다.
+
 결론: 공개 자료를 더 모으는 것만으로는 90%에 가까워지지 않았다. 다음은 실제로 쓸 Apple Watch로 본인 기록을 모아 그 기기와 그 사람에게 맞추는 것이다.
 
 ### 시험 순서
