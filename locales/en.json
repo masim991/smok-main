@@ -484,7 +484,7 @@
       "Note"
     ],
     "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them.",
-    "deleteFailed": "Your account was not deleted. Check your internet connection and try again. Your logs are still there.",
+    "deleteFailed": "We could not confirm that your account was deleted. Check your internet connection and try again. The logs on this phone are still there.",
     "deletedNotSignedOut": "Your account was deleted, but signing out failed. Close the app completely and open it again."
   },
   "notifications": {
