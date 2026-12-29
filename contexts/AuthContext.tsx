@@ -1,6 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { eraseAccountData } from '@/lib/accountStorage';
 import { errorMessage } from '@/lib/errorMessage';
+import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
 
 // 인증된 사용자 최소 정보 모델
@@ -180,10 +183,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (result.data?.deleted !== true || result.data?.userId !== uid) {
         return { error: 'Server did not confirm account deletion' };
       }
+      // The account is gone, so signing out must go on even if the phone cannot remove its records.
+      const erased = await eraseAccountData(AsyncStorage, uid).then(() => true, e => { console.error('[auth] records stay on the phone', e); return false; });
       const signOutResult = await supabase.auth.signOut();
       if (signOutResult.error) return { error: `Account deleted, but sign-out failed: ${signOutResult.error.message}` };
       setUser(null);
-      return {};
+      return erased ? {} : { error: i18n.t('settings.deletedNotPhone') };
     } catch (e: any) {
       return { error: errorMessage(e) };
     }

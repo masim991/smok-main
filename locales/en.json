@@ -402,11 +402,11 @@
     "signOutDesc": "Records on this device are kept.",
     "signOutConfirm": "Sign out of this account?",
     "deleteAccount": "Delete account",
-    "deleteAccountDesc": "Deletes your account and the records on the server. This can't be undone. Records saved on this phone stay.",
+    "deleteAccountDesc": "Deletes your account and your logs from the server and this phone. This cannot be undone. Export the logs you want to keep first.",
     "deleteWarnTitle": "Delete account?",
-    "deleteWarnBody": "Your server account will be deleted. Records saved on this device will remain.",
-    "deleteWarnBodyActive_one": "You have {{count}} active goal. Your server account will be deleted; records saved on this device will remain.",
-    "deleteWarnBodyActive_other": "You have {{count}} active goals. Your server account will be deleted; records saved on this device will remain.",
+    "deleteWarnBody": "All your logs on the server and on this phone will be deleted. This cannot be undone.",
+    "deleteWarnBodyActive_one": "You have {{count}} active goal. Your goals and logs on the server and on this phone will be deleted. This cannot be undone.",
+    "deleteWarnBodyActive_other": "You have {{count}} active goals. Your goals and logs on the server and on this phone will be deleted. This cannot be undone.",
     "deleteConfirmYes": "Delete account",
     "deleteConfirmNo": "Cancel",
     "deleted": "Your account has been deleted.",
@@ -482,7 +482,8 @@
       "Situation",
       "Place",
       "Note"
-    ]
+    ],
+    "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them."
   },
   "notifications": {
     "reminderTitle": "Today's goal",
@@ -639,7 +640,7 @@
           "body": [
             "Delete logs in the Log tab and goals in the Goals tab. Tap a log to change it.",
             "Delete account in Settings removes your account, logs, goals, reports and any smoking areas you added earlier from the server.",
-            "Logs saved on your phone stay after the account is deleted. To remove them, uninstall the app or clear its data."
+            "Deleting your account also removes its logs from this phone. Logs left on another phone go when you delete the app there."
           ]
         },
         {

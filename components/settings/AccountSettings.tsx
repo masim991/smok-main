@@ -69,6 +69,8 @@ export function ProfileSection({ styles }: { styles: SettingsStyles }) {
   );
 }
 
+const exportFile = () => new File(Paths.cache, 'smok-logs.csv');
+
 // Sign-out and account deletion. Moved verbatim from the settings screen with the sign-out handler.
 export function AccountSection({ styles }: { styles: SettingsStyles }) {
   const { t } = useTranslation();
@@ -77,7 +79,7 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
 
   const exportLogs = async () => {
     try {
-      const file = new File(Paths.cache, 'smok-logs.csv');
+      const file = exportFile();
       file.create({ overwrite: true });
       file.write(entriesCsv(entries, t('settings.exportHeader', { returnObjects: true }) as string[]));
       await shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' });
@@ -143,6 +145,7 @@ export function AccountSection({ styles }: { styles: SettingsStyles }) {
                     destructive: true,
                     onConfirm: async () => {
                       const res = await deleteAccount();
+                      if (Platform.OS !== 'web') try { if (exportFile().exists) exportFile().delete(); } catch (e) { console.warn('[export] file not removed', e); }
                       if (res.error) notify(t('common.error'), res.error);
                       else notify(t('settings.deleted'));
                     },

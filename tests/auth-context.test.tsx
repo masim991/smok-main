@@ -1,9 +1,14 @@
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { ENTRIES_STORAGE_KEY, writeAccountData } from '../lib/accountStorage'
+import { candidatesKey, DETECTION_EVENTS_KEY } from '../lib/detectionCandidates'
+import { accountDataKey } from '../lib/syncPolicy'
 
 const mocks = vi.hoisted(() => ({
+  phone: new Map<string, string>(),
   functionResult: { data: null as null | { deleted: boolean; userId: string }, error: null as null | { message: string } },
   signOutCalls: 0,
   calls: [] as unknown[],
@@ -11,6 +16,13 @@ const mocks = vi.hoisted(() => ({
   tableCalls: 0,
 }))
 
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: async (key: string) => mocks.phone.get(key) ?? null,
+    setItem: async (key: string, value: string) => { mocks.phone.set(key, value) },
+    multiRemove: async (keys: string[]) => { keys.forEach(key => mocks.phone.delete(key)) },
+  },
+}))
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -30,7 +42,7 @@ let tree: ReactTestRenderer | undefined
 let auth: ReturnType<typeof useAuth>
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-beforeEach(() => { mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null })
+beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]); mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null })
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
 async function mount() {
@@ -44,6 +56,7 @@ describe('account deletion confirmation', () => {
     mocks.functionResult = { data: null, error: { message: 'unavailable' } }
     const result = await auth.deleteAccount()
     expect(result.error).toContain('unavailable')
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
     expect(mocks.tableCalls).toBe(0)
   })
@@ -60,6 +73,19 @@ describe('account deletion confirmation', () => {
     const result = await auth.deleteAccount()
     expect(result).toEqual({})
     expect(mocks.signOutCalls).toBe(1)
+  })
+  it('removes only the deleted account from the phone, and a late save does not bring it back', async () => {
+    await mount()
+    const snapshot = { entries: [], goals: [], pending: [], legacyImported: true }
+    const event = (owner: string) => ({ key: `${owner}:stay:1`, owner, at: '2026-12-29T00:00:00Z', stayKey: 'stay:1' })
+    mocks.phone = new Map([
+      [accountDataKey('account-a'), JSON.stringify(snapshot)], [candidatesKey('account-a'), '[]'], [ENTRIES_STORAGE_KEY, '[]'],
+      [accountDataKey('account-b'), 'b'], [DETECTION_EVENTS_KEY, JSON.stringify([event('account-a'), event('account-b')])],
+    ])
+    mocks.functionResult = { data: { deleted: true, userId: 'account-a' }, error: null }
+    await auth.deleteAccount()
+    await writeAccountData(AsyncStorage, 'account-a', snapshot)
+    expect([...mocks.phone]).toEqual([[accountDataKey('account-b'), 'b'], [DETECTION_EVENTS_KEY, JSON.stringify([event('account-b')])]])
   })
 })
 
