@@ -35,6 +35,7 @@ export default function SmokingZonesMap() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const mapRef = useRef<AppMapHandle | null>(null);
+  const mapTouched = useRef(false);
   const [region, setRegion] = useState<Region | null>(null);
   const [myLocation, setMyLocation] = useState<Point | null>(null);
   // Why there is no position yet.
@@ -174,10 +175,10 @@ export default function SmokingZonesMap() {
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         };
-        // A map already shown while waiting goes to the position, unless the user has moved it.
+        // A map already shown while waiting goes to the position, unless the user has touched it or gone to a place from the list.
         const shown = latestRef.current?.region;
         if (!shown) setRegion(initialRegion);
-        else if (Math.abs(shown.latitude - FALLBACK_REGION.latitude) < 0.001 && Math.abs(shown.longitude - FALLBACK_REGION.longitude) < 0.001) mapRef.current?.animateToRegion(initialRegion, 500);
+        else if (!mapTouched.current && Math.abs(shown.latitude - FALLBACK_REGION.latitude) < 0.001 && Math.abs(shown.longitude - FALLBACK_REGION.longitude) < 0.001) mapRef.current?.animateToRegion(initialRegion, 500);
         setMyLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
         if (!shown) await latestRef.current?.fetchZones(initialRegion);
         if (disposed) return;
@@ -242,7 +243,7 @@ export default function SmokingZonesMap() {
         {mapError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{mapError}</Text>}
         {autoRecordError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('map.autoRecordFailed')}: {autoRecordError}</Text>}
       </View>}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} onTouchStart={() => { if (region) mapTouched.current = true; }}>
         {region ? null : (
           <View style={styles.finding} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('map.finding')}>
             <ActivityIndicator size="large" color={colors.primary} />
