@@ -1,11 +1,13 @@
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { AuthProvider, useAuth } from '../contexts/AuthContext'
 import { ENTRIES_STORAGE_KEY, writeAccountData } from '../lib/accountStorage'
 import { candidatesKey, DETECTION_EVENTS_KEY } from '../lib/detectionCandidates'
 import { accountDataKey } from '../lib/syncPolicy'
+import i18n from 'i18next'
+import ko from '../locales/ko.json'
 
 const mocks = vi.hoisted(() => ({
   phone: new Map<string, string>(),
@@ -42,6 +44,7 @@ let tree: ReactTestRenderer | undefined
 let auth: ReturnType<typeof useAuth>
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+beforeAll(async () => { await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } }) })
 beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]); mocks.functionResult = { data: null, error: null }; mocks.signOutCalls = 0; mocks.tableCalls = 0; mocks.calls = []; mocks.updateError = null })
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
@@ -55,7 +58,7 @@ describe('account deletion confirmation', () => {
     await mount()
     mocks.functionResult = { data: null, error: { message: 'unavailable' } }
     const result = await auth.deleteAccount()
-    expect(result.error).toContain('unavailable')
+    expect(result.error).toBe(ko.settings.deleteFailed)
     expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
     expect(mocks.tableCalls).toBe(0)
@@ -64,7 +67,8 @@ describe('account deletion confirmation', () => {
     await mount()
     mocks.functionResult = { data: { deleted: true, userId: 'another-user' }, error: null }
     const result = await auth.deleteAccount()
-    expect(result.error).toBeTruthy()
+    expect(result.error).toBe(ko.settings.deleteFailed)
+    expect(mocks.phone.has(accountDataKey('account-a'))).toBe(true)
     expect(mocks.signOutCalls).toBe(0)
   })
   it('signs out only after a matching confirmation', async () => {

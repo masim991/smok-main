@@ -483,7 +483,9 @@
       "Place",
       "Note"
     ],
-    "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them."
+    "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them.",
+    "deleteFailed": "Your account was not deleted. Check your internet connection and try again. Your logs are still there.",
+    "deletedNotSignedOut": "Your account was deleted, but signing out failed. Close the app completely and open it again."
   },
   "notifications": {
     "reminderTitle": "Today's goal",

@@ -56,7 +56,8 @@ npm run android
 | `locales/` | 한국어·영어 문구. 두 파일의 키는 같아야 합니다 |
 | `supabase/` | 데이터베이스 변경 SQL, 계정 삭제 함수 |
 | `tests/` | 자동 테스트 (Vitest) |
-| `tools/` | 흡연 감지 모델을 PC에서 다시 학습하는 도구. 모델은 아직 앱 기능에 연결되지 않음 |
+| `tools/smoke-model/` | 흡연 감지 모델을 PC에서 다시 학습하고 시계 녹음으로 확인하는 도구. 모델은 아직 앱 기능에 연결되지 않음 |
+| `tools/build-pages.mjs` | 스토어에 필요한 개인정보 처리방침과 계정 삭제 안내 웹페이지를 앱 문구로 만듦 |
 | `docs/` | 조사와 설계 기록 |
 
 전역 상태는 [app/_layout.tsx](app/_layout.tsx)에서 `Theme → Auth → Settings → Data → Detection → LocationStay` 순서로 감쌉니다. 안쪽은 바깥쪽을 쓸 수 있습니다.
