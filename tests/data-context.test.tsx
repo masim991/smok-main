@@ -9,6 +9,7 @@ import { goalToRemote } from '../lib/remoteRecords';
 
 const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
+  appState: (_state: string): void => undefined,
   remoteEntries: [] as SmokeEntry[],
   remoteGoals: [] as unknown[],
   writeError: null as null | string,
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, listener: (state: string) => void) => { mocks.appState = listener; return { remove: () => undefined }; } } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({
@@ -115,6 +117,35 @@ describe('Phase 0 record regressions', () => {
       await model.addGoal({ type: 'smoke_free_days', target: 7, currentValue: 0, title: 'Clean week', description: '', difficulty: 'easy', icon: '7' });
     });
     expect(model.goals[0].currentValue).toBeLessThanOrEqual(new Date().getDay());
+  });
+
+  it('completes a smoke-free streak when the app comes back on a later day without a new log', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-14T03:00:00.000Z'));
+    await mount([]);
+    await act(async () => {
+      await model.addGoal({ type: 'streak', target: 2, currentValue: 0, title: 'Two days', description: '', difficulty: 'easy', icon: '2' });
+    });
+    vi.setSystemTime(new Date('2026-10-15T03:00:00.000Z'));
+    await act(async () => { mocks.appState('active'); });
+    expect(model.goals[0]).toMatchObject({ currentValue: 1, status: 'active' });
+    vi.setSystemTime(new Date('2026-10-16T03:00:00.000Z'));
+    await act(async () => { mocks.appState('active'); });
+    expect(model.goals[0]).toMatchObject({ currentValue: 2, status: 'completed' });
+  });
+
+  it('asks the account for logs of another device before it completes a streak on a new day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-14T03:00:00.000Z'));
+    await mount([], { id: 'account-a' });
+    await act(async () => {
+      await model.addGoal({ type: 'streak', target: 1, currentValue: 0, title: 'One day', description: '', difficulty: 'easy', icon: '1' });
+    });
+    mocks.remoteEntries = [{ id: 'other-phone', date: '2026-10-14T09:00:00.000Z', count: 1 }];
+    vi.setSystemTime(new Date('2026-10-15T03:00:00.000Z'));
+    await act(async () => { mocks.appState('active'); });
+    expect(model.entries.map(e => e.id)).toEqual(['other-phone']);
+    expect(model.goals[0]).toMatchObject({ currentValue: 0, status: 'active' });
   });
 
   it('keeps an offline local entry when a remote query returns empty', async () => {

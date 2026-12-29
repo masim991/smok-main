@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   user: { id: 'A' }, offline: false, hold: null as null | Promise<void>, tables: [] as string[],
   rows: { goals: new Map<string, any>(), entries: new Map<string, any>() } as Record<string, Map<string, any>>,
 }));
+vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove: () => undefined }) } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: m.user }) }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleGoalReminder: vi.fn(async () => undefined) } }));
