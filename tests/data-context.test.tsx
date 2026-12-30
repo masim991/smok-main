@@ -410,6 +410,12 @@ describe('goal and import behaviour (characterization)', () => {
     expect((await reminder()).mock.calls.map(c => c[0])).toEqual(['Streak']);
   });
 
+  it('announces a reached goal in the language of the app, not the one it was added in', async () => {
+    await mountAccount([], [goal({ type: 'streak', target: 2, title: '7-Day Streak', redMeanTitle: 'SEVEN DAY BATTLE' })]);
+    const title = ko.goals.templates.week_streak.title;
+    expect(await reminder()).toHaveBeenCalledWith(title, ko.notifications.goalReached.replace('{{title}}', title));
+  });
+
   it('does not write when progress is unchanged', async () => {
     await mountAccount([], [goal({ id: 'same', type: 'smoke_free_days', target: 7, startDate: NOW.toISOString() })]);
     expect(mocks.writes).toEqual([]);
