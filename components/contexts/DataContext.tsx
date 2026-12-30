@@ -132,7 +132,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     }
   }
 
-  // 목표 추가: 기본값/시작일 설정 후 로컬/원격 반영 + 알림 예약
+  // 목표 추가: 기본값/시작일 설정 후 로컬/원격 반영
   const addGoal = async (goal: Omit<Goal, "id" | "status" | "startDate" | "completedAt">) => {
     try {
       // If target is 0, calculate it based on user's average for reduction goals
@@ -150,14 +150,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
         currentValue: goal.currentValue || 0,
       }
       await saveLocal(current => current, current => [...current, newGoal], [{ table: 'goals', kind: 'upsert', id: newGoal.id, value: newGoal }])
-      
-      // Schedule notification for new goal
-      try {
-        await notificationService.scheduleGoalReminder(newGoal.title, newGoal.description)
-      } catch (notifError) {
-        console.log('Could not schedule notification:', notifError)
-      }
-      
       return newGoal
     } catch (error) {
       console.error("Error adding goal:", error)
