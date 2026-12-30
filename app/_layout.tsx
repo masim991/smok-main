@@ -8,6 +8,7 @@ import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { DataProvider } from '@/components/contexts/DataContext';
+import { useReminderSchedule } from '@/components/settings/useReminderSchedule';
 import '@/i18n';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { supabase } from '@/lib/supabase';
@@ -17,6 +18,11 @@ import { LocationStayProvider } from '@/contexts/LocationStayContext';
 // "auto" follows the phone's theme, not the one chosen in the app.
 function ThemedStatusBar() {
   return <StatusBar style={useTheme().theme === 'dark' ? 'light' : 'dark'} />;
+}
+
+function Reminders() {
+  useReminderSchedule();
+  return null;
 }
 
 export default function RootLayout() {
@@ -48,6 +54,7 @@ export default function RootLayout() {
               </Stack>
               </KeyboardAvoider>
               <ThemedStatusBar />
+              <Reminders />
             </LocationStayProvider>
             </DetectionProvider>
           </DataProvider>
