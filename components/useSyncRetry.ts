@@ -3,8 +3,10 @@ import { AppState } from 'react-native'
 import { useData } from '@/components/contexts/DataContext'
 
 const WAITS_MS = [30_000, 60_000, 120_000, 300_000] // the last one repeats
+const AWAY_MS = 60_000 // a sync reads every record, so not after each short look at another app
 
 // Retries a sync that the connection stopped: when the app comes back, and while it stays open.
+// Without an error it syncs when the app comes back: phones keep it open for days, and another device may have logged meanwhile.
 // Mounted once, in the tab layout, which stays mounted under every other screen.
 export function useSyncRetry() {
   const { syncRetryable, retrySync } = useData()
@@ -32,5 +34,17 @@ export function useSyncRetry() {
       void retry.current()
     })
     return () => { stop(); subscription.remove() }
+  }, [syncRetryable])
+
+  useEffect(() => {
+    if (syncRetryable) return // the retries above already sync when the app comes back
+    let leftAt: number | null = null
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') leftAt = Date.now()
+      if (state !== 'active') return
+      if (leftAt !== null && Date.now() - leftAt >= AWAY_MS) void retry.current()
+      leftAt = null
+    })
+    return () => subscription.remove()
   }, [syncRetryable])
 }

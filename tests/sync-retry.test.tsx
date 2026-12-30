@@ -38,6 +38,24 @@ it('stops once the sync worked, and for errors that a retry cannot help', async 
   expect(retry).not.toHaveBeenCalled();
 });
 
+it('gets the records of other devices when the app comes back, but not after a short look at another app', async () => {
+  await render(false);
+  m.change('background');
+  await pass(59);
+  m.change('active');
+  expect(retry).not.toHaveBeenCalled();
+  m.change('inactive'); // iOS, on the way out and back in
+  m.change('background');
+  await pass(60);
+  m.change('inactive');
+  m.change('active');
+  expect(retry).toHaveBeenCalledTimes(1);
+  m.change('inactive'); // the notification panel
+  await pass(100);
+  m.change('active');
+  expect(retry).toHaveBeenCalledTimes(1);
+});
+
 it('rests in the background, then retries at once and starts over at 30 seconds', async () => {
   await pass(30);
   m.change('background');
