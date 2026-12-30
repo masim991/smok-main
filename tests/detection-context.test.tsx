@@ -86,6 +86,27 @@ describe('detection queue', () => {
     expect(mocks.store.get(STAY_PENDING_COUNT_KEY)).toBe('0');
   });
 
+  it('auto-records a stay found days ago, with its own date', async () => {
+    mocks.user = { id: 'A' };
+    const at = new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString();
+    mocks.store.set(DETECTION_MODE_KEY, 'auto');
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A', at), event('bad', 'A', 'nope'), event('b1', 'B', at)]));
+    await mount();
+    await until(() => { expect(mocks.writes).toHaveLength(1); expect(model.candidates).toEqual([]); });
+    expect(mocks.writes[0]).toMatchObject({ count: 1, opts: { date: at } });
+    expect(mocks.store.get(DETECTION_EVENTS_KEY)).toBe('[]');
+  });
+
+  it('drops a stay nobody confirmed within a day', async () => {
+    mocks.user = { id: 'A' };
+    mocks.store.set(DETECTION_MODE_KEY, 'confirm');
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A', new Date(Date.now() - 25 * 60 * 60_000).toISOString())]));
+    await mount();
+    expect(model.candidates).toEqual([]);
+    expect(mocks.writes).toEqual([]);
+    expect(mocks.store.get(DETECTION_EVENTS_KEY)).toBe('[]');
+  });
+
   it('waits for review by default, and a saved mode wins over the old boolean', async () => {
     mocks.user = { id: 'A' };
     mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('a1', 'A')]));

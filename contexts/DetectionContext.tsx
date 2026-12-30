@@ -78,15 +78,15 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
     draining.current = true;
     try {
       const now = Date.now();
-      const { mine, done } = splitEvents(parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY)), owner, now);
-      const list = await update(owner, current => expireCandidates(mine.map(eventCandidate).reduce(addCandidate, current), now));
+      const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
+      const { mine, done } = splitEvents(parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY)), owner, now, mode);
+      const list = await update(owner, current => expireCandidates(mine.map(eventCandidate).reduce(addCandidate, current), now, mode));
       // Saved first, then removed from a fresh read: a crash duplicates (deduped by stayKey), never loses.
       if (done.length) {
         const latest = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
         await AsyncStorage.setItem(DETECTION_EVENTS_KEY, JSON.stringify(removeEvents(latest, done)));
       }
       await flushStayPendingCount(AsyncStorage, async count => { await update(owner, current => addCandidate(current, legacyCandidate(count, Date.now()))); }, true);
-      const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
       for (const c of list.filter(c => autoAccepts(mode, c))) {
         // A failed write (e.g. data still loading) leaves the candidate for the next pass.
         await record(owner, c).catch(() => undefined);
