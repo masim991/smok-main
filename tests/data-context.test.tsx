@@ -374,13 +374,13 @@ describe('goal and import behaviour (characterization)', () => {
     (await reminder()).mockClear();
   });
 
-  it('defaults a zero reduction target to half the weekly average (min 1) and schedules a reminder', async () => {
+  it('defaults a zero reduction target to half the weekly average (min 1) and sends no notification', async () => {
     await mountAccount([{ id: 'e', date: NOW.toISOString(), count: 14 }], []);
     await act(async () => { await model.addGoal({ type: 'reduction', target: 0, currentValue: 0, title: 'Less', description: 'd', difficulty: 'easy', icon: 'i' }); });
     expect(model.goals).toHaveLength(1);
     expect(model.goals[0]).toMatchObject({ target: 1, status: 'active', currentValue: 0 });
     expect(mocks.writes.filter(w => w.table === 'goals').map(w => w.kind)).toContain('upsert');
-    expect(await reminder()).toHaveBeenCalledWith('Less', 'd');
+    expect(await reminder()).not.toHaveBeenCalled();
   });
 
   it('auto-completes a goal when an update reaches the target', async () => {
