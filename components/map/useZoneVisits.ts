@@ -4,6 +4,7 @@ import { useData } from '@/components/contexts/DataContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
 import { useDetection } from '@/contexts/DetectionContext';
 import { useSettings } from '@/contexts/SettingsContext';
+import { visitLogged } from '@/lib/detectionCandidates';
 import { errorMessage } from '@/lib/errorMessage';
 import { haversineDistance, type LatLng } from '@/lib/location';
 import type { SmokingZone } from '@/lib/supabase';
@@ -17,7 +18,7 @@ export function useZoneVisits(zones: SmokingZone[]) {
   const { t } = useTranslation();
   const { detectionMode } = useSettings();
   const { report } = useDetection();
-  const { addEntry } = useData();
+  const { entries, addEntry } = useData();
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
   const dwellMapRef = useRef<Map<string, { entryTime: number; lastSeen: number; notified3min: boolean; counted: boolean; attempts: number }>>(new Map());
 
@@ -26,6 +27,7 @@ export function useZoneVisits(zones: SmokingZone[]) {
   const recordVisit = (z: SmokingZone, rec: { entryTime: number; counted: boolean; attempts: number }) => {
     if (detectionMode === 'off' || rec.counted) return;
     rec.counted = true;
+    if (visitLogged(entries, 'zone', new Date().toISOString())) return;
     rec.attempts += 1;
     const note = `[#geo] zone=${z.title || z.id}; dwell>=3m`;
     const visit = `zone:${z.id}:${rec.entryTime}`;

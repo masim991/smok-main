@@ -50,8 +50,20 @@ export function resolveDetectionMode(saved: string | null, legacyAutoCount: stri
 // Legacy candidates have no real time and may be duplicated by an interrupted migration, so they always wait for the user.
 export const autoAccepts = (mode: DetectionMode, candidate: DetectionCandidate) => mode === 'auto' && candidate.source !== 'legacy'
 
+// The chosen place can lie next to a smoking area. The stay alert and the map then both see one visit, a little apart.
+const SAME_VISIT_MS = 10 * 60_000
+const ZONE_NOTE = '[#geo]'
+const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) < SAME_VISIT_MS
+
 export function addCandidate(list: DetectionCandidate[], candidate: DetectionCandidate): DetectionCandidate[] {
-  return list.some(c => c.stayKey === candidate.stayKey) ? list : [...list, candidate]
+  const sameVisit = (c: DetectionCandidate) => c.source !== candidate.source && c.source !== 'legacy' && candidate.source !== 'legacy' && near(c.detectedAt, candidate.detectedAt)
+  return list.some(c => c.stayKey === candidate.stayKey || sameVisit(c)) ? list : [...list, candidate]
+}
+
+// Whether the other kind of detection has already logged this visit.
+export function visitLogged(entries: readonly { date: string; notes?: string | null }[], source: 'stay' | 'zone', at: string): boolean {
+  const other = source === 'stay' ? ZONE_NOTE : STAY_NOTE
+  return entries.some(e => !!e.notes?.startsWith(other) && near(e.date, at))
 }
 
 const isExpired = (iso: string, now: number) => {
@@ -68,15 +80,16 @@ export function takeCandidate(list: DetectionCandidate[], id: string): { list: D
   return { list: taken ? list.filter(c => c.id !== id) : list, taken }
 }
 
-// mine: this owner's live events, in auto mode also the old ones. done: every event key to remove (mine, ownerless, expired).
-// Other owners' live events are left for them.
+// mine: this owner's live events, in auto mode also the old ones. done: every event key to remove (this owner's, ownerless, damaged).
+// Other owners' events are left for them; deleting an account removes its own.
 export function splitEvents(events: DetectionEvent[], owner: string, now: number, mode: DetectionMode = 'confirm'): { mine: DetectionEvent[]; done: string[] } {
   const mine: DetectionEvent[] = []
   const done: string[] = []
   for (const e of events) {
-    const keepOld = mode === 'auto' && e.owner === owner && Number.isFinite(Date.parse(e.at))
-    if ((isExpired(e.at, now) && !keepOld) || !e.owner) { done.push(e.key); continue }
-    if (e.owner === owner) { mine.push(e); done.push(e.key) }
+    const damaged = !e.owner || !Number.isFinite(Date.parse(e.at))
+    if (!damaged && e.owner !== owner) continue
+    done.push(e.key)
+    if (!damaged && (mode === 'auto' || !isExpired(e.at, now))) mine.push(e)
   }
   return { mine, done }
 }
