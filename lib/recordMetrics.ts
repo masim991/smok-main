@@ -62,7 +62,8 @@ export function weekSummary(entries: readonly DatedEntry[], now: Date) {
   })
 }
 
-// This week up to now against last week up to the same moment; null when last week has nothing to compare with.
+// This week up to now against last week up to the same moment; null when nothing was logged by then
+// last week, or the first log came after last week had begun.
 export function weekToDateChange(entries: readonly DatedEntry[], now: Date): number | null {
   const at = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
   const sum = (end: Date) => {
@@ -74,7 +75,8 @@ export function weekToDateChange(entries: readonly DatedEntry[], now: Date): num
     }, 0)
   }
   const last = sum(at(-7))
-  return last > 0 ? sum(now) - last : null
+  const lastWeek = localDayKey(at(-7 - now.getDay()))
+  return last > 0 && [...dailyCounts(entries).keys()].some(key => key <= lastWeek) ? sum(now) - last : null
 }
 
 // False when progress is not recomputed from entries: manual legacy goals and percentage targets (no stored baseline).

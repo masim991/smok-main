@@ -34,8 +34,15 @@ describe('history metrics', () => {
     const at = (day: number, count = 2) => ({ date: new Date(2026, 11, day, 12).toISOString(), count })
     const now = new Date(2026, 11, 29)
     expect(historyStats([at(20)], now).trend).toBeNull()
-    expect(historyStats([at(20), at(5)], now).trend).toBe(0)
-    expect(historyStats([at(20, 3), at(5)], now).trend).toBe(50)
+    const before = at(0) // Nov 30, before both periods
+    expect(historyStats([before, at(20), at(5)], now).trend).toBe(0)
+    expect(historyStats([before, at(20, 3), at(5)], now).trend).toBe(50)
+  })
+  it('has no trend until logs cover both periods', () => {
+    const now = new Date(2026, 11, 29)
+    const daily = (days: number) => Array.from({ length: days }, (_, i) => ({ date: new Date(2026, 11, 28 - i, 12).toISOString(), count: 10 }))
+    expect(historyStats(daily(27), now).trend).toBeNull() // the same 10 a day used to read as an increase
+    expect(historyStats(daily(28), now).trend).toBe(0)
   })
   it('fills months without a log, across a year, and never starts before the first log', () => {
     const at = (year: number, month: number) => ({ date: new Date(year, month, 10).toISOString(), count: 1 })

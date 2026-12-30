@@ -67,6 +67,11 @@ describe('weekToDateChange', () => {
   })
   it('is null without logs last week and counts day-only records', () => {
     expect(weekToDateChange([at(11, 21, 9)], tuesday)).toBeNull()
-    expect(weekToDateChange([{ date: '2026-12-15', count: 2 }, { date: '2026-12-22', count: 2 }], tuesday)).toBe(0)
+    expect(weekToDateChange([{ date: '2026-12-01', count: 1 }, { date: '2026-12-15', count: 2 }, { date: '2026-12-22', count: 2 }], tuesday)).toBe(0)
+  })
+  it('is null when the first log came after last week had begun', () => {
+    const sinceMonday = [14, 15, 16, 17, 18, 19, 20, 21, 22].map(day => at(11, day, 9, 10))
+    expect(weekToDateChange(sinceMonday, tuesday)).toBeNull()
+    expect(weekToDateChange([at(11, 13, 9, 10), ...sinceMonday], tuesday)).toBe(0)
   })
 })
