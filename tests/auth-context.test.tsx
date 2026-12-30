@@ -106,6 +106,12 @@ describe('account deletion confirmation', () => {
   })
 })
 
+it('signs out this phone only', async () => {
+  await mount()
+  await auth.signOut()
+  expect(mocks.calls).toEqual([{ scope: 'local' }])
+})
+
 describe('password reset', () => {
   it('changes nothing with a wrong code', async () => {
     await mount()
