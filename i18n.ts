@@ -11,7 +11,8 @@ const resources = {
   ko: { translation: ko },
 } as const;
 
-const deviceLanguage = Localization.getLocales()[0]?.languageCode ?? 'en';
+// Only a language the app has: dates and zone names follow it too.
+const deviceLanguage = Localization.getLocales()[0]?.languageCode === 'ko' ? 'ko' : 'en';
 
 i18n
   .use(initReactI18next)

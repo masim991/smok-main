@@ -8,6 +8,10 @@ import { errorMessage } from '@/lib/errorMessage';
 import { haversineDistance, type LatLng } from '@/lib/location';
 import type { SmokingZone } from '@/lib/supabase';
 
+// After a longer silence the app was closed or had no usable position: that time is not time at the zone.
+// Long enough for a phone locked while smoking. The stay alert has the same rule.
+const MAX_SILENCE_MS = 15 * 60_000;
+
 /** While the map is open: asks after a stay of three minutes at a smoking area and records it. */
 export function useZoneVisits(zones: SmokingZone[]) {
   const { t } = useTranslation();
@@ -15,7 +19,7 @@ export function useZoneVisits(zones: SmokingZone[]) {
   const { report } = useDetection();
   const { addEntry } = useData();
   const [autoRecordError, setAutoRecordError] = useState<string | null>(null);
-  const dwellMapRef = useRef<Map<string, { entryTime: number; notified3min: boolean; counted: boolean; attempts: number }>>(new Map());
+  const dwellMapRef = useRef<Map<string, { entryTime: number; lastSeen: number; notified3min: boolean; counted: boolean; attempts: number }>>(new Map());
 
   // One cigarette per zone entry: logged now in auto mode, otherwise queued for review on Home.
   // The id is fixed per visit, so a retry cannot log it twice.
@@ -42,8 +46,11 @@ export function useZoneVisits(zones: SmokingZone[]) {
         const now = Date.now();
         const rec = dwellMapRef.current.get(z.id);
         if (!rec) {
-          dwellMapRef.current.set(z.id, { entryTime: now, notified3min: false, counted: false, attempts: 0 });
+          dwellMapRef.current.set(z.id, { entryTime: now, lastSeen: now, notified3min: false, counted: false, attempts: 0 });
         } else {
+          // Only before it is counted: the start is part of the id that keeps a retry from logging twice.
+          if (!rec.notified3min && now - rec.lastSeen > MAX_SILENCE_MS) rec.entryTime += now - rec.lastSeen;
+          rec.lastSeen = now;
           const elapsed = now - rec.entryTime;
           // Zones can overlap (39 m apart at one station), so one visit asks and counts once, not once per zone.
           const others = zones.filter(o => o.id !== z.id);
