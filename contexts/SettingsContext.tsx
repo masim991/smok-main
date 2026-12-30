@@ -98,7 +98,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       if (savedTime) {
         setNotificationTimeState(savedTime);
       }
-      const deviceLng = Localization.getLocales()[0]?.languageCode ?? 'en';
+      const deviceLng = Localization.getLocales()[0]?.languageCode === 'ko' ? 'ko' : 'en';
       const lngToUse = savedLanguage || deviceLng;
       setLanguageState(lngToUse);
       i18n.changeLanguage(lngToUse);
