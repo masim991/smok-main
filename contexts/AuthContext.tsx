@@ -155,7 +155,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // 로그아웃
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
+    // The default signs the account out on every device, and each of them then drops its reminders and stay place.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
   };
 
