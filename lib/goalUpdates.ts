@@ -4,12 +4,12 @@ import { sameRecord } from '@/lib/syncPolicy'
 
 // Recomputes automatic goals. `next` is `goals` itself when nothing changed, so callers can skip the save.
 // `changed` holds the goals that differ from `goals` at the same index.
-export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now: Date): { next: Goal[]; changed: Goal[]; completed: Goal[] } {
+export function progressGoals(goals: Goal[], entries: readonly DatedEntry[], now: Date, mayComplete = true): { next: Goal[]; changed: Goal[]; completed: Goal[] } {
   const completed: Goal[] = []
   const mapped = goals.map(goal => {
     if (goal.status !== 'active' || isManualOnlyGoal(goal)) return goal
     const currentValue = goalCurrent(goal, entries, now)
-    const shouldComplete = goal.type !== 'reduction' && goal.target > 0 && currentValue >= goal.target
+    const shouldComplete = mayComplete && goal.type !== 'reduction' && goal.target > 0 && currentValue >= goal.target
     if (goal.currentValue === currentValue && !shouldComplete) return goal
     const updated: Goal = {
       ...goal,

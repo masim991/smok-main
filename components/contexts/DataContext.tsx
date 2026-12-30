@@ -51,7 +51,7 @@ interface DataProviderProps {
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ children, storage }) => {
-  const { visibleEntries, visibleGoals, rawEntries, rawGoals, ready, isLoading, syncError, syncRetryable, conflicts, resolveConflicts, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
+  const { visibleEntries, visibleGoals, rawEntries, rawGoals, user, ready, isLoading, syncedOn, syncError, syncRetryable, conflicts, resolveConflicts, legacyDataAvailable, saveLocal, retrySync, importLegacyData } = useAccountStore(storage)
   // Helper functions for goals
   // 활성 목표 목록 반환
   const getActiveGoals = useCallback(() => {
@@ -208,7 +208,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
       const now = new Date()
       let changed: Goal[] = []
       await saveLocal(current => current, (currentGoals, currentEntries) => {
-        const result = progressGoals(currentGoals, currentEntries, now)
+        // Logs of another device come first, or a streak broken there would be completed here for good.
+        const result = progressGoals(currentGoals, currentEntries, now, !user || syncedOn === localDayKey(now))
         changed = result.changed
         completed.push(...result.completed)
         return result.next
@@ -223,7 +224,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     } catch (error) {
       console.error("Error updating goals progress:", error)
     }
-  }, [rawEntries, rawGoals, saveLocal])
+  }, [rawEntries, rawGoals, saveLocal, user, syncedOn])
 
   // entries 변경 시 진행도 자동 업데이트
   useEffect(() => {
@@ -241,7 +242,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
     const sub = AppState.addEventListener('change', state => { if (state === 'active') check() })
     return () => { clearInterval(id); sub.remove() }
   }, [])
-  // Logs of another device come first, or a streak broken there would be completed here.
   const goalsDay = useRef(day)
   useEffect(() => {
     if (goalsDay.current === day) return

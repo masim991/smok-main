@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { conflictKey, queueMutation, reconcileRemote, sameRecord, type PendingMutation, type RemoteConflict } from "@/lib/syncPolicy"
 import { fetchAll } from "@/lib/fetchAll"
 import { errorMessage } from "@/lib/errorMessage"
+import { localDayKey } from "@/lib/recordMetrics"
 import { onlyProgressDiffers } from "@/lib/goalUpdates"
 import i18n from "i18next"
 import { entryToRemote, goalProgressToRemote, goalToRemote, remoteToGoal } from "@/lib/remoteRecords"
@@ -59,6 +60,8 @@ export function useAccountStore(store: IStorage = AsyncStorage) {
   // When each record last reached the account, as a running number. Tells a sync which rows it read too early.
   const sent = useRef({ count: 0, at: new Map<string, number>() })
   const [loadAttempt, setLoadAttempt] = useState(0)
+  // The day of the last sync that read the account's logs.
+  const [syncedOn, setSyncedOn] = useState<string | null>(null)
 
   const showConflicts = useCallback((next: StoredConflict[]) => {
     conflictsRef.current = next
@@ -145,6 +148,7 @@ export function useAccountStore(store: IStorage = AsyncStorage) {
     if (!user || loadedScope !== user.id) return
     const userId = user.id
     const startedAt = sent.current.count
+    const today = localDayKey(new Date())
     const errorBefore = shownError.current
     const readTooEarly = (table: 'entries' | 'goals', id: string) => (sent.current.at.get(conflictKey({ table, id })) ?? 0) > startedAt
     try {
@@ -188,6 +192,7 @@ export function useAccountStore(store: IStorage = AsyncStorage) {
         await persist(next)
         if (scopeRef.current !== userId) return
         showConflicts(found)
+        setSyncedOn(today)
       })
       await flushInFlight.current?.catch(() => undefined) // that run may already have passed over edits this sync has just checked
       // Only now: cleared earlier, the warning would blink and be read out again on every failed retry.
@@ -296,6 +301,7 @@ export function useAccountStore(store: IStorage = AsyncStorage) {
       setIsLoading(true)
       setLoadedScope(null)
       setSyncError(null)
+      setSyncedOn(null)
       setEntries([])
       setGoals([])
       blockedMutations.current = new Set()
@@ -365,6 +371,7 @@ export function useAccountStore(store: IStorage = AsyncStorage) {
     user,
     ready: loadedScope === scope,
     isLoading,
+    syncedOn,
     syncError,
     syncRetryable: syncError !== null && syncError === networkError.current,
     conflicts,
