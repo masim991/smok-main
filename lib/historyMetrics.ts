@@ -39,8 +39,8 @@ export function historyStats(entries: readonly DatedEntry[], now: Date) {
   return {
     total,
     average: Math.round(total / calendarDays * 10) / 10,
-    // null: nothing logged in the previous two weeks, so there is nothing to compare with.
-    trend: previous > 0 ? Math.round((recent - previous) / previous * 1000) / 10 : null,
+    // null: the first log came after the previous two weeks had begun, or nothing was logged in them.
+    trend: previous > 0 && day(first) <= shifted(today, -28) ? Math.round((recent - previous) / previous * 1000) / 10 : null,
     streak, smokeFreeDays, trackedDays, smokingDays,
   }
 }
