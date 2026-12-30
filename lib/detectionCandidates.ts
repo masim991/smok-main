@@ -1,5 +1,6 @@
 // Detection candidates: stays the app thinks may have been a cigarette, kept per account until the user
-// confirms (recorded) or rejects (deleted) them. Unconfirmed candidates expire after 24 hours.
+// confirms (recorded) or rejects (deleted) them. Unconfirmed candidates expire after 24 hours; in auto mode nobody has to
+// confirm, so a stay is recorded however late the app is opened.
 
 export type DetectionSource = 'stay' | 'zone' | 'legacy'
 export type DetectionMode = 'off' | 'confirm' | 'auto'
@@ -58,8 +59,8 @@ const isExpired = (iso: string, now: number) => {
   return !Number.isFinite(at) || now - at >= CANDIDATE_TTL_MS
 }
 
-export function expireCandidates(list: DetectionCandidate[], now: number): DetectionCandidate[] {
-  return list.filter(c => !isExpired(c.detectedAt, now))
+export function expireCandidates(list: DetectionCandidate[], now: number, mode: DetectionMode = 'confirm'): DetectionCandidate[] {
+  return list.filter(c => !isExpired(c.detectedAt, now) || (autoAccepts(mode, c) && Number.isFinite(Date.parse(c.detectedAt))))
 }
 
 export function takeCandidate(list: DetectionCandidate[], id: string): { list: DetectionCandidate[]; taken?: DetectionCandidate } {
@@ -67,13 +68,14 @@ export function takeCandidate(list: DetectionCandidate[], id: string): { list: D
   return { list: taken ? list.filter(c => c.id !== id) : list, taken }
 }
 
-// mine: this owner's live events. done: every event key to remove (mine, ownerless, expired).
+// mine: this owner's live events, in auto mode also the old ones. done: every event key to remove (mine, ownerless, expired).
 // Other owners' live events are left for them.
-export function splitEvents(events: DetectionEvent[], owner: string, now: number): { mine: DetectionEvent[]; done: string[] } {
+export function splitEvents(events: DetectionEvent[], owner: string, now: number, mode: DetectionMode = 'confirm'): { mine: DetectionEvent[]; done: string[] } {
   const mine: DetectionEvent[] = []
   const done: string[] = []
   for (const e of events) {
-    if (isExpired(e.at, now) || !e.owner) { done.push(e.key); continue }
+    const keepOld = mode === 'auto' && e.owner === owner && Number.isFinite(Date.parse(e.at))
+    if ((isExpired(e.at, now) && !keepOld) || !e.owner) { done.push(e.key); continue }
     if (e.owner === owner) { mine.push(e); done.push(e.key) }
   }
   return { mine, done }
