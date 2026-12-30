@@ -6,6 +6,7 @@ import i18n from "i18next"
 import type { IStorage } from "@/lib/accountStorage"
 import { notificationService } from "@/components/services/notifications/LocalNotifications"
 import { entriesOnDay, weekSummary, goalProgress, localDayKey } from "@/lib/recordMetrics"
+import { goalText } from "@/lib/goalTemplates"
 import { applyGoalUpdate, defaultReductionTarget, progressGoals } from "@/lib/goalUpdates"
 import { useAccountStore, type SyncConflict } from "@/components/contexts/useAccountStore"
 import { sameRecord } from "@/lib/syncPolicy"
@@ -221,9 +222,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({ children, storage })
         return result.next
       }, () => changed.map(goal => ({ table: 'goals', kind: 'upsert', id: goal.id, value: goal, derived: true })))
       for (const goal of completed) {
+        const { title } = goalText(goal, i18n.t)
         notificationService.scheduleGoalReminder(
-          goal.title || i18n.t('tabs.goals'),
-          i18n.t('notifications.goalReached', { title: goal.title })
+          title || i18n.t('tabs.goals'),
+          i18n.t('notifications.goalReached', { title })
         ).catch(console.error)
       }
     } catch (error) {
