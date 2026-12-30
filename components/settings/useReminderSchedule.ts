@@ -28,7 +28,8 @@ export function useReminderSchedule() {
       .catch(error => console.error('Error cancelling reminders:', error))
   }, [user, loading, authError])
 
-  // Once after each start, sign-in or language change, when settings and records are there.
+  // Once after each start, sign-in or language change, when settings and records are there. At each start, because the phone
+  // can lose them: before Android 15 a force stop clears the alarms until the next restart of the phone.
   const builtFor = useRef<string | null>(null)
   useEffect(() => {
     if (!user || !s.loaded || !ready) return
@@ -41,7 +42,6 @@ export function useReminderSchedule() {
     void (async () => {
       // Reminders of older versions have no identifiers, so both kinds are rebuilt from the saved settings.
       const legacy = firstRun && (await notificationService.cancelLegacyReminders()) > 0
-      if (firstRun && !legacy && !signedInAgain) return
       if (s.notificationsEnabled) {
         await notificationService.scheduleMotivationalReminders({
           enabled: true,
@@ -53,7 +53,7 @@ export function useReminderSchedule() {
         })
       }
       if (s.smartNotificationsEnabled) {
-        // Another language keeps the hours; they change only when the user asks for it.
+        // The hours stay; they change only when the user asks for it.
         const times = legacy || signedInAgain ? [] : await notificationService.smartReminderTimes()
         await notificationService.scheduleSmartReminders(times.length ? times : peakHours(entries))
       }
