@@ -405,9 +405,37 @@ describe('goal and import behaviour (characterization)', () => {
     expect(byId.manual).toMatchObject({ currentValue: 1, status: 'active' });
     expect(byId.reduce).toMatchObject({ currentValue: 5, status: 'active' });
     expect(byId.same).toMatchObject({ currentValue: 0, status: 'active' });
-    expect(mocks.writes.filter(w => w.table === 'goals').map(w => w.id).sort()).toEqual(['reduce', 'streak']);
+    // The streak is written twice: its progress at once, its completion after the sync.
+    expect(mocks.writes.filter(w => w.table === 'goals').map(w => w.id).sort()).toEqual(['reduce', 'streak', 'streak']);
     expect(stored(store).goals.find((g: Goal) => g.id === 'streak').status).toBe('completed');
     expect((await reminder()).mock.calls.map(c => c[0])).toEqual(['Streak']);
+  });
+
+  it('does not complete a streak that a log of another device has broken', async () => {
+    mocks.remoteEntries = [{ id: 'other-phone', date: daysAgo(1), count: 1 }];
+    await mountAccount([], [goal({ type: 'streak', target: 2 })]);
+    expect(model.entries).toHaveLength(1);
+    expect(model.goals[0]).toMatchObject({ status: 'active', currentValue: 0 });
+    expect(await reminder()).not.toHaveBeenCalled();
+  });
+
+  it('completes a streak only once the logs of the account could be read', async () => {
+    mocks.readError = 'offline';
+    await mountAccount([], [goal({ type: 'streak', target: 2 })]);
+    expect(model.goals[0]).toMatchObject({ status: 'active', currentValue: 3 });
+    expect(await reminder()).not.toHaveBeenCalled();
+    mocks.readError = null;
+    await act(async () => { await model.retrySync(); });
+    expect(model.goals[0].status).toBe('completed');
+    expect(await reminder()).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes a streak without an account right away', async () => {
+    const store = memoryStore({ '@SmokeTracker:goals': JSON.stringify([goal({ type: 'streak', target: 2 })]) });
+    function Probe() { model = useData(); return null; }
+    await act(async () => { tree = create(<DataProvider storage={store}><Probe /></DataProvider>); });
+    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    expect(model.goals[0].status).toBe('completed');
   });
 
   it('announces a reached goal in the language of the app, not the one it was added in', async () => {
