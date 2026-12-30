@@ -2,9 +2,9 @@ import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ addEntry: vi.fn(async () => {}), report: vi.fn(async () => {}), alert: vi.fn() }));
+const mocks = vi.hoisted(() => ({ entries: [] as { id: string; date: string; count: number; notes?: string }[], addEntry: vi.fn(async () => {}), report: vi.fn(async () => {}), alert: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/components/contexts/DataContext', () => ({ useData: () => ({ addEntry: mocks.addEntry }) }));
+vi.mock('@/components/contexts/DataContext', () => ({ useData: () => ({ entries: mocks.entries, addEntry: mocks.addEntry }) }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({ notificationService: { scheduleEncouragementNotification: mocks.alert } }));
 vi.mock('@/contexts/DetectionContext', () => ({ useDetection: () => ({ report: mocks.report }) }));
 vi.mock('@/contexts/SettingsContext', () => ({ useSettings: () => ({ detectionMode: 'auto' }) }));
@@ -25,6 +25,7 @@ const seenAt = (minutes: number) => act(async () => { vi.setSystemTime(minutes *
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  mocks.entries = [];
   await act(async () => { tree = create(<Probe />); });
 });
 afterEach(async () => { await act(async () => { tree.unmount(); }); vi.useRealTimers(); });
@@ -47,4 +48,13 @@ it('does not count the hours the app was away as time at the zone', async () => 
   expect(mocks.addEntry).not.toHaveBeenCalled();
   await seenAt(182);
   expect(mocks.addEntry).toHaveBeenCalledTimes(1);
+});
+
+it('does not log a visit that the stay alert has already logged', async () => {
+  mocks.entries = [{ id: 'stay', date: new Date(2 * MINUTE).toISOString(), count: 1, notes: '[#geofence] dwell' }];
+  await act(async () => { tree.update(<Probe />); });
+  await seenAt(0);
+  await seenAt(4);
+  await seenAt(5);
+  expect(mocks.addEntry).not.toHaveBeenCalled();
 });

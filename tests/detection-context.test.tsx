@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
   ready: true,
   store: new Map<string, string>(),
+  entries: [] as { id: string; date: string; count: number; notes?: string }[],
   writes: [] as { count: number; notes?: string; opts?: { id?: string; date?: string } }[],
   failWrite: false,
   resume: undefined as undefined | ((state: string) => void),
@@ -23,6 +24,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user })
 vi.mock('@/components/contexts/DataContext', () => ({
   useData: () => ({
     ready: mocks.ready,
+    entries: mocks.entries,
     addEntry: async (count: number, notes?: string, opts?: { id?: string; date?: string }) => {
       if (mocks.failWrite) throw new Error('Data is still loading');
       // Like DataContext: a repeated id is a no-op.
@@ -50,7 +52,7 @@ const rerender = async () => { await act(async () => { tree?.update(element()); 
 const event = (key: string, owner: string | null, at = new Date().toISOString()) => ({ key, owner, at, stayKey: key });
 const stored = (owner: string) => JSON.parse(mocks.store.get(candidatesKey(owner)) ?? '[]');
 
-beforeEach(() => { mocks.user = null; mocks.ready = true; mocks.store = new Map(); mocks.writes = []; mocks.failWrite = false; seen.length = 0; });
+beforeEach(() => { mocks.user = null; mocks.ready = true; mocks.store = new Map(); mocks.writes = []; mocks.entries = []; mocks.failWrite = false; seen.length = 0; });
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount(); }); tree = undefined; });
 
 describe('detection queue', () => {
@@ -94,7 +96,28 @@ describe('detection queue', () => {
     await mount();
     await until(() => { expect(mocks.writes).toHaveLength(1); expect(model.candidates).toEqual([]); });
     expect(mocks.writes[0]).toMatchObject({ count: 1, opts: { date: at } });
-    expect(mocks.store.get(DETECTION_EVENTS_KEY)).toBe('[]');
+    // The other account's stay waits for its own sign-in.
+    expect(JSON.parse(mocks.store.get(DETECTION_EVENTS_KEY)!).map((e: { key: string }) => e.key)).toEqual(['b1']);
+  });
+
+  it.each(['auto', 'confirm'])('takes a stay and a zone visit at the same time for one cigarette (%s)', async mode => {
+    mocks.user = { id: 'A' };
+    const at = Date.now() - 60 * 60_000;
+    mocks.store.set(DETECTION_MODE_KEY, mode);
+    mocks.entries = [{ id: 'z', date: new Date(at).toISOString(), count: 1, notes: '[#geo] zone=Station; dwell>=3m' }];
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('same', 'A', new Date(at - 60_000).toISOString()), event('later', 'A', new Date(at + 30 * 60_000).toISOString())]));
+    await mount();
+    if (mode === 'auto') await until(() => { expect(mocks.writes).toHaveLength(1); });
+    else expect(model.candidates.map(c => c.stayKey)).toEqual(['later']);
+  });
+
+  it('asks once when a zone visit is reported while the stay is still waiting', async () => {
+    mocks.user = { id: 'A' };
+    mocks.store.set(DETECTION_MODE_KEY, 'confirm');
+    mocks.store.set(DETECTION_EVENTS_KEY, JSON.stringify([event('stay', 'A')]));
+    await mount();
+    await act(async () => { await model.report({ note: '[#geo] zone=Station; dwell>=3m', stayKey: 'zone:1', detectedAt: new Date().toISOString() }); });
+    expect(model.candidates.map(c => c.stayKey)).toEqual(['stay']);
   });
 
   it('drops a stay nobody confirmed within a day', async () => {
@@ -115,8 +138,8 @@ describe('detection queue', () => {
     expect(model.candidates.map(c => c.stayKey)).toEqual(['a1']);
     mocks.store.set(DETECTION_MODE_KEY, 'confirm');
     mocks.store.set(LEGACY_AUTO_COUNT_KEY, 'true');
-    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date().toISOString() }); });
-    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date().toISOString() }); });
+    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date(Date.now() - 60 * 60_000).toISOString() }); });
+    await act(async () => { await model.report({ note: 'z', stayKey: 'zone:1:0', detectedAt: new Date(Date.now() - 60 * 60_000).toISOString() }); });
     expect(model.candidates.map(c => [c.source, c.stayKey])).toEqual([['stay', 'a1'], ['zone', 'zone:1:0']]);
     expect(mocks.writes).toEqual([]);
   });

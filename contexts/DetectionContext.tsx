@@ -7,7 +7,7 @@ import { flushStayPendingCount } from '@/lib/stayPendingCount';
 import {
   addCandidate, autoAccepts, candidatesKey, DETECTION_EVENTS_KEY, DETECTION_OWNER_KEY, eventCandidate, expireCandidates,
   DETECTION_MODE_KEY, resolveDetectionMode, LEGACY_AUTO_COUNT_KEY, legacyCandidate, parseCandidates, parseEvents, removeEvents, splitEvents,
-  stableCandidateId, takeCandidate, type DetectionCandidate,
+  stableCandidateId, takeCandidate, visitLogged, type DetectionCandidate,
 } from '@/lib/detectionCandidates';
 
 type DetectionValue = {
@@ -23,12 +23,12 @@ const POLL_MS = 5000;
 
 export function DetectionProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { addEntry, ready } = useData();
+  const { entries, addEntry, ready } = useData();
   const userId = user?.id ?? null;
   const [state, setState] = useState<{ owner: string | null; list: DetectionCandidate[] }>({ owner: null, list: [] });
   // The polling loop outlives renders; refs give it the current account and writer.
-  const live = useRef({ userId, ready, addEntry, state });
-  live.current = { userId, ready, addEntry, state };
+  const live = useRef({ userId, ready, entries, addEntry, state });
+  live.current = { userId, ready, entries, addEntry, state };
   const queue = useRef(Promise.resolve());
   const draining = useRef(false);
 
@@ -69,7 +69,7 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
 
   const report = useCallback(async (found: { note: string; stayKey: string; detectedAt: string }) => {
     const owner = live.current.userId;
-    if (owner) await update(owner, list => addCandidate(list, { ...found, id: stableCandidateId(found.stayKey), source: 'zone', count: 1 }));
+    if (owner && !visitLogged(live.current.entries, 'zone', found.detectedAt)) await update(owner, list => addCandidate(list, { ...found, id: stableCandidateId(found.stayKey), source: 'zone', count: 1 }));
   }, [update]);
 
   const drain = useCallback(async () => {
@@ -80,7 +80,8 @@ export function DetectionProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       const mode = resolveDetectionMode(await AsyncStorage.getItem(DETECTION_MODE_KEY), await AsyncStorage.getItem(LEGACY_AUTO_COUNT_KEY));
       const { mine, done } = splitEvents(parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY)), owner, now, mode);
-      const list = await update(owner, current => expireCandidates(mine.map(eventCandidate).reduce(addCandidate, current), now, mode));
+      const list = await update(owner, current => expireCandidates(
+        mine.map(eventCandidate).filter(c => !visitLogged(live.current.entries, 'stay', c.detectedAt)).reduce(addCandidate, current), now, mode));
       // Saved first, then removed from a fresh read: a crash duplicates (deduped by stayKey), never loses.
       if (done.length) {
         const latest = parseEvents(await AsyncStorage.getItem(DETECTION_EVENTS_KEY));
