@@ -40,9 +40,13 @@ beforeEach(() => { Object.assign(m, { auth: { user: null, loading: true, authErr
 afterEach(async () => { await act(async () => { tree?.unmount() }); tree = undefined })
 
 it('stops at sign-out and comes back at sign-in', async () => {
-  expect(await show({ user: account, loading: false })).toEqual([])
+  await show({ user: account, loading: false })
   expect(await show({ user: null })).toEqual(['cancel', 'cancel smart'])
   expect(await show({ user: account })).toEqual(['build', 'smart 09:00,12:00,18:00'])
+  expect(await show({})).toEqual([])
+})
+it('sets the saved reminders again at each start, at the same hours', async () => {
+  expect(await show({ user: account, loading: false })).toEqual(['build', 'smart 07:00'])
   expect(await show({})).toEqual([])
 })
 it('leaves the reminders alone while loading and when the phone starts offline', async () => {
