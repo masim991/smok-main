@@ -1,5 +1,5 @@
 import { parseTags } from './entryNotes'
-import { dailyCounts, hasTime, localDayKey, type DatedEntry } from './recordMetrics'
+import { dailyCounts, entryDate, hasTime, localDayKey, type DatedEntry } from './recordMetrics'
 
 const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const shifted = (date: Date, offset: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset)
@@ -82,11 +82,10 @@ export function historyReports(entries: readonly ReportEntry[]) {
   }
   for (const entry of entries) {
     if (!Number.isFinite(entry.count)) continue
-    const timed = hasTime(entry.date)
-    const date = new Date(timed ? entry.date : `${entry.date}T00:00:00`)
+    const date = entryDate(entry.date)
     if (!Number.isNaN(date.getTime())) {
       weekdays[date.getDay()] += entry.count
-      if (timed) hours[date.getHours()] += entry.count
+      if (hasTime(entry.date)) hours[date.getHours()] += entry.count
       else untimed += entry.count
     }
     for (const { kind, value } of parseTags(entry.notes)) {

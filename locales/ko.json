@@ -223,7 +223,8 @@
     "addOn": "{{date}}에 기록 추가",
     "overLegend": "색칠한 숫자는 지금 한도 {{limit}}개비보다 많은 날이에요.",
     "overLimit": "한도 초과",
-    "noTime": "시간 없음"
+    "noTime": "시간 없음",
+    "savedWithoutTime": "시간 없이 남아 있어요. 시간을 바꾸면 그 시간으로 저장돼요."
   },
   "map": {
     "autoRecordFailed": "자동 기록에 실패했어요. 직접 기록해 주세요",

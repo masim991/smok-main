@@ -1,3 +1,5 @@
+import { entryDate, hasTime } from '@/lib/recordMetrics'
+
 export type PickedTime = { hour: number; minute: number }
 
 // When a log on `day` (YYYY-MM-DD, local) is saved. Without a picked time: now for today, the current hour for a past day.
@@ -10,6 +12,10 @@ export function entryInstant(day: string, now: Date, picked: PickedTime | null):
   const at = new Date(y, m - 1, d, hour, minute)
   return at > now ? now : at
 }
+
+// Day and time of a log; only the day when no time was saved.
+export const whenText = (date: string, language: string, weekday?: 'short') =>
+  entryDate(date).toLocaleString(language, { month: 'long', day: 'numeric', weekday, ...(hasTime(date) ? { hour: 'numeric', minute: '2-digit' } as const : {}) })
 
 // "18:00" as the language writes it, like every other time in the app.
 export const clockText = (time: string, language: string) =>
