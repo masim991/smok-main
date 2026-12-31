@@ -101,8 +101,6 @@
   },
   "auth": {
     "missing": "이메일과 비밀번호를 입력해 주세요.",
-    "signInFailed": "로그인하지 못했어요",
-    "signUpFailed": "가입하지 못했어요",
     "signInTitle": "로그인",
     "signInSubtitle": "흡연을 기록하고 조금씩 줄여 가는 앱이에요.",
     "email": "이메일",
@@ -129,8 +127,6 @@
     "saving": "저장하는 중...",
     "resetMissing": "코드와 새 비밀번호를 입력해 주세요.",
     "emailMissing": "이메일을 입력해 주세요.",
-    "resetFailed": "비밀번호를 바꾸지 못했어요",
-    "sendFailed": "코드를 보내지 못했어요",
     "resetDone": "비밀번호를 바꿨어요",
     "resetDoneBody": "다른 기기에서는 다시 로그인해야 해요.",
     "errors": {
@@ -145,7 +141,13 @@
       "session": "로그인이 만료됐어요. 로그아웃한 뒤 다시 로그인해 주세요."
     },
     "resend": "코드 다시 받기",
-    "expired": "로그인이 만료됐어요. 기록은 이 기기에 있어요. 다시 로그인해 주세요."
+    "expired": "로그인이 만료됐어요. 기록은 이 기기에 있어요. 다시 로그인해 주세요.",
+    "haveAccount": "이미 계정이 있어요",
+    "backToSignIn": "로그인으로 돌아가기",
+    "show": "보기",
+    "hide": "숨기기",
+    "showPassword": "비밀번호 보기",
+    "hidePassword": "비밀번호 숨기기"
   },
   "dashboard": {
     "noActive": "진행 중인 목표가 없어요",
@@ -265,7 +267,8 @@
       "already": "이 흡연구역은 이미 알려 주셨어요.",
       "failed": "보내지 못했어요."
     },
-    "finding": "내 위치를 찾는 중이에요"
+    "finding": "내 위치를 찾는 중이에요",
+    "listOrder": "가까운 순서예요. 거리는 직선거리예요."
   },
   "history": {
     "chart": {
