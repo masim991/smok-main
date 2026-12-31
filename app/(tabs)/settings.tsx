@@ -3,7 +3,7 @@ import { View, ScrollView } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { notificationService } from '@/components/services/notifications/LocalNotifications';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { SettingsSection, SettingsGroupHeader } from '@/components/settings/SettingsParts';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,7 @@ export default function SettingsTab() {
   const styles = createSettingsStyles(colors);
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader title={t('settings.title')} />
+      <PageHeader title={t('settings.title')} />
 
       <ScrollView
         style={{ flex: 1 }}
@@ -64,16 +64,13 @@ export default function SettingsTab() {
         <SettingsGroupHeader title={t('settings.groups.records')} />
         <DetectionSettings styles={styles} />
 
-        <SettingsGroupHeader title={t('settings.groups.display')} />
-        <SettingsSection title={t('settings.theme')}>
+        <SettingsSection title={t('settings.themeAndLanguage')}>
           <Segmented
             value={theme}
             options={[{ value: 'light', label: t('settings.light') }, { value: 'dark', label: t('settings.dark') }]}
             onChange={setTheme}
             accessibilityLabel={t('settings.theme')}
           />
-        </SettingsSection>
-        <SettingsSection title={t('settings.language')}>
           <Segmented
             value={language}
             options={[{ value: 'ko', label: '한국어' }, { value: 'en', label: 'English' }]}

@@ -14,7 +14,7 @@ export function ProgressBar({ percent, over }: { percent: number; over?: boolean
       importantForAccessibility="no-hide-descendants"
       style={[styles.track, { backgroundColor: colors.border, borderColor: colors.control }]}
     >
-      <View style={[styles.fill, { width: `${now}%`, backgroundColor: over ? colors.error : colors.primary }]} />
+      <View style={[styles.fill, { width: `${now}%`, backgroundColor: over ? colors.warning : colors.primary }]} />
     </View>
   )
 }

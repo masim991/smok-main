@@ -21,7 +21,10 @@ export function GoalSelection({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const active = getActiveGoals();
   const current = active.find(goal => dailyLimitUsage(goal, [], new Date()));
-  const [limit, setLimit] = useState(() => current?.target ?? (Math.min(MAX_LIMIT, Math.round(historyStats(entries, new Date()).average)) || 5));
+  const [limit, setLimit] = useState(() => {
+    const { average, total } = historyStats(entries, new Date());
+    return current?.target ?? (Math.min(MAX_LIMIT, Math.round(average ?? total)) || 5);
+  });
   const [saving, setSaving] = useState<string | null>(null);
 
   const save = async (id: string, task: () => Promise<unknown>) => {

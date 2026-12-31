@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { lastEntry } from '../lib/lastEntry'
 import { chartLabel, chartPeak } from '../lib/chartSummary'
 import { historyReports, historyStats, monthBuckets, recentMonths, threeHourBlocks } from '../lib/historyMetrics'
 
@@ -6,12 +7,27 @@ process.env.TZ = 'Asia/Seoul'
 
 describe('history metrics', () => {
   it('returns zeros after all entries are removed', () => {
-    expect(historyStats([], new Date(2026, 9, 14))).toEqual({ total: 0, average: 0, trend: null, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 })
+    expect(historyStats([], new Date(2026, 9, 14))).toEqual({ total: 0, average: null, trend: null, streak: 0, smokeFreeDays: 0, trackedDays: 0, smokingDays: 0 })
   })
   it('counts calendar days and completed smoke-free days, not only logged days', () => {
     const entries = [{ date: '2026-10-11T03:00:00Z', count: 2 }, { date: '2026-10-13T15:30:00Z', count: 1 }]
     const stats = historyStats(entries, new Date(2026, 9, 14))
-    expect(stats).toMatchObject({ total: 3, average: 0.8, streak: 2, smokeFreeDays: 2, trackedDays: 3, smokingDays: 2 })
+    expect(stats).toMatchObject({ total: 3, average: 0.7, streak: 2, smokeFreeDays: 2, trackedDays: 3, smokingDays: 2 })
+  })
+  it('leaves today out of the average, and has none on the first day', () => {
+    const today = { date: '2026-10-14T03:00:00Z', count: 20 }
+    expect(historyStats([today], new Date(2026, 9, 14))).toMatchObject({ total: 20, average: null })
+    expect(historyStats([today, { date: '2026-10-13T03:00:00Z', count: 4 }], new Date(2026, 9, 14)).average).toBe(4)
+  })
+  it('keeps old logs without a time out of the hours, on their own weekday', () => {
+    const report = historyReports([{ date: '2026-10-14', count: 3 }])
+    expect(report.hours.every(count => count === 0)).toBe(true)
+    expect(report).toMatchObject({ untimed: 3, weekdays: [0, 0, 0, 3, 0, 0, 0] })
+  })
+  it('finds the newest log, without making up a time', () => {
+    expect(lastEntry([])).toBeNull()
+    expect(lastEntry([{ date: '2026-10-14T03:00:00Z', count: 1 }, { date: '2026-10-13', count: 1 }, { date: 'bad', count: 1 }])).toEqual({ at: new Date('2026-10-14T03:00:00Z'), timed: true })
+    expect(lastEntry([{ date: '2026-10-15', count: 1 }, { date: '2026-10-14T03:00:00Z', count: 1 }])).toEqual({ at: new Date(2026, 9, 15), timed: false })
   })
   it('groups UTC instants by local month regardless of insertion order', () => {
     const entries = [{ date: '2026-10-31T15:30:00Z', count: 2 }, { date: '2026-10-31T10:00:00Z', count: 1 }]

@@ -6,17 +6,18 @@ import { Calendar as RNCalendar, DateObject, LocaleConfig } from 'react-native-c
 import { useData } from '@/components/contexts/DataContext';
 import { useTranslation } from 'react-i18next';
 import { AddEntryForm } from '@/components/log/AddEntryForm';
+import { DayCell, type DayMark } from '@/components/log/DayCell';
 import { useDeleteUndo } from '@/components/log/useDeleteUndo';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Dock } from '@/components/ui/Dock';
 import { notify } from '@/components/ui/dialogs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { bodyLine, fontSize, minTouch, space } from '@/components/ui/tokens';
 import type { SmokeEntry } from '@/lib/dataTypes';
 import { noteLines } from '@/lib/entryNotes';
-import { historyStats } from '@/lib/historyMetrics';
-import { dailyCounts, dailyLimitUsage, entriesOnDay, localDayKey } from '@/lib/recordMetrics';
+import { dailyCounts, dailyLimitUsage, entriesOnDay, hasTime, localDayKey } from '@/lib/recordMetrics';
 
 // The calendar ships English names only; they are shown and read out for every day.
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -66,42 +67,21 @@ export default function LogTab() {
     return t('log.loggedToday', { count: todayCount });
   };
 
-  // A ring for a light day and a solid fill for a heavy one, so the two do not differ by color alone.
-  const dayMarks = useMemo(() => ({
-    light: { backgroundColor: theme === 'dark' ? '#451A03' : '#FEF3C7', borderWidth: 1, borderColor: colors.warning },
-    heavy: { backgroundColor: colors.warning, borderWidth: 1, borderColor: colors.warning },
-  }), [theme, colors]);
-
-  // Days above the user's own limit, or their average without one, stand out; a fixed number would mark every day of a heavy smoker.
+  // Only the user's own limit marks a day. An average moves every day, and with it the marks on days long past.
   const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, [], new Date())?.limit ?? []);
-  const average = useMemo(() => historyStats(entries, new Date()).average, [entries, today]);
-  const usual = limits.length ? Math.min(...limits) : Math.max(3, Math.round(average));
+  const limit = limits.length ? Math.min(...limits) : null;
 
   const markedDates = useMemo(() => {
     const counts = dailyCounts(entries);
-    const marks: Record<string, any> = {};
+    const marks: Record<string, DayMark> = {};
     for (const date of new Set([...counts.keys(), selectedDate])) {
       const count = counts.get(date) ?? 0;
-      const selected = date === selectedDate;
-      const label = t('log.cigarettesCount', { count });
-      const status = count > usual ? dayMarks.heavy : count > 0 ? dayMarks.light : undefined;
-      marks[date] = {
-        accessibilityLabel: selected ? `${label}, ${t('log.selectedDay')}` : label,
-        customStyles: {
-          container: {
-            borderRadius: minTouch / 2,
-            ...status,
-            ...(selected && (status ? { outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', outlineColor: colors.primary } : { backgroundColor: colors.primary })),
-          },
-          text: {
-            color: count > usual ? colors.onStatus : count > 0 ? colors.text : selected ? colors.onPrimary : colors.text,
-            fontWeight: 'bold',
-          },
-        },
-      };
+      const picked = date === selectedDate;
+      const over = limit !== null && count > limit;
+      marks[date] = { count, over, picked, accessibilityLabel: [t('log.cigarettesCount', { count }), over && t('log.overLimit'), picked && t('log.selectedDay')].filter(Boolean).join(', ') };
     }
     return marks;
-  }, [entries, selectedDate, colors, dayMarks, usual, t]);
+  }, [entries, selectedDate, limit, t]);
 
   // Get entries for selected date
   const selectedDateEntries = useMemo(() => {
@@ -111,7 +91,7 @@ export default function LogTab() {
   }, [entries, selectedDate]);
 
   const dayAndTime = (date: string) => new Date(date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const entryTime = (date: string) => new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
+  const entryTime = (date: string) => hasTime(date) ? new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) : t('log.noTime');
 
   const attempt = async (action: () => Promise<void>, failure: string) => {
     try {
@@ -127,10 +107,6 @@ export default function LogTab() {
       backgroundColor: colors.background,
     },
     scroll: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
-    legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.lg },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    legendSwatch: { width: 14, height: 14, borderRadius: 7 },
-    legendText: { fontSize: fontSize.body, color: colors.text },
     entryItem: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -145,8 +121,6 @@ export default function LogTab() {
     entryDetail: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine },
     noEntries: { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine },
     editText: { color: colors.primary, fontSize: fontSize.body, fontWeight: '600' },
-    add: { marginVertical: space.xs },
-    notice: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
   });
 
   return (
@@ -164,46 +138,22 @@ export default function LogTab() {
             key={`calendar-${theme}-${calendarLocale}-${dayScale}`}
             monthFormat={calendarLocale === 'ko' ? "yyyy'년' MMMM" : 'MMMM yyyy'}
             onDayPress={(day: DateObject) => { dismiss(); setSaved(null); setPickedDate(day.dateString === today ? null : day.dateString); }}
-            markingType="custom"
-            markedDates={markedDates}
+            dayComponent={DayCell as any}
+            markedDates={markedDates as any}
             theme={{
               backgroundColor: colors.surface,
               calendarBackground: colors.surface,
               textSectionTitleColor: colors.text,
-              selectedDayBackgroundColor: colors.primary,
-              selectedDayTextColor: colors.onPrimary,
-              todayTextColor: colors.primary,
-              dayTextColor: colors.text,
-              textDisabledColor: colors.placeholder,
-              dotColor: colors.primary,
-              selectedDotColor: colors.onPrimary,
               arrowColor: colors.primary,
               monthTextColor: colors.text,
-              textDayFontWeight: '500',
               textMonthFontWeight: 'bold',
               textDayHeaderFontWeight: '500',
-              textDayFontSize: 16 * dayScale,
               textMonthFontSize: 16 * dayScale,
               textDayHeaderFontSize: 14 * dayScale,
-              todayBackgroundColor: colors.surface,
-              todayButtonTextColor: colors.primary,
               weekVerticalMargin: 2,
-              // 44 high; the width follows the column, which is narrower than 44 on small phones.
-              'stylesheet.day.basic': {
-                base: { width: '100%', maxWidth: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
-                text: { fontSize: 16 * dayScale, fontWeight: '500', color: colors.text },
-              },
             } as any}
           />
-          {/* Color is paired with text so day status is not color-only. */}
-          <View style={styles.legendRow}>
-            {[{ mark: dayMarks.light, label: t(usual === 1 ? 'log.legend.one' : 'log.legend.light', { to: usual }) }, { mark: dayMarks.heavy, label: t('log.legend.heavy', { from: usual + 1 }) }].map(item => (
-              <View key={item.label} style={styles.legendItem}>
-                <View style={[styles.legendSwatch, item.mark]} />
-                <Text style={styles.legendText}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
+          {limit === null ? null : <Text style={styles.noEntries}>{t('log.overLegend', { limit })}</Text>}
         </Card>
 
         <Card
@@ -214,9 +164,6 @@ export default function LogTab() {
             day: 'numeric',
           })}
         >
-          <View style={styles.add}>
-            <Button label={t('log.addButton')} disabled={selectedDate > today} onPress={() => { dismiss(); setSaved(null); setShowAddModal(true); }} />
-          </View>
           {selectedDateEntries.length === 0 ? (
             <Text style={styles.noEntries}>{t(selectedDate > today ? 'log.futureDay' : 'log.noEntries')}</Text>
           ) : (
@@ -241,9 +188,7 @@ export default function LogTab() {
           )}
         </Card>
       </ScrollView>
-      {/* Below the list, so it is in view for every row and does not move them. */}
-      {saved || deleted.length > 0 ? (
-        <View style={styles.notice}>
+      <Dock>
         {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
         {deleted.length > 0 ? (
           <Banner
@@ -252,8 +197,13 @@ export default function LogTab() {
             actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
           />
         ) : null}
-        </View>
-      ) : null}
+        <Button
+          large
+          label={t('log.addOn', { date: new Date(`${selectedDate}T12:00:00`).toLocaleDateString(i18n.language, { month: 'long', day: 'numeric' }) })}
+          disabled={selectedDate > today}
+          onPress={() => { dismiss(); setSaved(null); setShowAddModal(true); }}
+        />
+      </Dock>
 
       <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} onSaved={(count, date) => setSaved({ count, date })} />
       {editing ? <AddEntryForm visible day={localDayKey(new Date(editing.date))} entry={editing} onClose={() => setEditing(null)} onDelete={() => { setEditing(null); setSaved(null); void attempt(() => remove(editing), 'log.removeError'); }} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}

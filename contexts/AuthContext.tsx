@@ -1,16 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@supabase/supabase-js';
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { eraseAccountData } from '@/lib/accountStorage';
 import { errorMessage } from '@/lib/errorMessage';
 import i18n from 'i18next';
-import { supabase } from '@/lib/supabase';
+import { SESSION_KEY, supabase } from '@/lib/supabase';
 
 // 인증된 사용자 최소 정보 모델
 type AuthUser = {
   id: string;
   email?: string | null;
   nickname?: string | null;
+};
+
+// The account signed in on this phone, read without the server: `getSession` waits for it once the hour-long token has run out.
+const storedUser = async (): Promise<User | null> => {
+  try {
+    return JSON.parse(await AsyncStorage.getItem(SESSION_KEY) ?? 'null')?.user ?? null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
 };
 
 const toAuthUser = (u: User | null | undefined): AuthUser | null =>
@@ -50,6 +60,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  // Set while the user signs out or deletes the account. Any other sign-out is an expired one, and the login page says so.
+  const leaving = useRef(false);
 
   // 앱 시작/세션 변경 시 현재 로그인 사용자 상태 동기화
   useEffect(() => {
@@ -57,11 +69,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const init = async () => {
       try {
-        const { data, error } = await supabase.auth.getSession();
-        if (error) throw error;
-        if (!mounted) return;
-        setAuthError(null);
-        setUser(toAuthUser(data.session?.user ?? null));
+        const stored = await storedUser();
+        if (mounted) setUser(toAuthUser(stored));
       } catch (error) {
         if (mounted) setAuthError(errorMessage(error));
       } finally {
@@ -70,8 +79,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
     init();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(toAuthUser(session?.user ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // The library starts without a session when it cannot reach the server; a refused one comes as SIGNED_OUT.
+      if (!session && event === 'INITIAL_SESSION') return;
+      setAuthError(session || leaving.current ? null : i18n.t('auth.expired'));
+      setUser(toAuthUser(session?.user));
     });
 
     return () => {
@@ -156,8 +168,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // 로그아웃
   const signOut = async () => {
     // The default signs the account out on every device, and each of them then drops its reminders and stay place.
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
-    if (error) throw error;
+    leaving.current = true;
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    } finally {
+      leaving.current = false;
+    }
   };
 
   // 닉네임 업데이트: auth.user_metadata 갱신 후 로컬 상태 동기화
@@ -193,7 +210,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       // The account is gone, so signing out must go on even if the phone cannot remove its records.
       const erased = await eraseAccountData(AsyncStorage, uid).then(() => true, e => { console.error('[auth] records stay on the phone', e); return false; });
-      const signOutResult = await supabase.auth.signOut();
+      leaving.current = true;
+      const signOutResult = await supabase.auth.signOut().finally(() => { leaving.current = false; });
       if (signOutResult.error) return { error: i18n.t('settings.deletedNotSignedOut') };
       setUser(null);
       return erased ? {} : { error: i18n.t('settings.deletedNotPhone') };

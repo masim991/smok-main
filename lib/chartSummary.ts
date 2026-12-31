@@ -1,5 +1,6 @@
-// `upcoming`: a day still to come; it has no value to show, unlike a day with 0.
-export type ChartItem = { label: string; name: string; value: number; upcoming?: boolean }
+// `blank`: a day still to come or before the first log; it has no value to show, unlike a day with 0.
+// `current`: today or this month, which is not over yet.
+export type ChartItem = { label: string; name: string; value: number; blank?: boolean; current?: boolean }
 
 // Names the highest bars for the sentence above a chart; none when a tie is too wide to be worth naming.
 export function chartPeak(items: readonly ChartItem[]) {
@@ -11,5 +12,5 @@ export function chartPeak(items: readonly ChartItem[]) {
 
 // Read as one image: title and every value. The summary sentence is separate visible text.
 export function chartLabel(title: string, items: readonly ChartItem[]) {
-  return `${title}. ${items.filter(item => !item.upcoming).map(item => `${item.name} ${item.value}`).join(', ')}`
+  return `${title}. ${items.filter(item => !item.blank).map(item => `${item.name} ${item.value}`).join(', ')}`
 }

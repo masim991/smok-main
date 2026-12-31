@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
+import { useSyncNow } from '@/components/SyncBanner';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { Button } from '@/components/ui/Button';
 import { confirmAction, notify } from '@/components/ui/dialogs';
@@ -18,14 +19,15 @@ import type { SettingsStyles } from '@/components/settings/settingsStyles';
 export function SyncSection({ styles }: { styles: SettingsStyles }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { syncError, retrySync, legacyDataAvailable, importLegacyData } = useData();
+  const { syncError, legacyDataAvailable, importLegacyData } = useData();
+  const syncNow = useSyncNow();
   if (!syncError && !legacyDataAvailable) return null;
   return (
           <SettingsSection title={t('sync.title')}>
             {syncError && (
               <View style={styles.settingCard}>
                 <Text accessibilityRole="alert" style={styles.settingDescription}>{t('sync.problem')} {syncError}</Text>
-                <Button label={t('sync.retry')} variant="secondary" onPress={() => { void retrySync(); }} />
+                <Button label={t('sync.retry')} variant="secondary" onPress={() => { void syncNow(); }} />
               </View>
             )}
             {legacyDataAvailable && user && (

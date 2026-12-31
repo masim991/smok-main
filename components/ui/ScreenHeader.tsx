@@ -23,9 +23,9 @@ export function ScreenHeader({ title, subtitle, right, children }: ScreenHeaderP
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: space.lg, paddingHorizontal: space.xl, paddingBottom: space.sm, gap: space.md },
+  header: { paddingTop: space.lg, paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   text: { flex: 1, gap: space.xs },
-  title: { fontSize: fontSize.display, fontWeight: '700' },
+  title: { fontSize: fontSize.title + 4, fontWeight: '700' },
   subtitle: { fontSize: fontSize.body, lineHeight: bodyLine },
 })
