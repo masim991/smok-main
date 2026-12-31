@@ -5,6 +5,8 @@ import type { AppMapHandle, AppMapProps } from './AppMap.types';
 import { ZONE_PINS } from './zonePins';
 
 const PIN_OFFSET = { x: 0, y: -22 }; // the image is centred on the point
+// Apple's logo and legal link must stay visible above the buttons on the zone map.
+const ABOVE_BUTTONS = { top: 8, left: 8, right: 8, bottom: 72 };
 
 /** Apple Maps: free and needs no key. */
 const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref) {
@@ -20,6 +22,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       ref={mapRef}
       style={{ flex: 1 }}
       userInterfaceStyle={theme}
+      mapPadding={props.zones ? ABOVE_BUTTONS : undefined}
       initialRegion={props.initialRegion}
       onRegionChangeComplete={props.onRegionChange}
       // Apple Maps reports a tap on a pin here as well.
@@ -41,6 +44,7 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
           coordinate={zone.point}
           image={ZONE_PINS[zone.kind]}
           centerOffset={PIN_OFFSET}
+          zIndex={zone.id === props.selectedZone ? 1 : 0}
           accessibilityLabel={zone.title}
           onPress={() => props.onZonePress?.(zone.id)}
         />

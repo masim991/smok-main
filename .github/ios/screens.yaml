@@ -2,7 +2,7 @@ appId: com.anonymous.boltexponativewind
 ---
 - launchApp:
     stopApp: true
-    permissions: { notifications: allow, location: inuse }
+    permissions: { location: inuse }
 - extendedWaitUntil: { visible: "1개비 기록", timeout: 60000 }
 - takeScreenshot: 1-home
 - tapOn: "1개비 기록"
@@ -17,6 +17,7 @@ appId: com.anonymous.boltexponativewind
 - tapOn: "예: 회사 앞"
 - waitForAnimationToEnd
 - takeScreenshot: 5-log-form-keyboard
+- hideKeyboard
 - tapOn: "닫기"
 - tapOn: { point: "50%,94%" }
 - waitForAnimationToEnd
@@ -25,5 +26,25 @@ appId: com.anonymous.boltexponativewind
 - waitForAnimationToEnd
 - takeScreenshot: 7-history
 - tapOn: { point: "90%,94%" }
+- tapOn: "Allow" # notifications
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: 8-map
+- tapOn: "시험 개방형"
+- waitForAnimationToEnd
+- takeScreenshot: 9-map-zone
+- tapOn: "닫기"
+- tapOn: "흡연구역 목록 보기"
+- waitForAnimationToEnd
+- takeScreenshot: 10-map-list
+- tapOn: "닫기"
+- tapOn: "머문 시간 알림"
+- tapOn: "지금 있는 곳으로 정하기"
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: 11-stay
+- tapOn: { point: "10%,94%" }
+- tapOn: "설정"
+- waitForAnimationToEnd
+- takeScreenshot: 12-settings
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "로그인|Sign in|Log in", timeout: 60000 }
+- takeScreenshot: 13-login

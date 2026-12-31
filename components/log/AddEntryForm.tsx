@@ -46,6 +46,11 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
   const often = useMemo(() => historyReports(entries), [entries]);
   // State lags a render behind; the ref stops a second tap that lands before it.
   const lock = useRef(false);
+  // The keyboard makes the form shorter; iOS then leaves the field being typed in behind the button.
+  const scroll = useRef<ScrollView>(null);
+  const tops = useRef<Partial<Record<TagKind, number>>>({});
+  const typing = useRef<TagKind | null>(null);
+  const showTyping = () => { if (typing.current) scroll.current?.scrollTo({ y: tops.current[typing.current] ?? 0, animated: true }); };
 
   const submit = async () => {
     if (lock.current) return;
@@ -89,7 +94,7 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
             </Pressable>
           </View>
           {/* Taps on the button must work while the keyboard is open. */}
-          <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+          <ScrollView ref={scroll} onLayout={showTyping} style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
             <View style={styles.countRow}>
               <Text style={[label, styles.countLabel]}>{t('log.howMany')}</Text>
               <Stepper label={t('log.howMany')} value={count} min={1} max={99} onChange={setCount} />
@@ -134,12 +139,14 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
               {untimed ? t('log.savedWithoutTime') : t('log.savedAt', { time: at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) })}
             </Text>
             {FIELDS.map(([kind, placeholder]) => (
-              <View key={kind} style={styles.field}>
+              <View key={kind} style={styles.field} onLayout={e => { tops.current[kind] = e.nativeEvent.layout.y; }}>
                 <Text style={label}>{t(`triggers.${kind}`)}</Text>
                 <TextInput
                   accessibilityLabel={t(`triggers.${kind}`)}
                   style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.control, color: colors.text }]}
                   value={tags[kind]}
+                  onFocus={() => { typing.current = kind; showTyping(); }}
+                  onBlur={() => { typing.current = null; }}
                   onChangeText={value => setTags(prev => ({ ...prev, [kind]: value }))}
                   placeholder={t(placeholder)}
                   placeholderTextColor={colors.placeholder}
