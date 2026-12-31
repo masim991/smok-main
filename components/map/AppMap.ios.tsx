@@ -1,4 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { AppMapHandle, AppMapProps } from './AppMap.types';
@@ -11,6 +13,7 @@ const ABOVE_BUTTONS = { top: 8, left: 8, right: 8, bottom: 72 };
 /** Apple Maps: free and needs no key. */
 const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref) {
   const { colors, theme } = useTheme();
+  const { t } = useTranslation();
   const { myLocation, picked, circle } = props;
   const mapRef = useRef<MapView | null>(null);
   useImperativeHandle(ref, () => ({
@@ -28,7 +31,11 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       // Apple Maps reports a tap on a pin here as well.
       onPress={e => { if (e.nativeEvent.action !== 'marker-press') props.onPress?.(e.nativeEvent.coordinate); }}
     >
-      {myLocation && <Marker coordinate={myLocation} pinColor={colors.primary} />}
+      {myLocation && (
+        <Marker coordinate={myLocation} accessibilityLabel={t('map.myLocation')}>
+          <View style={[styles.me, { backgroundColor: colors.primary }]} />
+        </Marker>
+      )}
       {picked && (
         <Marker
           coordinate={picked.point}
@@ -52,6 +59,10 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(props, ref)
       {circle && <Circle center={circle.center} radius={circle.radius} strokeColor={circle.color} fillColor="rgba(0,122,255,0.1)" />}
     </MapView>
   );
+});
+
+const styles = StyleSheet.create({
+  me: { width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: '#fff' },
 });
 
 export default AppMap;
