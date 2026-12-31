@@ -69,19 +69,5 @@
   },
   "overrides": {
     "react-native-safe-area-context": "5.6.2"
-  },
-  "expo": {
-    "autolinking": {
-      "android": {
-        "exclude": [
-          "react-native-maps"
-        ]
-      },
-      "ios": {
-        "exclude": [
-          "@maplibre/maplibre-react-native"
-        ]
-      }
-    }
   }
 }

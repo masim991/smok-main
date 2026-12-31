@@ -3,7 +3,7 @@ name: iOS simulator
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['.github/**', 'app.json', 'package-lock.json', 'plugins/**', '**/*.ios.tsx']
+    paths: ['.github/**', 'app.json', 'package-lock.json', 'plugins/**', react-native.config.js, '**/*.ios.tsx']
 permissions:
   contents: read
 concurrency:
