@@ -17,7 +17,6 @@ appId: com.anonymous.boltexponativewind
 - tapOn: "예: 회사 앞"
 - waitForAnimationToEnd
 - takeScreenshot: 5-log-form-keyboard
-- hideKeyboard
 - tapOn: "닫기"
 - tapOn: { point: "50%,94%" }
 - waitForAnimationToEnd
