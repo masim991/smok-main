@@ -9,6 +9,7 @@ import { dailyCounts, dailyLimitUsage, localDayKey, weekSummary } from '@/lib/re
 import type { ChartItem } from '@/lib/chartSummary'
 import { historyReports, historyStats, recentMonths, threeHourBlocks } from '@/lib/historyMetrics'
 import { BarChart } from '@/components/history/BarChart'
+import { WeekNav } from '@/components/history/WeekNav'
 import { Card } from '@/components/ui/Card'
 import { ScreenHeader } from '@/components/ui/ScreenHeader'
 import { Segmented } from '@/components/ui/Segmented'
@@ -21,6 +22,8 @@ export default function HistoryTab() {
   const lang = i18n.language
   const daysShort = useMemo(() => t('labels.daysShort', { returnObjects: true }) as string[], [t, lang])
   const [period, setPeriod] = useState<'week' | 'month'>('week')
+  // A past week by its Sunday, so it does not slip when a new week begins; null follows this week.
+  const [pastWeek, setPastWeek] = useState<string | null>(null)
   const today = localDayKey(new Date())
   const stats = useMemo(() => historyStats(entries, new Date()), [entries, today])
   const reports = useMemo(() => historyReports(entries), [entries])
@@ -30,10 +33,18 @@ export default function HistoryTab() {
   const weekdayItem = (value: number, i: number): ChartItem => ({ label: daysShort?.[i] ?? '', name: weekdayName(i), value })
   const monthItem = ({ date, cigarettes }: { date: string; cigarettes: number }): ChartItem => {
     const day = new Date(`${date}-15T12:00:00`)
-    return { label: day.toLocaleDateString(lang, { month: 'short' }), name: day.toLocaleDateString(lang, { year: 'numeric', month: 'long' }), value: cigarettes }
+    const current = date === today.slice(0, 7)
+    const month = day.toLocaleDateString(lang, { month: 'short' })
+    return { label: current ? t('history.soFar', { month }) : month, current, name: day.toLocaleDateString(lang, { year: 'numeric', month: 'long' }), value: cigarettes }
   }
-  // "오후 3시" / "3 PM"; under a bar the two parts sit on two lines. "오전 12시" does not say whether it is night, so 12 has its own words.
+  // "오전 12시" does not say whether it is night, so 12 has its own words.
   const hourText = (hour: number) => hour % 12 === 0 ? t(hour % 24 === 0 ? 'history.midnight' : 'history.noon') : new Date(2023, 0, 1, hour).toLocaleTimeString(lang, { hour: 'numeric' })
+  const dayAt = (key: string, offset = 0) => { const day = new Date(`${key}T12:00:00`); day.setDate(day.getDate() + offset); return day }
+  const week = weekSummary(entries, pastWeek ? dayAt(pastWeek) : new Date())
+  const thisSunday = weekSummary([], new Date())[0].date
+  const firstLog = [...dailyTotals.keys()].sort()[0] ?? today
+  const shortDay = (key: string) => dayAt(key).toLocaleDateString(lang, { month: 'short', day: 'numeric', year: week.some(d => d.date.slice(0, 4) === today.slice(0, 4)) ? undefined : 'numeric' })
+  const showWeek = (offset: number) => { const sunday = localDayKey(dayAt(week[0].date, offset)); setPastWeek(sunday >= thisSunday ? null : sunday) }
   const limits = getActiveGoals().flatMap(goal => dailyLimitUsage(goal, entries, new Date()) ?? [])
   const dailyLimit = limits.length ? Math.min(...limits.map(usage => usage.limit)) : null
   const trendPercent = Math.round(Math.abs(stats.trend ?? 0))
@@ -69,15 +80,20 @@ export default function HistoryTab() {
           />
           {period === 'week' ? (
             <BarChart
-              title={t('history.titles.week')}
-              summary={total => t('history.chart.week', { total })}
-              items={weekSummary(entries, new Date()).map((item, i) => ({ ...weekdayItem(item.cigarettes, i), upcoming: item.date > localDayKey(new Date()) }))}
+              title={`${shortDay(week[0].date)}–${shortDay(week[6].date)}`}
+              head={<WeekNav title={`${shortDay(week[0].date)}–${shortDay(week[6].date)}`} onPrev={week[0].date > firstLog ? () => showWeek(-7) : undefined} onNext={pastWeek ? () => showWeek(7) : undefined} />}
+              summary={total => t(pastWeek ? 'history.chart.pastWeek' : 'history.chart.week', { total })}
+              items={week.map((item, i) => ({
+                value: item.cigarettes, name: weekdayName(i), current: item.date === today, blank: item.date > today || item.date < firstLog,
+                label: item.date === today ? t('history.today') : `${daysShort?.[i] ?? ''} ${Number(item.date.slice(8))}`,
+              }))}
             />
           ) : (
             <BarChart
               title={t('history.titles.month')}
               summary={total => t('history.chart.month', { total })}
               items={recentMonths(entries, new Date()).map(monthItem)}
+              wide
             />
           )}
         </Card>
@@ -85,7 +101,7 @@ export default function HistoryTab() {
         <Card title={t('history.allTime')}>
           {rows([
             [t('history.stats.total'), t('log.cigarettesCount', { count: stats.total })],
-            [t('history.stats.avgPerDay'), t('log.cigarettesCount', { count: stats.average })],
+            [t('history.stats.avgPerDay'), stats.average === null ? t('history.stats.avgLater') : t('log.cigarettesCount', { count: stats.average })],
             [t('history.stats.trend'), trend],
             [t('history.stats.dayStreak'), t('history.days', { count: stats.streak })],
             [t('history.summary.smokingDays'), t('history.days', { count: stats.smokingDays })],
@@ -113,9 +129,11 @@ export default function HistoryTab() {
               title={t('history.reports.hourly')}
               summary={total => t('history.chart.all', { total })}
               items={threeHourBlocks(reports.hours).map((value, i) => ({
-                label: hourText(i * 3).replace(/\s/, '\n'), name: `${hourText(i * 3)}–${hourText(i * 3 + 3)}`, value,
+                label: `${hourText(i * 3)}–${hourText(i * 3 + 3)}`, name: `${hourText(i * 3)}–${hourText(i * 3 + 3)}`, value,
               }))}
+              wide
             />
+            {reports.untimed > 0 ? <Text style={[styles.label, { color: colors.textSecondary }]}>{t('history.noTimeNote', { total: reports.untimed })}</Text> : null}
           </View>
         </Card>
 

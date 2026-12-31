@@ -53,7 +53,7 @@ export function StaySettingsCard() {
   const minutes = Math.floor((runtime.elapsedMs || 0) / 60000);
 
   const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 16 },
     sectionTitle: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text, marginBottom: 8 },
     inputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
     input: { flex: 1, borderWidth: 1, borderColor: colors.control, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, fontSize: fontSize.bodyLarge, backgroundColor: colors.surface },

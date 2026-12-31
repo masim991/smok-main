@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { signedInFetch } from './signedInFetch';
+
+export const SESSION_KEY = '@SmokeTracker:supabase-auth';
 
 const getExtra = (): any => {
   const ec = (Constants as any)?.expoConfig?.extra;
@@ -23,8 +26,9 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
     storage: AsyncStorage as any,
-    storageKey: '@SmokeTracker:supabase-auth',
+    storageKey: SESSION_KEY,
   },
+  global: { fetch: signedInFetch(supabaseAnonKey, (...request) => fetch(...request)) },
 });
 
 export type SmokingZone = {

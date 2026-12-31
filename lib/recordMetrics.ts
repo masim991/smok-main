@@ -31,8 +31,11 @@ export function localDayKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+// Old records hold only a day (YYYY-MM-DD).
+export const hasTime = (date: string) => !/^\d{4}-\d{2}-\d{2}$/.test(date)
+
 function entryDayKey(value: string): string | null {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  if (!hasTime(value)) return value
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : localDayKey(date)
 }
@@ -69,8 +72,7 @@ export function weekToDateChange(entries: readonly DatedEntry[], now: Date): num
   const sum = (end: Date) => {
     const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - end.getDay())
     return entries.reduce((total, { date, count }) => {
-      // Old records hold only a day.
-      const when = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00`) : new Date(date)
+      const when = new Date(hasTime(date) ? date : `${date}T00:00:00`)
       return when >= start && when <= end && Number.isFinite(count) ? total + count : total
     }, 0)
   }

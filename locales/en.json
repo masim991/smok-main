@@ -79,7 +79,8 @@
       "saveFailed": "Couldn't save. Please try again.",
       "accountConfirm": "This device's version will be lost. This can't be undone."
     },
-    "offline": "Check your internet connection."
+    "offline": "Check your internet connection.",
+    "waiting": "Couldn't sync. Trying again automatically."
   },
   "notFound": {
     "title": "Screen not found",
@@ -130,7 +131,8 @@
       "wait": "Too many tries. Please wait a little and try again.",
       "session": "Your sign-in has expired. Sign out and sign in again."
     },
-    "resend": "Send a new code"
+    "resend": "Send a new code",
+    "expired": "Your sign-in expired. Your logs are on this device. Please sign in again."
   },
   "dashboard": {
     "noActive": "No active goal",
@@ -166,21 +168,15 @@
       "audio": "Logged from sound detection",
       "wearable": "Logged by wearable detection"
     },
-    "legend": {
-      "light": "1–{{to}}",
-      "heavy": "{{from}} or more",
-      "one": "1"
-    },
     "title": "Log",
     "noFailures": "Nothing logged today yet",
     "loggedToday_one": "You logged {{count}} cigarette today",
     "loggedToday_other": "You logged {{count}} cigarettes today",
     "addError": "Couldn't save the log. Please try again.",
     "removeError": "Couldn't delete the log. Please try again.",
-    "noEntries": "No logs for this date. Tap 'Add log' to add one.",
+    "noEntries": "No logs for this date.",
     "cigarettesCount_one": "{{count}} cigarette",
     "cigarettesCount_other": "{{count}} cigarettes",
-    "addButton": "Add log",
     "logEntry": "Save",
     "howMany": "How many?",
     "futureDay": "You can't log a day that hasn't come yet.",
@@ -209,7 +205,11 @@
     "now": "Now",
     "minutesAgo": "{{count}} min ago",
     "hoursAgo_one": "{{count}} hour ago",
-    "hoursAgo_other": "{{count}} hours ago"
+    "hoursAgo_other": "{{count}} hours ago",
+    "addOn": "Add log for {{date}}",
+    "overLegend": "Colored numbers are days above your current limit of {{limit}}.",
+    "overLimit": "Over the limit",
+    "noTime": "No time"
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",
@@ -260,7 +260,8 @@
       "week": "{{total}} logged this week.",
       "month": "{{total}} logged in the last 6 months.",
       "all": "{{total}} logged so far.",
-      "peak": "Highest: {{names}}, {{max}}."
+      "peak": "Highest: {{names}}, {{max}}.",
+      "pastWeek": "{{total}} logged that week."
     },
     "title": "Stats",
     "empty": {
@@ -272,15 +273,15 @@
     "monthly": "Monthly",
     "stats": {
       "total": "Total",
-      "avgPerDay": "Daily average",
+      "avgPerDay": "Daily average (up to yesterday)",
       "trend": "Last 2 weeks",
       "noTrend": "Not enough data to compare",
       "sameTrend": "No change",
       "dayStreak": "Days in a row without a log, up to yesterday",
-      "note": "\"Last 2 weeks\" is compared with the 2 weeks before. It and \"Days without a log\" leave out today."
+      "note": "The average includes days without a log. \"Last 2 weeks\" is compared with the 2 weeks before. It and \"Days without a log\" leave out today.",
+      "avgLater": "Available tomorrow"
     },
     "titles": {
-      "week": "This week",
       "month": "Last 6 months"
     },
     "change": {
@@ -302,7 +303,12 @@
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "midnight": "12 AM",
-    "noon": "12 PM"
+    "noon": "12 PM",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "today": "Today",
+    "soFar": "{{month}} (so far)",
+    "noTimeNote": "Logs without a time ({{total}}) are left out of the time of day."
   },
   "goals": {
     "title": "Goals",
@@ -381,7 +387,6 @@
     "groups": {
       "records": "Stay detection",
       "notifications": "Notifications",
-      "display": "Display",
       "manage": "Account actions"
     },
     "title": "Settings",
@@ -485,7 +490,8 @@
     ],
     "deletedNotPhone": "Your account was deleted, but the logs on this phone could not be removed. Deleting the app removes them.",
     "deleteFailed": "We could not confirm that your account was deleted. Check your internet connection and try again. The logs on this phone are still there.",
-    "deletedNotSignedOut": "Your account was deleted, but signing out failed. Close the app completely and open it again."
+    "deletedNotSignedOut": "Your account was deleted, but signing out failed. Close the app completely and open it again.",
+    "themeAndLanguage": "Appearance and language"
   },
   "notifications": {
     "reminderTitle": "Today's goal",
@@ -557,7 +563,6 @@
   },
   "home": {
     "todayTitle": "Today",
-    "todayZero": "No smoking logged today yet",
     "unit_one": "cigarette",
     "unit_other": "cigarettes",
     "quickLog": "Log 1 cigarette",
@@ -587,7 +592,10 @@
     "moreGoals_one": "{{count}} more goal",
     "moreGoals_other": "{{count}} more goals",
     "logged_one": "Logged {{count}} cigarette",
-    "logged_other": "Logged {{count}} cigarettes"
+    "logged_other": "Logged {{count}} cigarettes",
+    "last": "Last log: {{when}}",
+    "todayAt": "today, {{time}}",
+    "yesterdayAt": "yesterday, {{time}}"
   },
   "info": {
     "title": "About",

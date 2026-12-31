@@ -49,11 +49,11 @@ export function GoalCard({ goal, onChangeLimit }: { goal: Goal; onChangeLimit: (
         </>
       )}
       <View style={styles.action}>
-        {!ended && dailyLimitUsage(goal, entries, new Date()) ? <Button label={t('goals.limit.change')} variant="secondary" onPress={onChangeLimit} /> : null}
+        {!ended && dailyLimitUsage(goal, entries, new Date()) ? <Button label={t('goals.limit.change')} variant="text" onPress={onChangeLimit} /> : null}
         <Button label={t(`goals.${action}.button`)} variant={ended ? 'secondary' : 'text'} onPress={press} />
       </View>
     </Card>
   );
 }
 
-const styles = StyleSheet.create({ action: { marginTop: space.sm, gap: space.sm } });
+const styles = StyleSheet.create({ action: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -space.lg } });

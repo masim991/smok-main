@@ -23,7 +23,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
       {children}
     </>
   )
-  const box = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]
+  const box = [styles.card, { backgroundColor: colors.surface }]
   // A pressable Card must not contain a Button: nested buttons break screen readers and clicks on web.
   if (!onPress) return <View style={box}>{body}</View>
   return (
@@ -42,7 +42,7 @@ export function Card({ title, children, onPress, accessibilityLabel }: CardProps
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.sm },
+  card: { borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   title: { flexShrink: 1, fontSize: fontSize.heading, fontWeight: '700' },
   pressed: { opacity: 0.8 },

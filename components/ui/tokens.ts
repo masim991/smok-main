@@ -1,6 +1,6 @@
 // Spacing, type and radius steps agreed in Phase 4 D1/D2. Colors live in ThemeContext.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
-export const fontSize = { body: 15, bodyLarge: 16, heading: 18, title: 20, display: 28, hero: 40 } as const
+export const fontSize = { body: 15, bodyLarge: 16, heading: 18, title: 20, display: 28, hero: 56 } as const
 // Line height of `body` text.
 export const bodyLine = 22
 export const radius = { sm: 8, md: 12, lg: 16 } as const
@@ -25,7 +25,7 @@ export function buttonColors(variant: ButtonVariant, c: Palette) {
 
 export type BannerTone = 'info' | 'warning' | 'error'
 
-// Edge color only; banner text stays on surface so it keeps body-text contrast.
+// Icon color only; banner text stays on surface so it keeps body-text contrast.
 export function bannerAccent(tone: BannerTone, c: Palette) {
   return tone === 'error' ? c.error : tone === 'warning' ? c.warning : c.primary
 }

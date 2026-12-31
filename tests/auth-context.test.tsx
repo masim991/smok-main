@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   calls: [] as unknown[],
   updateError: null as null | { message: string },
   session: null as null | { user: { id: string } },
+  emit: (_event: string, _session: null | { user: { id: string } }) => {},
   userError: null as null | { message: string; code: string },
   tableCalls: 0,
 }))
@@ -28,10 +29,10 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 vi.mock('@/lib/supabase', () => ({
+  SESSION_KEY: 'session',
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: mocks.session }, error: null }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+      onAuthStateChange: (emit: typeof mocks.emit) => { mocks.emit = emit; return { data: { subscription: { unsubscribe: () => undefined } } }; },
       getUser: async () => ({ data: { user: mocks.userError ? null : { id: 'account-a' } }, error: mocks.userError }),
       signOut: async (o?: unknown) => { mocks.signOutCalls++; mocks.calls.push(o); return { error: null } },
       verifyOtp: async (o: { token: string }) => { mocks.calls.push(o); return { error: o.token === '123456' ? null : { message: 'expired' } } },
@@ -51,6 +52,7 @@ beforeEach(() => { mocks.phone = new Map([[accountDataKey('account-a'), '{}']]);
 afterEach(async () => { if (tree) await act(async () => { tree?.unmount() }); tree = undefined })
 
 async function mount() {
+  if (mocks.session) mocks.phone.set('session', JSON.stringify(mocks.session))
   function Probe() { auth = useAuth(); return null }
   await act(async () => { tree = create(<AuthProvider><Probe /></AuthProvider>) })
 }
@@ -110,6 +112,38 @@ it('signs out this phone only', async () => {
   await mount()
   await auth.signOut()
   expect(mocks.calls).toEqual([{ scope: 'local' }])
+})
+
+describe('starting with a sign-in stored on this phone', () => {
+  const start = async () => { mocks.session = { user: { id: 'account-a' } }; await mount() }
+
+  it('opens without waiting for the server, and stays open when it cannot be reached', async () => {
+    await start()
+    expect(auth).toMatchObject({ loading: false, isAuthenticated: true, authError: null })
+    await act(async () => mocks.emit('INITIAL_SESSION', null))
+    expect(auth).toMatchObject({ isAuthenticated: true, authError: null })
+  })
+
+  it('says why the login page opens when the server refuses the sign-in, until the next one', async () => {
+    await start()
+    await act(async () => mocks.emit('SIGNED_OUT', null))
+    expect(auth).toMatchObject({ isAuthenticated: false, authError: ko.auth.expired })
+    await act(async () => mocks.emit('SIGNED_IN', mocks.session))
+    expect(auth).toMatchObject({ isAuthenticated: true, authError: null })
+  })
+
+  it('says nothing after the user signs out', async () => {
+    await start()
+    const signOut = auth.signOut()
+    await act(async () => { mocks.emit('SIGNED_OUT', null); await signOut })
+    expect(auth).toMatchObject({ isAuthenticated: false, authError: null })
+  })
+
+  it('shows the login page when the stored sign-in cannot be read', async () => {
+    mocks.phone.set('session', '{broken')
+    await mount()
+    expect(auth).toMatchObject({ loading: false, isAuthenticated: false })
+  })
 })
 
 describe('password reset', () => {

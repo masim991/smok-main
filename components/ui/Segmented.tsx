@@ -13,7 +13,7 @@ type SegmentedProps<T extends string> = {
 export function Segmented<T extends string>({ value, options, onChange, accessibilityLabel }: SegmentedProps<T>) {
   const { colors } = useTheme()
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={[styles.segments, { borderColor: colors.border }]}>
+    <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={[styles.segments, { backgroundColor: colors.border }]}>
       {options.map(o => {
         const selected = o.value === value
         return (
@@ -25,11 +25,11 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
             onPress={() => onChange(o.value)}
             style={(state) => [
               styles.segment,
-              { backgroundColor: selected ? colors.primary : 'transparent' },
+              selected ? { backgroundColor: colors.surface, borderColor: colors.control } : null,
               (state as { focused?: boolean }).focused && focusOutline(colors),
             ]}
           >
-            <Text style={[styles.label, { color: selected ? colors.onPrimary : colors.text, fontWeight: selected ? '700' : '500' }]}>{o.label}</Text>
+            <Text style={[styles.label, { color: colors.text, fontWeight: selected ? '700' : '500' }]}>{o.label}</Text>
           </Pressable>
         )
       })}
@@ -38,7 +38,7 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
 }
 
 const styles = StyleSheet.create({
-  segments: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.md, padding: space.xs, gap: space.xs },
-  segment: { flex: 1, minHeight: minTouch, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
+  segments: { flexDirection: 'row', borderRadius: radius.md, padding: 2, gap: 2 },
+  segment: { flex: 1, minHeight: minTouch, borderRadius: 10, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
   label: { fontSize: fontSize.body, textAlign: 'center' },
 })

@@ -1,21 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { Settings } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/components/contexts/DataContext';
 import { useGoalProgress } from '@/components/goals/useGoalProgress';
 import { goalText as savedGoalText } from '@/lib/goalTemplates';
-import { weekToDateChange } from '@/lib/recordMetrics';
+import { lastEntry } from '@/lib/lastEntry';
+import { localDayKey, weekToDateChange } from '@/lib/recordMetrics';
+import { SyncBanner } from '@/components/SyncBanner';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Dock } from '@/components/ui/Dock';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useQuickLog } from '@/components/home/useQuickLog';
 import { DetectionReview } from '@/components/home/DetectionReview';
-import { bodyLine, fontSize, space } from '@/components/ui/tokens';
+import { bodyLine, fontSize, minTouch, space } from '@/components/ui/tokens';
 
 const go = (pathname: string) => router.navigate({ pathname } as any);
 
@@ -56,34 +60,44 @@ export default function Home() {
   const changeText = change === null ? '' : change === 0 ? t('home.weekSame') : t(change < 0 ? 'home.weekFewer' : 'home.weekMore', { count: Math.abs(change) });
   const moreGoals = otherGoals.length ? t('home.moreGoals', { count: otherGoals.length }) : '';
 
+  // The exact moment, not "3 hours ago": that reads like a score for holding out.
+  const last = lastEntry(entries);
+  const lastText = () => {
+    if (!last) return t('history.empty.title');
+    const now = new Date();
+    const time = last.timed ? last.at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) : '';
+    const day = localDayKey(last.at);
+    const when = day === localDayKey(now) ? t('home.todayAt', { time })
+      : day === localDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) ? t('home.yesterdayAt', { time })
+      : `${last.at.toLocaleDateString(i18n.language, { year: last.at.getFullYear() === now.getFullYear() ? undefined : 'numeric', month: 'long', day: 'numeric' })} ${time}`;
+    return t('home.last', { when: when.trim() });
+  };
+
   const date = new Date().toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', weekday: 'long' });
   const body = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader title={t('tabs.home')} subtitle={[date, user?.nickname].filter(Boolean).join(' · ')} />
+      <ScreenHeader
+        title={date}
+        subtitle={user?.nickname ?? undefined}
+        right={
+          <Pressable accessibilityRole="button" accessibilityLabel={t('tabs.settings')} onPress={() => go('/(tabs)/settings')} style={styles.gear}>
+            <Settings size={26} color={colors.text} />
+          </Pressable>
+        }
+      />
       <ScrollView contentContainerStyle={styles.content}>
-        <Card title={t('home.todayTitle')}>
-          <View accessible accessibilityLabel={`${today} ${t('home.unit', { count: today })}`} style={styles.today}>
+        <SyncBanner kind="connection" />
+        <View style={styles.today}>
+          <Text accessibilityRole="header" aria-level={2} style={[styles.todayTitle, { color: colors.text }]}>{t('home.todayTitle')}</Text>
+          <View accessible accessibilityLabel={`${today} ${t('home.unit', { count: today })}`} style={styles.count}>
             <Text style={[styles.hero, { color: colors.text }]}>{today}</Text>
-            <Text style={[styles.unit, { color: colors.textSecondary }]}>{t('home.unit', { count: today })}</Text>
+            <Text style={[styles.unit, { color: colors.text }]}>{t('home.unit', { count: today })}</Text>
           </View>
-          {today === 0 ? <Text style={[body, { color: colors.text }]}>{t('home.todayZero')}</Text> : null}
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button label={t('home.quickLog')} loading={quick.busy} onPress={() => { void quick.log(); }} />
-            </View>
-            <View style={styles.action}>
-              <Button label={t('home.details')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/log', params: { add: String(Date.now()) } } as any)} />
-            </View>
-          </View>
-        </Card>
-        {/* Under the log button, so that button never moves. */}
+          <Text style={[styles.last, { color: colors.text }]}>{lastText()}</Text>
+        </View>
         <DetectionReview onAccept={quick.offerUndo} />
-        {quick.failed ? <Banner tone="error" message={t(quick.failed === 'log' ? 'home.logFailed' : 'home.undoFailed')} /> : null}
-        {logged ? (
-          <Banner tone="info" message={t('home.logged', { count: logged })} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy || !undoReady, onPress: () => { void quick.undo(); } }]} />
-        ) : null}
         {goal ? (
           <Card title={goalTitle} onPress={() => go('/(tabs)/goals')} accessibilityLabel={[goalTitle, progress!.over, progress!.text, moreGoals, t('tabs.goals')].filter(Boolean).join('. ')}>
             {progress!.percent === null ? null : <ProgressBar percent={progress!.percent} over={!!progress!.over} />}
@@ -102,6 +116,21 @@ export default function Home() {
           {changeText ? <Text style={body}>{changeText}</Text> : null}
         </Card>
       </ScrollView>
+      <Dock>
+        {quick.failed ? <Banner tone="error" message={t(quick.failed === 'log' ? 'home.logFailed' : 'home.undoFailed')} /> : null}
+        {logged ? (
+          <Banner tone="info" message={t('home.logged', { count: logged })} actions={[{ label: t('home.undo'), variant: 'secondary', disabled: quick.busy || !undoReady, onPress: () => { void quick.undo(); } }]} />
+        ) : null}
+        {/* Side by side; large text puts them on two rows. */}
+        <View style={styles.actions}>
+          <View style={styles.details}>
+            <Button large label={t('home.details')} variant="secondary" onPress={() => router.navigate({ pathname: '/(tabs)/log', params: { add: String(Date.now()) } } as any)} />
+          </View>
+          <View style={styles.quick}>
+            <Button large label={t('home.quickLog')} loading={quick.busy} onPress={() => { void quick.log(); }} />
+          </View>
+        </View>
+      </Dock>
     </View>
   );
 }
@@ -109,12 +138,16 @@ export default function Home() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  today: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  hero: { fontSize: fontSize.hero, fontWeight: '700' },
-  unit: { fontSize: fontSize.bodyLarge },
-  // Wraps to two rows when large text no longer fits side by side.
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  action: { flexGrow: 1, minWidth: 130 },
+  gear: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  today: { paddingVertical: space.md },
+  todayTitle: { fontSize: fontSize.heading, fontWeight: '700' },
+  count: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  hero: { fontSize: fontSize.hero, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  unit: { fontSize: fontSize.title, fontWeight: '600' },
+  last: { fontSize: fontSize.bodyLarge, lineHeight: 24 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  details: { flexGrow: 1, minWidth: 110 },
+  quick: { flexGrow: 3, minWidth: 180 },
   over: { fontSize: fontSize.bodyLarge, fontWeight: '700' },
   value: { fontSize: fontSize.title, fontWeight: '700' },
 });

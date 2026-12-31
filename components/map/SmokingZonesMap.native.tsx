@@ -232,7 +232,7 @@ export default function SmokingZonesMap() {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('map.goToMe')}
-            style={[styles.locate, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.locate, { backgroundColor: colors.surface, borderColor: colors.control }]}
             onPress={centerOnMe}
           >
             <LocateFixed size={24} color={colors.primary} />

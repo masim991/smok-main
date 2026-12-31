@@ -12,7 +12,7 @@ export function PageHeader({ title }: { title: string }) {
   const { colors } = useTheme()
   const { t } = useTranslation()
   return (
-    <View style={[styles.header, { borderColor: colors.border }]}>
+    <View style={[styles.header, { backgroundColor: colors.background }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={goBack} style={styles.back}>
         <ArrowLeft size={24} color={colors.text} />
       </Pressable>
@@ -22,7 +22,7 @@ export function PageHeader({ title }: { title: string }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.sm, borderBottomWidth: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.sm },
   back: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: fontSize.title, fontWeight: '700' },
 })
