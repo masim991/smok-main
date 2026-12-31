@@ -14,7 +14,7 @@ export type AppMapProps = {
   onRegionChange?: (region: Region) => void;
   onPress?: (point: Point) => void;
   zones?: { id: string; point: Point; title: string; kind: SmokingZone['kind'] }[];
-  /** Drawn larger than the others. */
+  /** Drawn above the others, and larger on Android. */
   selectedZone?: string;
   /** A tap on a zone's pin; `onPress` is not called for it. */
   onZonePress?: (id: string) => void;
