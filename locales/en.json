@@ -211,7 +211,8 @@
     "addOn": "Add log for {{date}}",
     "overLegend": "Colored numbers are days above your current limit of {{limit}}.",
     "overLimit": "Over the limit",
-    "noTime": "No time"
+    "noTime": "No time",
+    "savedWithoutTime": "This log has no time. Change the time to save one."
   },
   "map": {
     "autoRecordFailed": "Automatic record failed. Please record it manually",

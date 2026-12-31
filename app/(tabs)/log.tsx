@@ -17,7 +17,8 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { bodyLine, fontSize, minTouch, space } from '@/components/ui/tokens';
 import type { SmokeEntry } from '@/lib/dataTypes';
 import { noteLines } from '@/lib/entryNotes';
-import { dailyCounts, dailyLimitUsage, entriesOnDay, hasTime, localDayKey } from '@/lib/recordMetrics';
+import { dailyCounts, dailyLimitUsage, entriesOnDay, entryDate, entryDayKey, hasTime, localDayKey } from '@/lib/recordMetrics';
+import { whenText } from '@/lib/entryTime';
 
 // The calendar ships English names only; they are shown and read out for every day.
 const KO_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -87,10 +88,9 @@ export default function LogTab() {
   const selectedDateEntries = useMemo(() => {
     if (!selectedDate) return [];
     return entriesOnDay(entries, new Date(`${selectedDate}T12:00:00`))
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      .sort((a, b) => entryDate(a.date).getTime() - entryDate(b.date).getTime());
   }, [entries, selectedDate]);
 
-  const dayAndTime = (date: string) => new Date(date).toLocaleString(i18n.language, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const entryTime = (date: string) => hasTime(date) ? new Date(date).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) : t('log.noTime');
 
   const attempt = async (action: () => Promise<void>, failure: string) => {
@@ -189,11 +189,11 @@ export default function LogTab() {
         </Card>
       </ScrollView>
       <Dock>
-        {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: dayAndTime(saved.date) })} /> : null}
+        {saved ? <Banner tone="info" message={t(saved.edited ? 'log.edited' : 'log.saved', { count: saved.count, when: whenText(saved.date, i18n.language) })} /> : null}
         {deleted.length > 0 ? (
           <Banner
             tone="info"
-            message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: dayAndTime(deleted[0].date) })}
+            message={deleted.length > 1 ? t('log.deletedMany', { n: deleted.length }) : t('log.deleted', { count: deleted[0].count, when: whenText(deleted[0].date, i18n.language) })}
             actions={[{ label: t(deleted.length > 1 ? 'log.undoAll' : 'home.undo'), variant: 'secondary', onPress: () => { void attempt(undo, 'home.undoFailed'); } }]}
           />
         ) : null}
@@ -206,7 +206,7 @@ export default function LogTab() {
       </Dock>
 
       <AddEntryForm visible={showAddModal} day={selectedDate > today ? today : selectedDate} onClose={() => setShowAddModal(false)} onSaved={(count, date) => setSaved({ count, date })} />
-      {editing ? <AddEntryForm visible day={localDayKey(new Date(editing.date))} entry={editing} onClose={() => setEditing(null)} onDelete={() => { setEditing(null); setSaved(null); void attempt(() => remove(editing), 'log.removeError'); }} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}
+      {editing ? <AddEntryForm visible day={entryDayKey(editing.date) ?? today} entry={editing} onClose={() => setEditing(null)} onDelete={() => { setEditing(null); setSaved(null); void attempt(() => remove(editing), 'log.removeError'); }} onSaved={(count, date) => { dismiss(); setSaved({ count, date, edited: true }); }} /> : null}
     </View>
   );
 }

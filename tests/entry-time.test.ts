@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { entryInstant } from '../lib/entryTime'
+import { entryInstant, whenText } from '../lib/entryTime'
 import { entriesOnDay, localDayKey } from '../lib/recordMetrics'
 
 process.env.TZ = 'Asia/Seoul'
+
+it('writes a log without a time as its day only, on the same day in every time zone', () => {
+  try {
+    for (const zone of ['Asia/Seoul', 'America/Los_Angeles']) {
+      process.env.TZ = zone
+      expect(whenText('2026-12-27', 'en-US')).toBe('December 27')
+    }
+    process.env.TZ = 'Asia/Seoul'
+    expect(whenText('2026-12-27T00:00:00.000Z', 'en-US')).toMatch(/^December 27.*9:00\sAM$/)
+  } finally { process.env.TZ = 'Asia/Seoul' }
+})
 
 describe('entryInstant', () => {
   const now = new Date(2026, 11, 22, 11, 6, 30)

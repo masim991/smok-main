@@ -1,4 +1,5 @@
 import type { SmokeEntry } from '@/lib/dataTypes'
+import { hasTime } from '@/lib/recordMetrics'
 
 // Top (at most 3) hours by cigarettes over the last 30 days as "HH:00"; morning/noon/evening when there is no data.
 export function peakHours(entries: SmokeEntry[], now: Date = new Date()): string[] {
@@ -8,7 +9,7 @@ export function peakHours(entries: SmokeEntry[], now: Date = new Date()): string
     since.setDate(since.getDate() - 30)
     entries.forEach(e => {
       const d = new Date(e.date)
-      if (d >= since) {
+      if (d >= since && hasTime(e.date)) {
         counts[d.getHours()] += e.count
       }
     })

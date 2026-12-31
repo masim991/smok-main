@@ -34,7 +34,10 @@ export function localDayKey(date: Date): string {
 // Old records hold only a day (YYYY-MM-DD).
 export const hasTime = (date: string) => !/^\d{4}-\d{2}-\d{2}$/.test(date)
 
-function entryDayKey(value: string): string | null {
+// The moment of a log; one without a time counts from the start of its day here. `new Date` alone would take it as UTC midnight.
+export const entryDate = (date: string) => new Date(hasTime(date) ? date : `${date}T00:00:00`)
+
+export function entryDayKey(value: string): string | null {
   if (!hasTime(value)) return value
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : localDayKey(date)
@@ -72,7 +75,7 @@ export function weekToDateChange(entries: readonly DatedEntry[], now: Date): num
   const sum = (end: Date) => {
     const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - end.getDay())
     return entries.reduce((total, { date, count }) => {
-      const when = new Date(hasTime(date) ? date : `${date}T00:00:00`)
+      const when = entryDate(date)
       return when >= start && when <= end && Number.isFinite(count) ? total + count : total
     }, 0)
   }

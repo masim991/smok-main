@@ -15,7 +15,7 @@ import type { SmokeEntry } from '@/lib/dataTypes';
 import { parseTags, withTags, type TagKind } from '@/lib/entryNotes';
 import { entryInstant, type PickedTime } from '@/lib/entryTime';
 import { historyReports } from '@/lib/historyMetrics';
-import { localDayKey } from '@/lib/recordMetrics';
+import { hasTime, localDayKey } from '@/lib/recordMetrics';
 
 const EMPTY: Record<TagKind, string> = { emotion: '', context: '', place: '' };
 const AGO = [30, 60, 120]; // minutes
@@ -34,7 +34,9 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
   const [picked, setPicked] = useState<PickedTime | null>(null);
   useEffect(() => { if (visible) setPicked(null); }, [visible, day]);
   const now = new Date();
-  const at = entry && !picked ? new Date(entry.date) : entryInstant(day, now, picked);
+  // An old log can lack a time. The steppers then start at the current hour, but nothing is saved until one is changed.
+  const untimed = !!entry && !picked && !hasTime(entry.date);
+  const at = entry && !picked && !untimed ? new Date(entry.date) : entryInstant(day, now, picked);
   const isToday = day === localDayKey(now);
   const lastHour = isToday ? now.getHours() : 23;
   const noon = at.getHours() < 12 ? 0 : 12;
@@ -129,7 +131,7 @@ export function AddEntryForm({ visible, day, entry, onClose, onSaved, onDelete }
               <Stepper label={t('log.minute')} value={ten} min={0} max={lastTen} valueText={String(at.getMinutes())} onChange={n => setPicked({ hour: at.getHours(), minute: n < ten && at.getMinutes() % 10 ? ten * 10 : n * 10 })} />
             </View>
             <Text style={[label, { fontWeight: '600' }]}>
-              {t('log.savedAt', { time: at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) })}
+              {untimed ? t('log.savedWithoutTime') : t('log.savedAt', { time: at.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' }) })}
             </Text>
             {FIELDS.map(([kind, placeholder]) => (
               <View key={kind} style={styles.field}>

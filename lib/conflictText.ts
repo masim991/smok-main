@@ -2,10 +2,10 @@ import type { TFunction } from 'i18next'
 import type { SyncConflict } from '@/components/contexts/useAccountStore'
 import type { Goal, SmokeEntry } from '@/lib/dataTypes'
 import { noteLines } from '@/lib/entryNotes'
+import { whenText } from '@/lib/entryTime'
 import { goalText } from '@/lib/goalTemplates'
 
-const when = (date: string, language: string) =>
-  new Date(date).toLocaleString(language, { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const when = (date: string, language: string) => whenText(date, language, 'short')
 
 export const conflictTitle = (item: SyncConflict, t: TFunction, language: string) =>
   item.table === 'entries' ? when(item.local.date, language) : goalText(item.local, t).title
