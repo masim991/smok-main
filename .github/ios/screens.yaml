@@ -2,7 +2,7 @@ appId: com.anonymous.boltexponativewind
 ---
 - launchApp:
     stopApp: true
-    permissions: { notifications: allow, location: allow }
+    permissions: { notifications: allow, location: inuse }
 - extendedWaitUntil: { visible: "1개비 기록", timeout: 60000 }
 - takeScreenshot: 1-home
 - tapOn: "1개비 기록"

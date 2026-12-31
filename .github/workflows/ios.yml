@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # The app is built again only when something outside .github and the docs changed.
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
         id: built
         with:
           path: ${{ env.BUILT }}
@@ -41,6 +41,11 @@ jobs:
           xcodebuild -workspace ios/Smok.xcworkspace -scheme Smok -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+      - uses: actions/cache/save@v5 # here, so that a failure below does not cost the build
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.BUILT }}
+          key: ${{ steps.built.outputs.cache-primary-key }}
       - name: Install with a made-up account
         run: |
           xcrun simctl boot 'iPhone 16'
