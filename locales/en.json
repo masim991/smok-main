@@ -629,7 +629,7 @@
           "body": [
             "When you open the map, your position is used to show smoking areas nearby. The part of the map you are looking at, and a margin around it, is sent to the server to find the areas in it.",
             "Your position and movements are not stored on the server.",
-            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this. Signing out or deleting your account also stops it and removes the chosen place from the phone.",
+            "With stay alerts on, the phone checks your location even when you are not using the app. Turn alerts off in the app, or the location permission off in your phone settings, to stop this. Signing out or deleting your account also stops it and removes the chosen place from the phone. If your sign-in expires, it only stops, and goes on when you sign in with the same account. Signing in with another account removes the place.",
             "A log made from a stay may include the name of the place or a mark that it was logged from a stay."
           ]
         },

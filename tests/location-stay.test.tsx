@@ -11,6 +11,8 @@ const m = vi.hoisted(() => ({
   sent: [] as string[],
   change: [] as ((state: string) => void)[],
   stopped: 0,
+  running: true,
+  starting: null as Promise<void> | null,
   auth: { user: { id: 'a' } as { id: string } | null, loading: false, authError: null as string | null },
   task: undefined as undefined | ((event: { data: unknown }) => Promise<void>),
 }));
@@ -25,9 +27,9 @@ vi.mock('expo-location', () => ({
   requestBackgroundPermissionsAsync: async () => { m.asked.push('background'); return { status: m.background ? 'granted' : 'denied' }; },
   getBackgroundPermissionsAsync: async () => ({ status: m.background ? 'granted' : 'denied', granted: m.background, canAskAgain: true }),
   getProviderStatusAsync: async () => ({ networkAvailable: m.network }),
-  hasStartedLocationUpdatesAsync: async () => true,
-  stopLocationUpdatesAsync: async () => { m.stopped += 1; },
-  startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { m.started.push(options); },
+  hasStartedLocationUpdatesAsync: async () => m.running,
+  stopLocationUpdatesAsync: async () => { m.stopped += 1; m.running = false; },
+  startLocationUpdatesAsync: async (_: string, options: Record<string, unknown>) => { await m.starting; m.started.push(options); m.running = true; },
 }));
 vi.mock('@/i18n', () => ({ default: { t: (k: string) => k, getFixedT: () => (k: string) => k, language: 'ko' } }));
 vi.mock('@/components/services/notifications/LocalNotifications', () => ({
@@ -44,10 +46,12 @@ function Probe() { stay = useLocationStay(); return null; }
 const target = { latitude: 37.5, longitude: 127, radius: 50 };
 
 beforeEach(() => {
-  Object.assign(m, { background: true, network: true, asked: [], started: [], sent: [], stopped: 0, auth: { user: { id: 'a' }, loading: false, authError: null } });
+  Object.assign(m, { background: true, network: true, asked: [], started: [], sent: [], stopped: 0, running: true, starting: null, auth: { user: { id: 'a' }, loading: false, authError: null } });
   m.store = new Map([['stay_monitor_settings', JSON.stringify(target)], ['stay_monitor_enabled', 'true']]);
 });
 afterEach(async () => { await act(async () => { tree?.unmount(); }); });
+// A stop right after a start waits until the phone's service is connected.
+const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 1050)); });
 const launch = () => act(async () => { tree = create(<LocationStayProvider><Probe /></LocationStayProvider>); });
 
 it('restarts at launch without asking again, and keeps running without background permission', async () => {
@@ -65,14 +69,67 @@ it('stops and forgets the place on sign-out, but not when the phone starts offli
   await launch();
   expect(m.stopped).toBe(0);
   expect(m.store.has('stay_monitor_settings')).toBe(true);
-  const show = (user: { id: string } | null) => act(async () => { m.auth = { ...m.auth, user }; tree!.update(<LocationStayProvider><Probe /></LocationStayProvider>); });
+  const show = (user: { id: string } | null) => act(async () => { m.auth = { ...m.auth, user, authError: null }; tree!.update(<LocationStayProvider><Probe /></LocationStayProvider>); });
   await show({ id: 'a' });
   expect(stay.enabled).toBe(true);
   await show(null);
+  await settle();
   expect(m.stopped).toBe(1);
   expect(stay.enabled).toBe(false);
   expect(stay.settings.latitude).toBeNull();
   expect([...m.store.keys()].filter(k => k.startsWith('stay_monitor'))).toEqual([]);
+});
+
+const auth = (change: Partial<typeof m.auth>) => act(async () => { m.auth = { ...m.auth, ...change }; tree!.update(<LocationStayProvider><Probe /></LocationStayProvider>); });
+
+it('stops after an expired sign-in, and goes on when the same account is back, also after a restart', async () => {
+  await launch();
+  await auth({ user: null, authError: 'expired' });
+  expect(m.stopped).toBe(0);
+  await settle();
+  expect(m.stopped).toBe(1);
+  expect(stay.enabled).toBe(false);
+  await auth({ user: { id: 'a' }, authError: null });
+  expect(stay).toMatchObject({ enabled: true, settings: target });
+  await auth({ user: null, authError: 'expired' });
+  await act(async () => { tree!.unmount(); });
+  m.auth = { user: null, loading: false, authError: null };
+  m.started = [];
+  await launch();
+  expect(m.started).toEqual([]);
+  await auth({ user: { id: 'a' } });
+  expect(stay).toMatchObject({ enabled: true, settings: target });
+});
+
+it('does not keep watching the location when the sign-in expires while the updates are starting', async () => {
+  let go = () => {};
+  m.running = false;
+  m.starting = new Promise(resolve => { go = resolve; });
+  await launch();
+  await auth({ user: null, authError: 'expired' });
+  await act(async () => { go(); });
+  await settle();
+  expect(m.started.length).toBe(1);
+  expect(m.running).toBe(false);
+});
+
+it('keeps running when the account is back before the stop', async () => {
+  await launch();
+  await auth({ user: null, authError: 'expired' });
+  await auth({ user: { id: 'a' }, authError: null });
+  await settle();
+  expect(m.running).toBe(true);
+});
+
+it('erases the place when another account signs in after an expired sign-in', async () => {
+  await launch();
+  await auth({ user: null, authError: 'expired' });
+  m.started = [];
+  await auth({ user: { id: 'b' }, authError: null });
+  expect(stay.enabled).toBe(false);
+  expect(stay.settings.latitude).toBeNull();
+  expect(m.started).toEqual([]);
+  expect(m.store.has('stay_monitor_settings')).toBe(false);
 });
 
 it('asks the phone for updates that also arrive while the user sits still', async () => {

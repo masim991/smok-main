@@ -47,26 +47,32 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
   const [runtime, setRuntime] = useState<RuntimeState>(DEFAULT_RUNTIME);
   const appState = useRef<AppStateStatus>(AppState.currentState);
   const { user, loading: authLoading, authError } = useAuth();
-  const [loaded, setLoaded] = useState(false);
+  const userId = user?.id;
 
-  // Load persisted state
+  // Load what this account saved. A place of another account is erased, never shown.
   useEffect(() => {
+    if (!userId) return;
+    let current = true;
     (async () => {
       try {
+        const owner = await AsyncStorage.getItem(STORAGE_KEYS.owner);
+        if (owner && owner !== userId) await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
+        await AsyncStorage.setItem(STORAGE_KEYS.owner, userId);
         const [rawS, rawE, rawR] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.settings),
           AsyncStorage.getItem(STORAGE_KEYS.enabled),
           AsyncStorage.getItem(STORAGE_KEYS.runtime),
         ]);
-        if (rawS) setSettingsState(JSON.parse(rawS));
-        if (rawE) setEnabled(JSON.parse(rawE));
-        if (rawR) setRuntime(JSON.parse(rawR));
+        if (!current) return;
+        setSettingsState(rawS ? JSON.parse(rawS) : DEFAULT_SETTINGS);
+        setEnabled(rawE ? JSON.parse(rawE) : false);
+        setRuntime(rawR ? JSON.parse(rawR) : DEFAULT_RUNTIME);
       } catch (e) {
         console.error('Failed to load stay monitor state', e);
       }
-      setLoaded(true);
     })();
-  }, []);
+    return () => { current = false; };
+  }, [userId]);
 
   // Sync runtime from storage periodically (so UI reflects background updates)
   useEffect(() => {
@@ -133,6 +139,22 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
 
   const requestAllPermissions = useCallback(() => checkPermissions(true), [checkPermissions]);
 
+  const wanted = useRef(false);
+  useEffect(() => { wanted.current = enabled; }, [enabled]);
+  const startedAt = useRef(0);
+  const stopBackgroundUpdates = useCallback(async () => {
+    wanted.current = false;
+    // On Android the library ends its notification only once that service is connected, a moment after the start.
+    // Stopped sooner, "checking your location" would stay on the phone although nothing is checked.
+    const wait = startedAt.current + 1000 - Date.now();
+    if (wait > 0) {
+      await new Promise(resolve => setTimeout(resolve, wait));
+      if (wanted.current) return; // turned on again meanwhile
+    }
+    const has = await Location.hasStartedLocationUpdatesAsync(LOCATION_STAY_TASK);
+    if (has) await Location.stopLocationUpdatesAsync(LOCATION_STAY_TASK);
+  }, []);
+
   const accuracyInUse = useRef<Location.Accuracy | null>(null);
   // `onlyIfChanged`: GPS costs far more battery, so it is given up again once the phone has network location.
   const startBackgroundUpdates = useCallback(async (onlyIfChanged = false) => {
@@ -160,13 +182,11 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
       deferredUpdatesInterval: 60_000,
       mayShowUserSettingsDialog: true,
     });
+    startedAt.current = Date.now();
     accuracyInUse.current = accuracy;
-  }, [settings.latitude, settings.longitude]);
-
-  const stopBackgroundUpdates = useCallback(async () => {
-    const has = await Location.hasStartedLocationUpdatesAsync(LOCATION_STAY_TASK);
-    if (has) await Location.stopLocationUpdatesAsync(LOCATION_STAY_TASK);
-  }, []);
+    // Starting takes a moment. Turned off or signed out meanwhile, the stop came too early to end it.
+    if (!wanted.current) await stopBackgroundUpdates();
+  }, [settings.latitude, settings.longitude, stopBackgroundUpdates]);
 
   const toggleEnabled = useCallback(async (on: boolean) => {
     if (on) {
@@ -221,22 +241,24 @@ export function LocationStayProvider({ children }: { children: React.ReactNode }
     })().catch(error => console.error('Failed to start stay updates', error));
   }, [enabled, startBackgroundUpdates, checkPermissions]);
 
-  // Signed out or account deleted: the switch is behind the sign-in, and the place must not pass to the next account.
+  // Signed out: the switch is behind the sign-in, so the updates stop. Only the user's own sign-out or a deleted account
+  // erases the place. After an expired sign-in (`authError`) it waits for the same account.
   const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (user) { wasSignedIn.current = true; return; }
-    // After a start without internet `user` can be empty although the account is still signed in.
-    if (!loaded || authLoading || (authError && !wasSignedIn.current)) return;
+    if (userId) { wasSignedIn.current = true; return; }
+    // The stored sign-in could not be read, so the account may still be signed in.
+    if (authLoading || (authError && !wasSignedIn.current)) return;
+    const erase = wasSignedIn.current && !authError;
     wasSignedIn.current = false;
     setEnabled(false);
     setSettingsState(DEFAULT_SETTINGS);
     setRuntime(DEFAULT_RUNTIME);
     accuracyInUse.current = null;
     void (async () => {
-      await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
+      if (erase) await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
       if (Platform.OS !== 'web') await stopBackgroundUpdates();
     })().catch(error => console.error('Failed to stop stay updates', error));
-  }, [user, loaded, authLoading, authError, stopBackgroundUpdates]);
+  }, [userId, authLoading, authError, stopBackgroundUpdates]);
 
   // Android cannot change these options in the background, so this is the moment to do it.
   useEffect(() => {
