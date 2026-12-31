@@ -1,0 +1,29 @@
+appId: com.anonymous.boltexponativewind
+---
+- launchApp:
+    stopApp: true
+    permissions: { notifications: allow, location: allow }
+- extendedWaitUntil: { visible: "1개비 기록", timeout: 60000 }
+- takeScreenshot: 1-home
+- tapOn: "1개비 기록"
+- waitForAnimationToEnd
+- takeScreenshot: 2-home-logged
+- tapOn: { point: "30%,94%" }
+- waitForAnimationToEnd
+- takeScreenshot: 3-log
+- tapOn: ".*에 기록 추가"
+- waitForAnimationToEnd
+- takeScreenshot: 4-log-form
+- tapOn: "예: 회사 앞"
+- waitForAnimationToEnd
+- takeScreenshot: 5-log-form-keyboard
+- tapOn: "닫기"
+- tapOn: { point: "50%,94%" }
+- waitForAnimationToEnd
+- takeScreenshot: 6-goals
+- tapOn: { point: "70%,94%" }
+- waitForAnimationToEnd
+- takeScreenshot: 7-history
+- tapOn: { point: "90%,94%" }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: 8-map
