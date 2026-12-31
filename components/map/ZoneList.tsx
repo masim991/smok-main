@@ -1,13 +1,14 @@
 import React from 'react';
-import { Image, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { fontSize } from '@/components/ui/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { bodyLine, fontSize, minTouch, radius, space } from '@/components/ui/tokens';
 import { useTheme } from '@/contexts/ThemeContext';
 import { haversineDistance } from '@/lib/location';
 import type { SmokingZone } from '@/lib/supabase';
 import { distanceText, zoneLines, zoneNames } from '@/lib/zoneText';
 import type { Point } from './AppMap.types';
-import { modalStyles } from './modalStyles';
 import { ZONE_PINS } from './zonePins';
 
 type Props = {
@@ -18,54 +19,67 @@ type Props = {
   onShow: (zone: SmokingZone) => void;
 };
 
-/** The smoking areas on the map as a list. */
+/** The smoking areas on the map as a list. A row opens its area on the map. */
 export function ZoneList({ zones, loadError, myLocation, onClose, onShow }: Props) {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
   // Nearest first once the position is known.
   const listed = zones.map(zone => ({ zone, away: myLocation ? haversineDistance(myLocation, zone) : null })).sort((a, b) => (a.away ?? 0) - (b.away ?? 0));
+  const small = { color: colors.textSecondary, fontSize: fontSize.body, lineHeight: bodyLine };
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={modalStyles.modalBackdrop}>
-        <View style={[modalStyles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: '70%' }]}>
-          <Text style={[modalStyles.title, { color: colors.text }]}>{t('map.zonesList')}</Text>
-          <ScrollView style={{ marginTop: 12 }}>
-            {zones.length === 0 ? (
-              <Text style={{ color: colors.textSecondary, fontSize: fontSize.body }}>{loadError ?? t('map.noZones')}</Text>
-            ) : (
-              listed.map(({ zone: z, away }) => {
-                return (
-                  <View key={z.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-                    {zoneNames(z, i18n.language).map((name, n) => (
-                      <Text key={name} style={n ? { color: colors.textSecondary, fontSize: fontSize.body } : { color: colors.text, fontSize: fontSize.bodyLarge, fontWeight: '600' }}>{name}</Text>
-                    ))}
-                    {away == null ? null : <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.away', { distance: distanceText(away) })}</Text>}
-                    {zoneLines(z, t).map((line, i) => (
-                      <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        {i === 0 ? <Image source={ZONE_PINS[z.kind]} style={{ width: 18, height: 22 }} accessible={false} /> : null}
-                        <Text style={{ color: colors.textSecondary, fontSize: fontSize.body, flex: 1 }}>{line}</Text>
-                      </View>
-                    ))}
-                    <View style={{ flexDirection: 'row', marginTop: 8 }}>
-                      <TouchableOpacity
-                        style={[modalStyles.modalBtn, { borderColor: colors.control }]}
-                        onPress={() => onShow(z)}
-                      >
-                        <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('map.centerHere')}</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </ScrollView>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
-            <TouchableOpacity onPress={onClose} style={[modalStyles.modalBtn, { borderColor: colors.control }]}>
-              <Text style={{ color: colors.text, fontSize: fontSize.body }}>{t('common.close')}</Text>
-            </TouchableOpacity>
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom }]}>
+          <View style={styles.top}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('map.zonesList')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.close}>
+              <X size={24} color={colors.text} />
+            </Pressable>
           </View>
+          <FlatList
+            data={listed}
+            keyExtractor={({ zone }) => zone.id}
+            contentContainerStyle={styles.list}
+            ListHeaderComponent={myLocation && zones.length ? <Text style={small}>{t('map.listOrder')}</Text> : null}
+            ListEmptyComponent={<Text style={small}>{loadError ?? t('map.noZones')}</Text>}
+            renderItem={({ item: { zone, away } }) => {
+              const [name, korean] = zoneNames(zone, i18n.language);
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint={t('map.centerHere')}
+                  onPress={() => onShow(zone)}
+                  style={({ pressed }) => [styles.row, { borderColor: colors.border }, pressed && styles.pressed]}
+                >
+                  <Image source={ZONE_PINS[zone.kind]} style={styles.pin} accessible={false} />
+                  <View style={styles.words}>
+                    <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+                    {korean ? <Text style={small}>{korean}</Text> : null}
+                    {zoneLines(zone, t).map(line => <Text key={line} style={small}>{line}</Text>)}
+                  </View>
+                  {away === null ? null : <Text style={[styles.away, { color: colors.text }]}>{distanceText(away)}</Text>}
+                </Pressable>
+              );
+            }}
+          />
         </View>
       </View>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { maxHeight: '80%', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.sm, paddingTop: space.sm },
+  title: { flex: 1, fontSize: fontSize.title, fontWeight: '700' },
+  close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  list: { paddingHorizontal: space.lg, paddingBottom: space.lg },
+  row: { flexDirection: 'row', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1 },
+  pressed: { opacity: 0.6 },
+  pin: { width: 18, height: 22 },
+  words: { flex: 1 },
+  name: { fontSize: fontSize.bodyLarge, fontWeight: '600', lineHeight: bodyLine },
+  away: { fontSize: fontSize.bodyLarge, fontWeight: '600', lineHeight: bodyLine, fontVariant: ['tabular-nums'] },
+});

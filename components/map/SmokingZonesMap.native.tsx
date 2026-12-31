@@ -271,6 +271,6 @@ const styles = StyleSheet.create({
   controls: { position: 'absolute', bottom: 16, left: 16, right: 16, gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // Under a secondary button, which is see-through.
-  onMap: { borderRadius: radius.sm },
+  onMap: { borderRadius: radius.md },
   locate: { alignSelf: 'flex-end', width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

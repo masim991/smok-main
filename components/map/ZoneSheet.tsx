@@ -57,7 +57,7 @@ export function ZoneSheet({ zone, away, onClose, onReport }: { zone: SmokingZone
 }
 
 const styles = StyleSheet.create({
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, padding: space.lg, paddingTop: space.sm, gap: space.sm },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingTop: space.sm, gap: space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { flex: 1, fontSize: fontSize.heading, fontWeight: '700' },
   close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },

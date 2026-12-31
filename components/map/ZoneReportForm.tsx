@@ -43,7 +43,7 @@ export function ZoneReportForm({ zone, onClose }: { zone: Pick<SmokingZone, 'id'
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <KeyboardAvoider style={styles.backdrop}>
-        <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.box, { backgroundColor: colors.surface }]}>
           <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('map.report.title')}</Text>
             <Text style={[styles.text, { color: colors.textSecondary }]}>{zoneNames(zone, i18n.language).join('\n')}</Text>
@@ -75,7 +75,7 @@ export function ZoneReportForm({ zone, onClose }: { zone: Pick<SmokingZone, 'id'
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
-  box: { width: '86%', maxHeight: '86%', borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.md },
+  box: { width: '86%', maxHeight: '86%', borderRadius: radius.lg, padding: space.lg, gap: space.md },
   scroll: { flexGrow: 0, flexShrink: 1 },
   title: { fontSize: fontSize.title, fontWeight: '700' },
   text: { fontSize: fontSize.body, lineHeight: bodyLine },

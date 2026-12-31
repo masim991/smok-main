@@ -88,8 +88,6 @@
   },
   "auth": {
     "missing": "Enter your email and password.",
-    "signInFailed": "Couldn't sign in",
-    "signUpFailed": "Couldn't sign up",
     "signInTitle": "Sign in",
     "signInSubtitle": "Log your smoking and cut down bit by bit.",
     "email": "Email",
@@ -116,8 +114,6 @@
     "saving": "Saving...",
     "resetMissing": "Enter the code and a new password.",
     "emailMissing": "Enter your email.",
-    "resetFailed": "Couldn't change the password",
-    "sendFailed": "Couldn't send the code",
     "resetDone": "Password changed",
     "resetDoneBody": "You'll need to sign in again on your other devices.",
     "errors": {
@@ -132,7 +128,13 @@
       "session": "Your sign-in has expired. Sign out and sign in again."
     },
     "resend": "Send a new code",
-    "expired": "Your sign-in expired. Your logs are on this device. Please sign in again."
+    "expired": "Your sign-in expired. Your logs are on this device. Please sign in again.",
+    "haveAccount": "I already have an account",
+    "backToSignIn": "Back to sign in",
+    "show": "Show",
+    "hide": "Hide",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "dashboard": {
     "noActive": "No active goal",
@@ -253,7 +255,8 @@
       "already": "You already told us about this place.",
       "failed": "Could not send it."
     },
-    "finding": "Finding your location"
+    "finding": "Finding your location",
+    "listOrder": "Nearest first, in a straight line."
   },
   "history": {
     "chart": {
