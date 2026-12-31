@@ -47,6 +47,8 @@ export const STORAGE_KEYS = {
   settings: 'stay_monitor_settings',
   runtime: 'stay_monitor_runtime',
   enabled: 'stay_monitor_enabled',
+  // The account the place belongs to.
+  owner: 'stay_monitor_place_owner',
 } as const;
 
 // Define background task once
