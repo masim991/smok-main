@@ -43,6 +43,20 @@ npm run android
 - `android/`와 `ios/`는 `app.json`에서 만들어지는 폴더라 git에 넣지 않습니다.
 - 지도는 Android가 MapLibre와 OpenFreeMap, iOS가 Apple 지도입니다. 둘 다 API 키가 필요 없습니다.
 
+### Mac 없이 iPhone에서 확인하기
+
+**시뮬레이터 (무료):** GitHub의 [iOS simulator](.github/workflows/ios.yml) 작업이 macOS에서 앱을 빌드하고 가짜 계정으로 화면을 찍습니다. 네이티브 설정을 바꾼 PR에서 자동으로 돌고, Actions 탭에서 직접 돌릴 수도 있습니다. 결과 화면은 작업의 `ios` 파일에 있습니다.
+
+**실제 iPhone:** 유료 Apple 개발자 계정과 Expo 계정이 필요합니다. 로그인은 직접 해야 합니다.
+
+1. `app.json`의 `ios.bundleIdentifier`를 앞으로 쓸 고유한 앱 ID로 바꿉니다. 지금 값은 임시입니다.
+2. `npx eas-cli init`으로 Expo 프로젝트와 연결합니다.
+3. `npx eas-cli device:create`가 주는 주소를 iPhone의 Safari로 열고, 받은 프로파일을 설정 앱에서 설치합니다.
+4. `npx eas-cli build --platform ios --profile preview`로 빌드하고, 끝나면 나오는 QR 코드로 설치합니다.
+5. 앱이 열리지 않으면 iPhone 설정의 개인정보 보호 및 보안에서 개발자 모드를 켭니다.
+
+자세한 내용은 [Expo 내부 배포 문서](https://docs.expo.dev/build/internal-distribution/)에 있습니다.
+
 ## 폴더
 
 | 폴더 | 내용 |
